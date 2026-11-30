@@ -1,6 +1,6 @@
 # Feasibility status and experiment evidence
 
-Updated 2026-11-30. Scope approval is separate from observed results.
+Updated 2026-12-01. Scope approval is separate from observed results. The project has moved to `C:\Users\jamal\Downloads\Projects\Hisaab`; repository-relative links remain authoritative.
 
 ## Completed evidence
 
@@ -9,26 +9,30 @@ Updated 2026-11-30. Scope approval is separate from observed results.
 | [Native PostgreSQL](../../experiments/backend/README.md) | **11/11 passing**, PostgreSQL 17.12 Windows x64, Node v24.19.0 | Real concurrent transactions, RLS/grants, idempotency, exact integers, retained conflicts, rollback and ordered cursor; sequence-race negative control | Hosted Supabase/JWT/session/email, complete ledger, mobile sync, load or backups |
 | [Vault envelope model](../../experiments/security/README.md) | **23/23 passing**, Node built-in crypto | Random-key envelopes, tamper/context rejection, independent routes, PIN replacement and synthetic backup/sealed-pending mechanics | Native Keystore/Keychain/biometrics, encrypted SQLite, power loss or mobile PIN resistance |
 | Prototype audit | Earlier source snapshot fully reviewed | Source-defined screens/actions/calculations/source-colour contrast | Current native rendering or user-study results |
+| [Flutter/Drift desktop persistence](../../experiments/mobile/README.md) | **9 tests passed** with four original report checks and eight integrity cases | Encrypted DB/WAL controls, exact large integer, atomic outbox, idempotency, bounds, migration/retry, encrypted backup, actual process termination before/after commit | Android/iOS encryption, physical power loss, native keys, complete financial rules, hosted sync or recovery |
+| [Working alpha](../delivery/alpha-progress.md) | **23 desktop tests passed**; analyzer clean; final APK builds; native scenario independently passed on Android 8.1/API-27 x86_64, with API-36 evidence recorded by the original owner | Linked account/person/loan/receipt/history, restart persistence, rollback/idempotency, bounded writes, UI review/allocations/currency and 200% text; Android protected-storage round-trip/encrypted reopen/wrong-key denial | Physical Redmi 6 behaviour, hardware-backed key attestation/biometrics, iOS, cloud identity/sync or hourly disaster recovery |
 
 Scripts, results, reports and lockfiles were copied byte-for-byte from isolated experiments. They were not rerun merely for documentation migration. Dependencies, runtime clusters and toolchain binaries were excluded.
 
 ## Observed environment
 
-Windows/PowerShell with Node, Git and Python. Android SDK at `C:\Users\jamal\AppData\Local\Android\Sdk`, with platforms/build tools/system image. Android Studio JBR reports OpenJDK 25.0.2; compatibility with a future Gradle build is not established.
+Windows/PowerShell with Node, Git and Python. Android SDK at `C:\Users\jamal\AppData\Local\Android\Sdk`, with platforms/build tools/system image. Android Studio JBR 25.0.2 and verified NDK 28.2.13676358 now successfully build the Android alpha using Gradle 9.5.0. The earlier incomplete NDK block is resolved.
 
-ADB originally showed no connected device; no configured AVD was observed. User owns Redmi 6; actual OS/ABI/memory/security/biometric capabilities remain unmeasured. No Mac/iOS device was inspected.
+ADB originally showed no connected device. A configured API-36 x86_64 emulator subsequently booted and passed the native persistence scenario. The Play image imposes 2,560 MB guest RAM even when a smaller amount is requested; staging compilation and emulator execution reduced host memory pressure. User owns Redmi 6; its actual OS/ABI/memory/security/biometric capabilities remain unmeasured. No Mac/iOS device was inspected.
+
+The continuation owner then installed Google's checksum-verified Android 8.1/API-27 default x86_64 image in a separate task-local AVD with 768 MB guest RAM. Its native integration test passed with the current domain/storage code. This provides an older Android compatibility check and does not replace physical phone validation. [Build/test evidence](alpha-build-evidence.json).
 
 Docker CLI exists, daemon is not running and was not reconfigured. Native PostgreSQL used localhost and was stopped. No cloud resources or OS services were created.
 
-Flutter stable checkout and verified Android command-line tools were obtained in the separate feasibility tools folder. The existing bootstrap completed during consolidation: Flutter **3.50.1**, Dart **3.14.0**, DevTools **2.61.0**, framework revision `ae9b586f34`. No successful mobile application build is claimed.
+Flutter stable checkout and verified Android command-line tools are in the ignored Hisaab-feasibility/tools folder. Versions: Flutter **3.50.1**, Dart **3.14.0**, DevTools **2.61.0**, framework revision `ae9b586f34`. The working Android alpha builds successfully. No paid service or cloud project was provisioned.
 
 ## Remaining evidence
 
 | Area | Required next proof |
 | --- | --- |
-| Flutter toolchain | SDK initialization completed; compatible Android application build configuration still needs proof |
-| Drift/native SQLite encryption | Wrong-key denial, encrypted WAL/backups, migrations and exact minor-unit round trips |
-| Local outbox | Projection/operation/outbox atomicity, termination/restart, pending retention |
+| Flutter toolchain | Android debug APK builds; production/profile signing, release performance and iOS build remain |
+| Drift/native SQLite encryption | Desktop integrity subset and Android wrong-key/encrypted-reopen flow passed; native migrations/backup/key invalidation and iOS still need proof |
+| Local outbox | Desktop transaction/retry/termination checks and Android linked loan/receipt/reopen passed; broader domain and physical power-loss scenarios remain |
 | Redmi 6 | Real OS/ABI/key inventory, release performance, native lock/key lifecycle and signed upgrade retention |
 | Full finance | Shared golden fixtures for all acceptance cases, multiple allocation/bills/refunds/budgets |
 | Multi-device transport | Lost acknowledgment, reconnect/paging/snapshot/conflict review/lifecycle |
@@ -36,14 +40,16 @@ Flutter stable checkout and verified Android command-line tools were obtained in
 | Free OTP | Real numeric delivery/expiry/resend/recovery, abuse and quota behaviour |
 | Recovery | Independent encrypted restore, actual checkpoint-age monitor, exact records/files and deletion replay |
 | Capacity | Defined 500-user dataset/workload, storage/egress/OTP safety margin |
-| UX | Rendered walkthrough and approved task/comprehension study |
+| UX | Flutter light/dark renders reviewed and 320px/200% text checks passed; full phone walkthrough and approved task/comprehension study remain |
 | Future iOS | Build then actual Keychain/biometric/notification/accessibility/financial validation |
 
 ## Continuation
 
-Resume unfinished native persistence/build work from existing setup. Reuse successful SQL/crypto experiments; repeat only after relevant changes or a new concern. No full app implementation, prototype changes, paid signup, deployment or provider provisioning follows from documentation consolidation.
+Continue the approved working-alpha checkpoints from [alpha progress](../delivery/alpha-progress.md). Reuse successful SQL/crypto experiments; repeat only after relevant changes or a new concern. The user subsequently authorized integrated app implementation; documentation consolidation alone did not. The original prototype remains unchanged. No paid signup/deployment/provider provisioning has occurred.
 
 Recommendations: [technology evaluation](../architecture/technology-evaluation.md), [system design](../architecture/system-design.md), [pilot plan](../delivery/pilot-plan.md).
+
+The first real local UI/financial flow is implemented in app/. Hosted/recovery validation continues separately. Existing server and custom app-lock scaffolds are not certified or connected by this milestone.
 
 Preservation verification: [consolidation manifest](migration-manifest.md). All copied evidence matched the original files, and the prototype hash was unchanged. No completed experiment was rerun.
 

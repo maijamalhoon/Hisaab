@@ -64,7 +64,19 @@ User explicitly instructed: stop inaccessible ChatGPT Pages; preserve all comple
 
 This supersedes earlier instructions to wait for/reconcile Pages. No further Pages action is needed. The frozen history record preserves prior wording only for provenance.
 
+## Working-alpha authorization — 2026-12-01
+
+After reviewing the complete conversation and agreed product scope, the user explicitly agreed to the recommended integrated working-alpha phase. This supersedes the earlier experiments-only restriction for app implementation; the original HTML prototype remains unchanged.
+
+Build real UI and durable local workflows together, then connect identity/backend/synchronization and complete the full approved scope. Do not wait for every hosting issue before producing usable personal builds. Do not replace the agreed product with a disconnected sample UI or call the first checkpoint the complete product.
+
+The immediate checkpoint is account → person → loan → partial repayment → correct dashboard/history → restart persistence. Flutter/Drift/encrypted SQLite are adopted for this alpha, with Android/native acceptance gates still required. PostgreSQL remains the backend architecture; hosted provider/free OTP/hourly recovery choices remain conditional on verification. See [alpha progress](delivery/alpha-progress.md).
+
+## Build ownership — 2026-12-01
+
+Build ownership was clarified on 2026-12-01 after two active chats were found editing the same checkout. The user explicitly selected the continuation chat and authorized a message asking the original chat to stop. The original chat confirmed it stopped, preserved all files and left emulator-5556 untouched. Only the continuation chat now owns edits/builds; completed shared work is retained.
+
 ## Pending technical evidence
 
-Native encrypted database/outbox tests; Redmi 6 release profiling/key lifecycle; hosted identity/session/authorization tests; free numeric OTP deliverability; bounded capacity model and independent hourly recovery/restore/deletion proof. These are engineering tasks, not requests to reopen settled product scope.
+Broader native migrations/key lifecycle and physical Redmi 6 release profiling; hosted identity/session/authorization; free numeric OTP delivery; multi-device transport/conflicts; capacity and independent hourly recovery/deletion-safe restore. The local linked persistence scenario now passes on Android 8.1/API 27 and 23 desktop tests pass. These remaining items are engineering tasks, not requests to reopen settled product scope.
 

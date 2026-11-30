@@ -1,0 +1,2 @@
+# Preserve the upstream font licence text, including its original whitespace.
+app/assets/fonts/OFL.txt -whitespace

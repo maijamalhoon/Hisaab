@@ -1,0 +1,406 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../application/finance_controller.dart';
+import '../domain/models.dart';
+import 'design.dart';
+import 'forms.dart';
+
+class PersonPage extends StatelessWidget {
+  const PersonPage({
+    super.key,
+    required this.controller,
+    required this.personId,
+  });
+  final FinanceController controller;
+  final String personId;
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: controller,
+    builder: (context, _) {
+      final person = controller.state.people[personId]!;
+      final summary = controller.state.personSummary(personId);
+      final obligations = controller.state.obligations.values
+          .where((o) => o.personId == personId && !o.isClosed)
+          .toList();
+      return Scaffold(
+        appBar: AppBar(title: Text(person.name)),
+        body: ListView(
+          padding: const EdgeInsets.all(24),
+          children: [
+            Row(
+              children: [
+                PersonAvatar(person, size: 64),
+                const SizedBox(width: 18),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        person.name,
+                        style: Theme.of(context).textTheme.headlineMedium,
+                      ),
+                      Text(person.relationship),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 26),
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                Chip(
+                  label: Text(
+                    'Owes you ${money(controller, summary.owedToYouMinor)}',
+                  ),
+                  avatar: const Icon(Icons.south_west_rounded, size: 18),
+                ),
+                Chip(
+                  label: Text(
+                    'You owe ${money(controller, summary.youOweMinor)}',
+                  ),
+                  avatar: const Icon(Icons.north_east_rounded, size: 18),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                FilledButton.icon(
+                  onPressed: () => entryForm(
+                    context,
+                    controller,
+                    kind: MovementKind.lend,
+                    personId: personId,
+                  ),
+                  icon: const Icon(Icons.add_rounded),
+                  label: const Text('New loan'),
+                ),
+                if (summary.owedToYouMinor > BigInt.zero)
+                  OutlinedButton(
+                    onPressed: () => entryForm(
+                      context,
+                      controller,
+                      kind: MovementKind.receive,
+                      personId: personId,
+                    ),
+                    child: const Text('Receive payment'),
+                  ),
+                if (summary.youOweMinor > BigInt.zero)
+                  OutlinedButton(
+                    onPressed: () => entryForm(
+                      context,
+                      controller,
+                      kind: MovementKind.repay,
+                      personId: personId,
+                    ),
+                    child: const Text('Repay'),
+                  ),
+              ],
+            ),
+            SectionTitle(
+              obligations.isEmpty ? 'All clear' : 'Open obligations',
+            ),
+            if (obligations.isEmpty)
+              const Text('Your history stays right here.'),
+            for (final ob in obligations)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Surface(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        ob.direction == ObligationDirection.receivable
+                            ? 'Owes you'
+                            : 'You owe',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        money(controller, ob.remainingMinor),
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      Text(
+                        ob.title.isEmpty
+                            ? 'Loan · ${ob.createdDate}'
+                            : ob.title,
+                      ),
+                      if (ob.dueDate != null) Text('Due ${ob.dueDate}'),
+                      const SizedBox(height: 8),
+                      TextButton(
+                        onPressed: () => entryForm(
+                          context,
+                          controller,
+                          kind: ob.direction == ObligationDirection.receivable
+                              ? MovementKind.receive
+                              : MovementKind.repay,
+                          personId: personId,
+                          obligationId: ob.id,
+                        ),
+                        child: const Text('Record payment'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            const SectionTitle('History'),
+            for (final e in controller.state.entries.reversed.where(
+              (e) => e.personId == personId,
+            ))
+              EntryRow(controller: controller, entry: e),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+class AccountPage extends StatelessWidget {
+  const AccountPage({
+    super.key,
+    required this.controller,
+    required this.accountId,
+  });
+  final FinanceController controller;
+  final String accountId;
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: controller,
+    builder: (context, _) {
+      final account = controller.state.accounts[accountId]!;
+      return Scaffold(
+        appBar: AppBar(title: Text(account.name)),
+        body: ListView(
+          padding: const EdgeInsets.all(24),
+          children: [
+            Surface(
+              color: accountColor(account.kind),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    accountIcon(account.kind),
+                    color: HisaabColors.ink,
+                    size: 32,
+                  ),
+                  const SizedBox(height: 24),
+                  Text(
+                    money(controller, account.balanceMinor),
+                    style: const TextStyle(
+                      fontSize: 34,
+                      fontWeight: FontWeight.w700,
+                      color: HisaabColors.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '${kindLabel(account.kind)} · ${controller.state.currencyCode}',
+                    style: const TextStyle(color: HisaabColors.ink),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            FilledButton.icon(
+              onPressed: () =>
+                  entryForm(context, controller, accountId: accountId),
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Record money'),
+            ),
+            const SectionTitle('History'),
+            for (final e in controller.state.entries.reversed.where(
+              (e) =>
+                  e.accountId == accountId || e.counterAccountId == accountId,
+            ))
+              EntryRow(controller: controller, entry: e),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+class ActivityPage extends StatelessWidget {
+  const ActivityPage({super.key, required this.controller});
+  final FinanceController controller;
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: controller,
+    builder: (context, _) => Scaffold(
+      appBar: AppBar(title: const Text('Activity')),
+      body: ListView.builder(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        itemCount: controller.state.entries.length,
+        itemBuilder: (context, i) => EntryRow(
+          controller: controller,
+          entry:
+              controller.state.entries[controller.state.entries.length - 1 - i],
+        ),
+      ),
+    ),
+  );
+}
+
+String entryLabel(LedgerEntryKind kind) => switch (kind) {
+  LedgerEntryKind.openingAccount => 'Opening balance',
+  LedgerEntryKind.lend => 'Lent',
+  LedgerEntryKind.borrow => 'Borrowed',
+  LedgerEntryKind.settlement => 'Payment recorded',
+  LedgerEntryKind.income => 'Income',
+  LedgerEntryKind.expense => 'Expense',
+  LedgerEntryKind.transfer => 'Transfer',
+  LedgerEntryKind.reversal => 'Reversed',
+  LedgerEntryKind.openingObligation => 'Existing debt',
+  LedgerEntryKind.billCreated => 'Bill added',
+  LedgerEntryKind.billPayment => 'Bill payment',
+  LedgerEntryKind.refund => 'Refund',
+  LedgerEntryKind.forgiveness => 'Written off',
+  LedgerEntryKind.investmentValuation => 'Value updated',
+  LedgerEntryKind.balanceCorrection => 'Balance corrected',
+  LedgerEntryKind.recoverableExpense => 'Shared cost',
+  LedgerEntryKind.recategorization => 'Category updated',
+};
+
+class EntryRow extends StatelessWidget {
+  const EntryRow({super.key, required this.controller, required this.entry});
+  final FinanceController controller;
+  final LedgerEntry entry;
+  String get _label {
+    if (entry.kind == LedgerEntryKind.settlement &&
+        entry.allocations.isNotEmpty) {
+      final direction = controller
+          .state
+          .obligations[entry.allocations.first.obligationId]
+          ?.direction;
+      if (direction != null) {
+        return direction == ObligationDirection.receivable
+            ? 'Payment received'
+            : 'Payment sent';
+      }
+    }
+    return entryLabel(entry.kind);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final person = controller.state.people[entry.personId];
+    final account = controller.state.accounts[entry.accountId];
+    final compact =
+        MediaQuery.sizeOf(context).width < 390 ||
+        MediaQuery.textScalerOf(context).scale(14) > 20;
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(vertical: 6),
+      leading: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(15),
+        ),
+        child: Icon(
+          entry.kind == LedgerEntryKind.reversal
+              ? Icons.undo_rounded
+              : Icons.swap_vert_rounded,
+          size: 21,
+        ),
+      ),
+      title: Text(
+        person?.name ?? (entry.note.isEmpty ? _label : entry.note),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontWeight: FontWeight.w600),
+      ),
+      subtitle: Text(
+        '$_label${entry.isReversed ? ' · Reversed' : ''}\n${entry.effectiveDate}'
+        '${compact ? '\n${money(controller, entry.amountMinor)}' : ''}',
+      ),
+      trailing: compact
+          ? null
+          : Text(
+              money(controller, entry.amountMinor),
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+      onTap: () => showModalBottomSheet<void>(
+        context: context,
+        useSafeArea: true,
+        isScrollControlled: true,
+        builder: (context) => ListenableBuilder(
+          listenable: controller,
+          builder: (context, _) => Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(_label, style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: 12),
+                Text(
+                  money(controller, entry.amountMinor),
+                  style: Theme.of(context).textTheme.displaySmall,
+                ),
+                const SizedBox(height: 18),
+                if (person != null) Text(person.name),
+                if (account != null) Text(account.name),
+                Text(entry.effectiveDate),
+                if (entry.note.isNotEmpty) Text(entry.note),
+                const SizedBox(height: 12),
+                const Text('Saved on this device'),
+                if (entry.allocations.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  for (final a in entry.allocations)
+                    Text(
+                      'Applied to loan: ${money(controller, a.amountMinor)}',
+                    ),
+                ],
+                if (!entry.isReversed &&
+                    entry.kind != LedgerEntryKind.reversal &&
+                    entry.kind != LedgerEntryKind.openingAccount)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 20),
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.undo_rounded),
+                      label: const Text('Reverse entry'),
+                      onPressed: () async {
+                        final yes = await showDialog<bool>(
+                          context: context,
+                          builder: (context) => AlertDialog(
+                            title: const Text('Reverse this entry?'),
+                            content: const Text(
+                              'Linked balances will be restored. The history stays visible.',
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(context, false),
+                                child: const Text('Keep entry'),
+                              ),
+                              FilledButton(
+                                onPressed: () => Navigator.pop(context, true),
+                                child: const Text('Reverse'),
+                              ),
+                            ],
+                          ),
+                        );
+                        if (yes != true || !context.mounted) return;
+                        try {
+                          await controller.reverse(
+                            entry.id,
+                            'Correcting an entry',
+                          );
+                          if (context.mounted) Navigator.pop(context);
+                        } catch (e) {
+                          if (context.mounted) showFailure(context, e);
+                        }
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

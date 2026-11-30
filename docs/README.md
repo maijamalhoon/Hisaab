@@ -1,10 +1,12 @@
 # Hisaab documentation
 
-Updated 2026-11-30. **This repository is the single source of truth.** Do not read, update or reconcile ChatGPT Pages. All new decisions and evidence belong here.
+Updated 2026-12-01. **This repository is the single source of truth.** Do not read, update or reconcile ChatGPT Pages. All new decisions and evidence belong here.
 
 ## Current position
 
-The product scope has been approved. The coordinated architecture, feasibility and technology selection phase is underway. Focused isolated experiments are authorized; production implementation and prototype redesign have not started.
+The product scope is approved. The user has now agreed to proceed to an integrated working alpha, delivered in usable checkpoints. Implementation is underway in app/. The existing Hisaab.html remains a design reference and is unchanged. Technical validation continues alongside development; no hosted/public service has been deployed. See [working-alpha progress](delivery/alpha-progress.md).
+
+The first local checkpoint now has a development APK, 23 passing desktop tests, clean analysis and a passing Android 8.1 native persistence scenario. Start personal testing with the [installation and test guide](delivery/alpha-testing.md). The full approved scope is still being implemented; cloud sign-in/sync/backup are not connected in this checkpoint.
 
 The initial pilot is personal use followed by gradual Android direct installation for up to **500 users**, with **zero initial spending**. The first physical test baseline is the owner's **Redmi 6**. The device's actual OS, ABI, memory and native security capabilities have not yet been measured. Store memberships, store publishing and immediate iOS distribution are deferred. Android and iOS compatibility remains the future public-release target.
 
@@ -22,6 +24,7 @@ Protected records with server-side financial validation, strict data isolation a
 | [Technology evaluation](architecture/technology-evaluation.md) | Comparisons, provisional stack and outstanding experiments |
 | [Security and recovery](architecture/security-recovery.md) | Security boundaries, key lifecycle, deletion and backup design |
 | [Pilot delivery plan](delivery/pilot-plan.md) | Zero-budget operation, distribution, capacity and readiness gates |
+| [Working-alpha progress](delivery/alpha-progress.md) | Current implementation checkpoint, usable-build status and remaining whole-product work |
 | [Evidence register](research/evidence.md) | Sources, completed research and distinctions between evidence and judgment |
 | [Feasibility status](feasibility/README.md) | Actual experiment results and untested requirements |
 

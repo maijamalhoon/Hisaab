@@ -1,6 +1,6 @@
 # Technology evaluation
 
-Status: provisional recommendation, not final stack approval. Preserve completed comparison; remaining experiments resolve specific risks rather than reopen product scope.
+Status: Flutter/Dart + Drift/encrypted SQLite adopted for the authorized working alpha, backed by desktop and Android-emulator evidence. PostgreSQL remains the server model; hosted Supabase/free operations remain conditional. Physical Android performance and iOS acceptance gates are still required. Preserve the comparison rather than reopen product scope.
 
 ## Mobile client
 
@@ -54,7 +54,13 @@ Package versions researched, not yet selected/installed for a Hisaab client: Dri
 5. Prove numeric OTP delivery and independent hourly recoverability within zero-budget limits.
 6. Later compile/test on macOS/iOS and a physical iPhone before describing iOS as validated.
 
+2026-12-01 evidence update: the existing mobile harness now passes 9 desktop tests covering encrypted persistence, exact amounts, transactional outbox, idempotency, bounds, migration/backup and process termination. Android remains blocked by an incomplete required NDK; no phone result or APK is claimed. See [mobile evidence](../../experiments/mobile/README.md). The project/toolchain moved under `C:\Users\jamal\Downloads\Projects\Hisaab`; earlier absolute paths above are historical.
+
+Subsequent implementation evidence supersedes that Android block: the NDK was completed from Google's checksum-verified archive, the actual alpha APK builds, 23 current desktop tests pass and the native encrypted loan/repayment/reopen scenario passed on an API-36 emulator. See [alpha progress](../delivery/alpha-progress.md). This proves selected functionality, not release performance or hardware-backed biometric protection. The first alpha uses a small ChangeNotifier controller and ListenableBuilder for UI composition; no second durable state store was introduced. Reassess UI-state complexity when later features need it rather than adding an unused persistence mechanism.
+
 Documentation migration does not require repeating the completed PostgreSQL or software cryptography experiments.
+
+Final local-alpha validation on 2026-12-01: 23 desktop tests and a clean analyzer; native encrypted persistence/protected-storage scenario passed independently on Android 8.1/API-27 x86_64. A development-signed universal APK is available for personal test-data use. This supports the Flutter/Drift client choice for the working alpha; backend/free-service/recovery and physical Redmi 6/iOS gates remain as stated. [Evidence](../feasibility/alpha-build-evidence.json).
 
 ## Sources
 

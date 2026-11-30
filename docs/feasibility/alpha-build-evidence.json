@@ -1,0 +1,75 @@
+{
+  "date": "2026-12-01",
+  "timezone": "Asia/Karachi",
+  "artifact": "artifacts/Hisaab-Alpha-0.1.0-debug.apk",
+  "bytes": 222272175,
+  "sha256": "5b2020a801337da7388aadbfdc00e8269e0edf684ea8c64d811008feeaffecfb",
+  "abis": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86_64"
+  ],
+  "applicationId": "app.hisaab.hisaab.alpha",
+  "versionName": "0.1.0-alpha",
+  "versionCode": 1,
+  "minSdk": 24,
+  "buildMode": "debug",
+  "signing": "Android development debug certificate; not production release signing",
+  "flutter": "3.50.1",
+  "dart": "3.14.0",
+  "desktopTests": 23,
+  "analyzer": "No issues found",
+  "nativeTest": {
+    "result": "PASS",
+    "tests": 1,
+    "android": "8.1.0",
+    "api": 27,
+    "abi": "x86_64",
+    "checks": [
+      "protected storage round-trip",
+      "encrypted database reopen",
+      "bank 8500 / receivable 1500 / net worth 10000",
+      "four durable operation records",
+      "wrong-key SQLite NOTADB code 26"
+    ]
+  },
+  "limitations": [
+    "Physical Redmi 6 performance and MIUI behaviour untested",
+    "No iOS build tested",
+    "No connected cloud auth/sync/backup",
+    "No biometric key-gating proof",
+    "No hourly disaster recovery proof"
+  ],
+  "sourceSha256": {
+    "app/lib/application/finance_controller.dart": "8ef725e572e2d5c17ed4d9be0d9da114cb05a4e575f2d024e6b6aa7e0f0e4799",
+    "app/lib/data/local_database.dart": "e17bf753fbb9f460678a4ee6022fd5657cc6044125c28edf324334ed7b2619dc",
+    "app/lib/data/local_database.g.dart": "fea50c0e247ae8b68889a6bc68e22e10122eeebe15f8e9cb9d999d6344ea581a",
+    "app/lib/domain/ledger_engine.dart": "dddecacc93465265f3b4550e0877b061d344efb4b7c40e4c9969b3d278377331",
+    "app/lib/domain/models.dart": "12f6533f81394b9bea5e9e0770474e7e0cce89bd096da6faa4976d0d6afa2318",
+    "app/lib/domain/money.dart": "351e6871e884a5c263152579f9118dc1fa88916fde845a82bb6efabe1c16568b",
+    "app/lib/hisaab_app.dart": "371377d409fa683afbbc45c7772a55cf7664a6436cf0a89ad5d39d9f871f7483",
+    "app/lib/main.dart": "e8febdcc7a34e2908d1a5b7b6e0880e4e2630616eab12957949a52f3eb1f56b8",
+    "app/lib/security/vault_service.dart": "9eb98f78f845fe913aa6a73f2638f1a6dae74f763028e0c011b868db16d1572a",
+    "app/lib/sync/sync_service.dart": "22a2d654ebb9366c5a3fca7467e010b55e9eabf0fbc9e632c9561847a912675d",
+    "app/lib/ui/design.dart": "e5341beae0379157252f9e5a42ae9da1b352ba36460521f4d2150257b61aee86",
+    "app/lib/ui/detail_pages.dart": "cbc562ee4f97d07456112be592b39e45dc362209269bec1815dd36ad34236f05",
+    "app/lib/ui/forms.dart": "0e348ed032b76cb5512c8258d037f99085fdfe5e4f55b814c827cdf59a3e36fc",
+    "app/lib/ui/shell.dart": "dfe8e2137bfef2bf7b85450ae4aae10dfbdff893b22551c3f88c07a855b274eb",
+    "app/pubspec.yaml": "572d87509baee422da3b9bc269b251e738d9823d7d4f520008836f0e3998794f",
+    "app/pubspec.lock": "745467a09674da822bcf24ab69d2fd9c2da1f8960758d549c9a030a59a86cb87",
+    "app/android/app/build.gradle.kts": "fa77840793db6d995b5306f4ce38b428bf5dd40426022d0c6ee160029cea0ea5",
+    "app/android/app/src/main/AndroidManifest.xml": "d5427003478146fbbb469813ac08a7f0f21060ab386eb087b1b4782975da2bbd"
+  },
+  "apkSignatureVerification": "apksigner verify completed successfully (exit 0), development signing",
+  "mainApplicationSmoke": {
+    "android": "8.1.0",
+    "api": 27,
+    "abi": "x86_64",
+    "installation": "adb install -r: Success",
+    "process": "app.hisaab.hisaab.alpha running",
+    "render": "Welcome screen captured and visually inspected",
+    "screenshot": "docs/assets/alpha-ui/android-api27-welcome.png",
+    "limitation": "Debug build on a host emulator; no startup/performance benchmark claimed"
+  },
+  "prototypeSha256": "66e8d232c131036dc66eed7fdf2d9a1f5cbb4c27715d5c38bbd24a29fca32955"
+}

@@ -1,0 +1,875 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../application/finance_controller.dart';
+import '../domain/ledger_engine.dart';
+import '../domain/models.dart';
+import '../domain/money.dart';
+import 'design.dart';
+
+Future<void> accountForm(BuildContext context, FinanceController controller) =>
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      isDismissible: false,
+      enableDrag: false,
+      builder: (_) => _AccountForm(controller),
+    );
+
+Future<void> personForm(BuildContext context, FinanceController controller) =>
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      isDismissible: false,
+      enableDrag: false,
+      builder: (_) => _PersonForm(controller),
+    );
+
+Future<void> entryForm(
+  BuildContext context,
+  FinanceController controller, {
+  MovementKind kind = MovementKind.expense,
+  String? personId,
+  String? accountId,
+  String? obligationId,
+}) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  isDismissible: false,
+  enableDrag: false,
+  builder: (_) => _EntryForm(
+    controller,
+    kind: kind,
+    personId: personId,
+    accountId: accountId,
+    obligationId: obligationId,
+  ),
+);
+
+String movementLabel(MovementKind kind) => switch (kind) {
+  MovementKind.expense => 'Expense',
+  MovementKind.income => 'Income',
+  MovementKind.lend => 'Lend',
+  MovementKind.borrow => 'Borrow',
+  MovementKind.receive => 'Receive payment',
+  MovementKind.repay => 'Repay',
+  MovementKind.transfer => 'Transfer',
+};
+
+Future<void> _closeForm(BuildContext context, bool dirty) async {
+  if (dirty) {
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Discard this draft?'),
+        content: const Text('Nothing has been recorded yet.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Keep editing'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Discard'),
+          ),
+        ],
+      ),
+    );
+    if (discard != true || !context.mounted) return;
+  }
+  if (context.mounted) Navigator.pop(context);
+}
+
+class _FormLayout extends StatelessWidget {
+  const _FormLayout({
+    required this.title,
+    required this.dirty,
+    required this.busy,
+    required this.children,
+  });
+  final String title;
+  final bool Function() dirty;
+  final bool busy;
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: false,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop && !busy) _closeForm(context, dirty());
+    },
+    child: Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Close',
+                      onPressed: busy
+                          ? null
+                          : () => _closeForm(context, dirty()),
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                ...children,
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _AccountForm extends StatefulWidget {
+  const _AccountForm(this.controller);
+  final FinanceController controller;
+  @override
+  State<_AccountForm> createState() => _AccountFormState();
+}
+
+class _AccountFormState extends State<_AccountForm> {
+  final _operationId = FinanceController.newId();
+  final _form = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  final _amount = TextEditingController();
+  AccountKind _kind = AccountKind.bank;
+  String _date = FinanceController.today();
+  bool _busy = false;
+  String? _error;
+  @override
+  void dispose() {
+    _name.dispose();
+    _amount.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (!_form.currentState!.validate()) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final amount = MoneyCodec.parseMinorUnits(
+        _amount.text,
+        allowZero: true,
+        allowNegative: _kind == AccountKind.bank,
+      );
+      await widget.controller.addAccount(
+        _name.text,
+        _kind,
+        amount,
+        _date,
+        operationId: _operationId,
+      );
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      if (mounted) setState(() => _error = _message(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => _FormLayout(
+    title: 'Add an account',
+    dirty: () => _name.text.isNotEmpty || _amount.text.isNotEmpty,
+    busy: _busy,
+    children: [
+      Form(
+        key: _form,
+        child: Column(
+          children: [
+            TextFormField(
+              key: const Key('account-name'),
+              controller: _name,
+              decoration: const InputDecoration(
+                labelText: 'Account name',
+                hintText: 'e.g. Everyday account',
+              ),
+              textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.next,
+              validator: (v) =>
+                  (v ?? '').trim().isEmpty ? 'Give this account a name.' : null,
+            ),
+            const SizedBox(height: 14),
+            DropdownButtonFormField<AccountKind>(
+              initialValue: _kind,
+              decoration: const InputDecoration(labelText: 'Type'),
+              items: [
+                for (final k in AccountKind.values)
+                  DropdownMenuItem(value: k, child: Text(kindLabel(k))),
+              ],
+              onChanged: _busy ? null : (v) => setState(() => _kind = v!),
+            ),
+            const SizedBox(height: 14),
+            TextFormField(
+              key: const Key('account-balance'),
+              controller: _amount,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+                signed: true,
+              ),
+              decoration: InputDecoration(
+                labelText: 'Opening balance',
+                prefixText: '${widget.controller.state.currencyCode} ',
+              ),
+              validator: (v) => _amountError(
+                v,
+                allowZero: true,
+                allowNegative: _kind == AccountKind.bank,
+              ),
+            ),
+            const SizedBox(height: 10),
+            _DateField(
+              date: _date,
+              onChanged: (v) => setState(() => _date = v),
+            ),
+          ],
+        ),
+      ),
+      if (_error != null) _ErrorText(_error!),
+      const SizedBox(height: 14),
+      FilledButton(
+        onPressed: _busy ? null : _save,
+        child: Text(_busy ? 'Saving…' : 'Add account'),
+      ),
+    ],
+  );
+}
+
+class _PersonForm extends StatefulWidget {
+  const _PersonForm(this.controller);
+  final FinanceController controller;
+  @override
+  State<_PersonForm> createState() => _PersonFormState();
+}
+
+class _PersonFormState extends State<_PersonForm> {
+  final _operationId = FinanceController.newId();
+  final _form = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  final _relationship = TextEditingController();
+  bool _busy = false;
+  String? _error;
+  @override
+  void dispose() {
+    _name.dispose();
+    _relationship.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (!_form.currentState!.validate()) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.controller.addPerson(
+        _name.text,
+        _relationship.text,
+        operationId: _operationId,
+      );
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      if (mounted) setState(() => _error = _message(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => _FormLayout(
+    title: 'Add someone',
+    dirty: () => _name.text.isNotEmpty || _relationship.text.isNotEmpty,
+    busy: _busy,
+    children: [
+      Form(
+        key: _form,
+        child: Column(
+          children: [
+            TextFormField(
+              key: const Key('person-name'),
+              controller: _name,
+              textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.next,
+              decoration: const InputDecoration(labelText: 'Name'),
+              validator: (v) =>
+                  (v ?? '').trim().isEmpty ? 'Enter a name.' : null,
+            ),
+            const SizedBox(height: 14),
+            TextFormField(
+              controller: _relationship,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                labelText: 'Relationship (optional)',
+                hintText: 'Friend, family…',
+              ),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 12),
+      const Text('Only you can see this person. No invitation is sent.'),
+      if (_error != null) _ErrorText(_error!),
+      const SizedBox(height: 22),
+      FilledButton(
+        onPressed: _busy ? null : _save,
+        child: Text(_busy ? 'Saving…' : 'Add person'),
+      ),
+    ],
+  );
+}
+
+class _EntryForm extends StatefulWidget {
+  const _EntryForm(
+    this.controller, {
+    required this.kind,
+    this.personId,
+    this.accountId,
+    this.obligationId,
+  });
+  final FinanceController controller;
+  final MovementKind kind;
+  final String? personId, accountId, obligationId;
+  @override
+  State<_EntryForm> createState() => _EntryFormState();
+}
+
+class _EntryFormState extends State<_EntryForm> {
+  final _form = GlobalKey<FormState>();
+  final _amount = TextEditingController();
+  final _note = TextEditingController();
+  final _operationId = FinanceController.newId();
+  late MovementKind _kind = widget.kind;
+  late String? _person = widget.personId;
+  late String? _account =
+      widget.accountId ?? widget.controller.state.accounts.keys.firstOrNull;
+  String? _toAccount;
+  String? _category;
+  String _date = FinanceController.today();
+  Map<String, BigInt>? _customAllocations;
+  bool _busy = false;
+  String? _error;
+  bool get _isSettlement =>
+      _kind == MovementKind.receive || _kind == MovementKind.repay;
+  String _format(BigInt amount) => MoneyCodec.format(
+    amount,
+    spec: CurrencySpec.byCode(widget.controller.state.currencyCode),
+  );
+  bool get _needsPerson =>
+      _isSettlement ||
+      _kind == MovementKind.lend ||
+      _kind == MovementKind.borrow;
+  ObligationDirection get _direction => _kind == MovementKind.receive
+      ? ObligationDirection.receivable
+      : ObligationDirection.payable;
+  BigInt get _parsedAmount {
+    try {
+      return MoneyCodec.parseMinorUnits(_amount.text);
+    } catch (_) {
+      return BigInt.zero;
+    }
+  }
+
+  List<PaymentAllocation> get _allocations {
+    if (!_isSettlement || _person == null) return [];
+    if (_customAllocations != null) {
+      return [
+        for (final e in _customAllocations!.entries)
+          if (e.value > BigInt.zero)
+            PaymentAllocation(obligationId: e.key, amountMinor: e.value),
+      ];
+    }
+    return widget.controller.state.suggestAllocations(
+      personId: _person!,
+      direction: _direction,
+      amountMinor: _parsedAmount,
+      preferredObligationId: widget.obligationId,
+    );
+  }
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    _note.dispose();
+    super.dispose();
+  }
+
+  Future<void> _review() async {
+    if (!_form.currentState!.validate()) return;
+    final amount = _parsedAmount;
+    final allocations = _allocations;
+    final allocated = allocations.fold(
+      BigInt.zero,
+      (sum, a) => sum + a.amountMinor,
+    );
+    if (_isSettlement && (allocations.isEmpty || allocated > amount)) {
+      setState(() => _error = 'Choose a valid allocation within this payment.');
+      return;
+    }
+    final excess = _isSettlement ? amount - allocated : BigInt.zero;
+    final controller = widget.controller;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(movementLabel(_kind)),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                MoneyCodec.format(
+                  amount,
+                  spec: CurrencySpec.byCode(controller.state.currencyCode),
+                ),
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
+              const SizedBox(height: 14),
+              Text(controller.state.accounts[_account]!.name),
+              if (_needsPerson) Text(controller.state.people[_person]!.name),
+              Text(_date),
+              if (_isSettlement) ...[
+                const SizedBox(height: 14),
+                Text('Debt settled: ${_format(allocated)}'),
+                if (excess > BigInt.zero)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Text(
+                      '${_format(excess)} extra will create a separate '
+                      '${_kind == MovementKind.receive ? 'amount you owe back' : 'amount owed to you'}.',
+                    ),
+                  ),
+              ],
+              if (_kind == MovementKind.lend || _kind == MovementKind.borrow)
+                const Padding(
+                  padding: EdgeInsets.only(top: 12),
+                  child: Text(
+                    'Account and debt update together. Net worth stays the same.',
+                  ),
+                ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Edit'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(excess > BigInt.zero ? 'Confirm split' : 'Record'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await controller.record(
+        kind: _kind,
+        accountId: _account!,
+        amount: amount,
+        date: _date,
+        personId: _person,
+        categoryId: _category,
+        toAccountId: _toAccount,
+        note: _note.text.trim(),
+        allocations: _isSettlement ? allocations : null,
+        confirmExcess: excess > BigInt.zero,
+        operationId: _operationId,
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Saved on this device')));
+        Navigator.pop(context);
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = _message(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _editAllocations() async {
+    final open =
+        widget.controller.state.obligations.values
+            .where(
+              (o) =>
+                  o.personId == _person &&
+                  o.direction == _direction &&
+                  !o.isBill &&
+                  !o.isClosed,
+            )
+            .toList()
+          ..sort((a, b) => a.createdSeq.compareTo(b.createdSeq));
+    final values = {
+      for (final a in _allocations) a.obligationId: a.amountMinor,
+    };
+    final fields = {
+      for (final o in open)
+        o.id: TextEditingController(
+          text: MoneyCodec.toDecimalString(values[o.id] ?? BigInt.zero),
+        ),
+    };
+    final key = GlobalKey<FormState>();
+    final changed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Allocate payment'),
+        content: SizedBox(
+          width: 360,
+          child: Form(
+            key: key,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final ob in open)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: TextFormField(
+                        controller: fields[ob.id],
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: InputDecoration(
+                          labelText: ob.title.isEmpty
+                              ? 'Loan · ${ob.createdDate}'
+                              : ob.title,
+                          helperText: '${_format(ob.remainingMinor)} remaining',
+                        ),
+                        validator: (v) {
+                          final error = _amountError(v, allowZero: true);
+                          if (error != null) return error;
+                          return MoneyCodec.parseMinorUnits(
+                                    v!,
+                                    allowZero: true,
+                                  ) >
+                                  ob.remainingMinor
+                              ? 'More than remaining.'
+                              : null;
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (key.currentState!.validate()) Navigator.pop(context, true);
+            },
+            child: const Text('Apply'),
+          ),
+        ],
+      ),
+    );
+    if (changed == true && mounted) {
+      setState(
+        () => _customAllocations = {
+          for (final e in fields.entries)
+            e.key: MoneyCodec.parseMinorUnits(e.value.text, allowZero: true),
+        },
+      );
+    }
+    for (final field in fields.values) {
+      field.dispose();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.controller,
+    builder: (context, _) {
+      final accounts = widget.controller.state.accounts.values
+          .where((a) => !a.archived)
+          .toList();
+      final people = widget.controller.state.people.values
+          .where((p) => !p.archived)
+          .toList();
+      return _FormLayout(
+        title: 'Record money',
+        dirty: () => _amount.text.isNotEmpty || _note.text.isNotEmpty,
+        busy: _busy,
+        children: [
+          Form(
+            key: _form,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                DropdownButtonFormField<MovementKind>(
+                  initialValue: _kind,
+                  decoration: const InputDecoration(
+                    labelText: 'What happened?',
+                  ),
+                  items: [
+                    for (final k in MovementKind.values)
+                      DropdownMenuItem(value: k, child: Text(movementLabel(k))),
+                  ],
+                  onChanged: _busy
+                      ? null
+                      : (v) => setState(() {
+                          _kind = v!;
+                          _customAllocations = null;
+                        }),
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  key: const Key('entry-amount'),
+                  controller: _amount,
+                  style: Theme.of(context).textTheme.headlineMedium,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: InputDecoration(
+                    labelText: 'Amount',
+                    prefixText: '${widget.controller.state.currencyCode} ',
+                  ),
+                  onChanged: (_) => setState(() => _customAllocations = null),
+                  validator: _amountError,
+                ),
+                const SizedBox(height: 14),
+                DropdownButtonFormField<String>(
+                  initialValue: _account,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: _kind == MovementKind.transfer
+                        ? 'From account'
+                        : 'Account',
+                  ),
+                  items: [
+                    for (final a in accounts)
+                      DropdownMenuItem(
+                        value: a.id,
+                        child: Text(a.name, overflow: TextOverflow.ellipsis),
+                      ),
+                  ],
+                  onChanged: _busy ? null : (v) => setState(() => _account = v),
+                  validator: (v) => v == null ? 'Choose an account.' : null,
+                ),
+                if (accounts.isEmpty)
+                  TextButton(
+                    onPressed: () => accountForm(context, widget.controller),
+                    child: const Text('Add an account'),
+                  ),
+                if (_kind == MovementKind.transfer) ...[
+                  const SizedBox(height: 14),
+                  DropdownButtonFormField<String>(
+                    initialValue: _toAccount,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'To account'),
+                    items: [
+                      for (final a in accounts)
+                        DropdownMenuItem(value: a.id, child: Text(a.name)),
+                    ],
+                    onChanged: (v) => setState(() => _toAccount = v),
+                    validator: (v) => v == null || v == _account
+                        ? 'Choose a different account.'
+                        : null,
+                  ),
+                ],
+                if (_needsPerson) ...[
+                  const SizedBox(height: 14),
+                  DropdownButtonFormField<String>(
+                    initialValue: _person,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'Person'),
+                    items: [
+                      for (final p in people)
+                        DropdownMenuItem(value: p.id, child: Text(p.name)),
+                    ],
+                    onChanged: (v) => setState(() {
+                      _person = v;
+                      _customAllocations = null;
+                    }),
+                    validator: (v) => v == null ? 'Choose a person.' : null,
+                  ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: _busy
+                          ? null
+                          : () async {
+                              await personForm(context, widget.controller);
+                              if (mounted) {
+                                setState(
+                                  () => _person ??= widget
+                                      .controller
+                                      .state
+                                      .people
+                                      .keys
+                                      .lastOrNull,
+                                );
+                              }
+                            },
+                      child: const Text('Add someone'),
+                    ),
+                  ),
+                ],
+                if (_kind == MovementKind.expense) ...[
+                  const SizedBox(height: 14),
+                  DropdownButtonFormField<String>(
+                    initialValue: _category,
+                    decoration: const InputDecoration(labelText: 'Category'),
+                    items: [
+                      const DropdownMenuItem(
+                        value: null,
+                        child: Text('Uncategorized'),
+                      ),
+                      for (final c
+                          in widget.controller.state.categories.values.where(
+                            (c) => !c.archived,
+                          ))
+                        DropdownMenuItem(value: c.id, child: Text(c.name)),
+                    ],
+                    onChanged: (v) => setState(() => _category = v),
+                  ),
+                ],
+                if (_isSettlement && _person != null) ...[
+                  const SizedBox(height: 16),
+                  Surface(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Expanded(child: Text('Payment allocation')),
+                            TextButton(
+                              onPressed: _editAllocations,
+                              child: const Text('Edit'),
+                            ),
+                          ],
+                        ),
+                        if (_allocations.isEmpty)
+                          const Text('No eligible debt selected.'),
+                        for (final a in _allocations)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: Text(
+                              '${widget.controller.state.obligations[a.obligationId]!.createdDate}  ·  ${_format(a.amountMinor)}',
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _note,
+                  decoration: const InputDecoration(
+                    labelText: 'Note (optional)',
+                  ),
+                  textCapitalization: TextCapitalization.sentences,
+                ),
+                const SizedBox(height: 8),
+                _DateField(
+                  date: _date,
+                  onChanged: (v) => setState(() => _date = v),
+                ),
+              ],
+            ),
+          ),
+          if (_error != null) _ErrorText(_error!),
+          const SizedBox(height: 14),
+          FilledButton(
+            onPressed: _busy ? null : _review,
+            child: Text(_busy ? 'Saving…' : 'Review entry'),
+          ),
+        ],
+      );
+    },
+  );
+}
+
+class _DateField extends StatelessWidget {
+  const _DateField({required this.date, required this.onChanged});
+  final String date;
+  final ValueChanged<String> onChanged;
+  @override
+  Widget build(BuildContext context) => TextButton.icon(
+    icon: const Icon(Icons.calendar_today_outlined, size: 18),
+    label: Text(date),
+    onPressed: () async {
+      final selected = await showDatePicker(
+        context: context,
+        initialDate: DateTime.parse(date),
+        firstDate: DateTime(1900),
+        lastDate: DateTime.now(),
+      );
+      if (selected != null) {
+        onChanged(selected.toIso8601String().substring(0, 10));
+      }
+    },
+  );
+}
+
+String? _amountError(
+  String? value, {
+  bool allowZero = false,
+  bool allowNegative = false,
+}) {
+  try {
+    MoneyCodec.parseMinorUnits(
+      value ?? '',
+      allowZero: allowZero,
+      allowNegative: allowNegative,
+    );
+    return null;
+  } on MoneyParseException catch (e) {
+    return e.message;
+  }
+}
+
+String _message(Object error) => switch (error) {
+  DomainValidationException e => e.message,
+  MoneyParseException e => e.message,
+  _ => 'Could not save. Your draft is here. Please try again.',
+};
+
+class _ErrorText extends StatelessWidget {
+  const _ErrorText(this.message);
+  final String message;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 12),
+    child: Semantics(
+      liveRegion: true,
+      child: Text(
+        message,
+        style: TextStyle(color: Theme.of(context).colorScheme.error),
+      ),
+    ),
+  );
+}

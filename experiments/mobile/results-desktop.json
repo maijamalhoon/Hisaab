@@ -1,0 +1,19 @@
+{
+  "recordKind": "summary transcribed from observed tool output; not emitted by runner",
+  "date": "2026-12-01",
+  "timezone": "Asia/Karachi",
+  "platform": "Windows x64",
+  "flutter": "3.50.1",
+  "dart": "3.14.0",
+  "drift": "2.35.4",
+  "sqlite3": "3.9.2",
+  "cipher": "chacha20",
+  "command": "flutter test --reporter expanded --concurrency=1",
+  "exitCode": 0,
+  "testsPassed": 9,
+  "finalOutput": "00:32 +9: All tests passed!",
+  "originalReportChecksPassed": 4,
+  "additionalIntegrityTestsPassed": 8,
+  "androidBuild": "blocked by incomplete NDK; no native checks completed",
+  "limitations": ["Desktop only", "Not a physical power-loss test", "No off-site recovery", "No full financial model or hosted sync"]
+}

@@ -1,0 +1,361 @@
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../application/finance_controller.dart';
+import '../domain/models.dart';
+import '../domain/ledger_engine.dart';
+import '../domain/money.dart';
+
+abstract final class HisaabColors {
+  static const violet = Color(0xFF7050E8);
+  static const mint = Color(0xFF99E2CE);
+  static const green = Color(0xFF18755F);
+  static const pink = Color(0xFFF4A8BE);
+  static const rose = Color(0xFFB03355);
+  static const mango = Color(0xFFFFCD72);
+  static const ink = Color(0xFF28213D);
+  static const cream = Color(0xFFF7F5F1);
+}
+
+ThemeData hisaabTheme(Brightness brightness) {
+  final dark = brightness == Brightness.dark;
+  final baseScheme = ColorScheme.fromSeed(
+    seedColor: HisaabColors.violet,
+    brightness: brightness,
+    surface: dark ? const Color(0xFF161221) : HisaabColors.cream,
+  );
+  final scheme = dark
+      ? baseScheme
+      : baseScheme.copyWith(primary: HisaabColors.violet);
+  return ThemeData(
+    useMaterial3: true,
+    colorScheme: scheme,
+    scaffoldBackgroundColor: scheme.surface,
+    fontFamily: 'Bricolage',
+    appBarTheme: AppBarTheme(
+      backgroundColor: scheme.surface,
+      surfaceTintColor: Colors.transparent,
+    ),
+    textTheme: TextTheme(
+      displaySmall: TextStyle(
+        fontSize: 40,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -1.7,
+        color: scheme.onSurface,
+      ),
+      headlineMedium: TextStyle(
+        fontSize: 30,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -1,
+        color: scheme.onSurface,
+      ),
+      titleLarge: TextStyle(
+        fontSize: 23,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -.6,
+        color: scheme.onSurface,
+      ),
+      titleMedium: TextStyle(
+        fontSize: 17,
+        fontWeight: FontWeight.w600,
+        color: scheme.onSurface,
+      ),
+      bodyLarge: TextStyle(fontSize: 16, height: 1.4, color: scheme.onSurface),
+      bodyMedium: TextStyle(fontSize: 14, height: 1.4, color: scheme.onSurface),
+      bodySmall: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: dark ? const Color(0xFF282236) : const Color(0xFFEEEBE7),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(18),
+        borderSide: BorderSide.none,
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(18),
+        borderSide: BorderSide.none,
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(18),
+        borderSide: BorderSide(color: scheme.primary, width: 2),
+      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(48, 54),
+        textStyle: const TextStyle(
+          fontFamily: 'Bricolage',
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      ),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    ),
+    chipTheme: ChipThemeData(
+      side: BorderSide.none,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      showCheckmark: false,
+      backgroundColor: scheme.surfaceContainerHigh,
+      selectedColor: scheme.primaryContainer,
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: scheme.surface,
+      showDragHandle: true,
+      modalBarrierColor: Colors.black54,
+    ),
+  );
+}
+
+class Surface extends StatelessWidget {
+  const Surface({
+    super.key,
+    required this.child,
+    this.color,
+    this.padding = const EdgeInsets.all(22),
+  });
+  final Widget child;
+  final Color? color;
+  final EdgeInsets padding;
+  @override
+  Widget build(BuildContext context) => Material(
+    color: color ?? Theme.of(context).colorScheme.surfaceContainerLow,
+    clipBehavior: Clip.antiAlias,
+    borderRadius: const BorderRadius.only(
+      topLeft: Radius.circular(28),
+      topRight: Radius.circular(28),
+      bottomLeft: Radius.circular(12),
+      bottomRight: Radius.circular(28),
+    ),
+    child: SizedBox(
+      width: double.infinity,
+      child: Padding(padding: padding, child: child),
+    ),
+  );
+}
+
+String money(FinanceController controller, BigInt value) =>
+    controller.hideAmounts
+    ? '••••'
+    : MoneyCodec.format(
+        value,
+        spec: CurrencySpec.byCode(controller.state.currencyCode),
+      );
+
+String kindLabel(AccountKind kind) => switch (kind) {
+  AccountKind.bank => 'Bank',
+  AccountKind.cash => 'Cash',
+  AccountKind.savings => 'Savings',
+  AccountKind.invest => 'Investment',
+};
+IconData accountIcon(AccountKind kind) => switch (kind) {
+  AccountKind.bank => Icons.account_balance_outlined,
+  AccountKind.cash => Icons.wallet_outlined,
+  AccountKind.savings => Icons.savings_outlined,
+  AccountKind.invest => Icons.trending_up_rounded,
+};
+Color accountColor(AccountKind kind) => switch (kind) {
+  AccountKind.bank => const Color(0xFFD9D0FF),
+  AccountKind.cash => HisaabColors.mango,
+  AccountKind.savings => HisaabColors.mint,
+  AccountKind.invest => HisaabColors.pink,
+};
+
+class PersonAvatar extends StatelessWidget {
+  const PersonAvatar(this.person, {super.key, this.size = 48});
+  final Person person;
+  final double size;
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: Color(
+        int.parse(person.avatarColorHex.replaceFirst('#', 'FF'), radix: 16),
+      ),
+      borderRadius: BorderRadius.circular(size * .36),
+    ),
+    child: Text(
+      person.name.characters.first.toUpperCase(),
+      style: TextStyle(
+        fontWeight: FontWeight.w700,
+        fontSize: size * .4,
+        color: HisaabColors.ink,
+      ),
+    ),
+  );
+}
+
+class SectionTitle extends StatelessWidget {
+  const SectionTitle(this.title, {super.key, this.action, this.onAction});
+  final String title;
+  final String? action;
+  final VoidCallback? onAction;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 28, bottom: 12),
+    child: Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 12,
+      runSpacing: 6,
+      children: [
+        Text(title, style: Theme.of(context).textTheme.titleLarge),
+        if (action != null)
+          TextButton(onPressed: onAction, child: Text(action!)),
+      ],
+    ),
+  );
+}
+
+class EmptyState extends StatelessWidget {
+  const EmptyState({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.body,
+    required this.action,
+    required this.onAction,
+  });
+  final IconData icon;
+  final String title, body, action;
+  final VoidCallback onAction;
+  @override
+  Widget build(BuildContext context) => Surface(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 34, color: Theme.of(context).colorScheme.primary),
+        const SizedBox(height: 18),
+        Text(title, style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 8),
+        Text(body),
+        const SizedBox(height: 20),
+        FilledButton(onPressed: onAction, child: Text(action)),
+      ],
+    ),
+  );
+}
+
+class BrandMark extends StatelessWidget {
+  const BrandMark({super.key, this.size = 48});
+  final double size;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'Hisaab',
+    image: true,
+    child: SizedBox.square(
+      dimension: size,
+      child: CustomPaint(painter: _MarkPainter()),
+    ),
+  );
+}
+
+class _MarkPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = HisaabColors.violet;
+    canvas.drawRRect(
+      RRect.fromRectAndCorners(
+        Offset.zero & size,
+        topLeft: Radius.circular(size.width * .36),
+        topRight: Radius.circular(size.width * .36),
+        bottomRight: Radius.circular(size.width * .36),
+        bottomLeft: Radius.circular(size.width * .12),
+      ),
+      paint,
+    );
+    paint
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = size.width * .09
+      ..strokeCap = StrokeCap.round;
+    final w = size.width;
+    canvas.drawLine(Offset(w * .3, w * .29), Offset(w * .3, w * .71), paint);
+    canvas.drawLine(Offset(w * .7, w * .29), Offset(w * .7, w * .71), paint);
+    canvas.drawLine(Offset(w * .3, w * .5), Offset(w * .7, w * .5), paint);
+    paint
+      ..style = PaintingStyle.fill
+      ..color = HisaabColors.mango;
+    canvas.drawCircle(Offset(w * .7, w * .28), w * .09, paint);
+  }
+
+  @override
+  bool shouldRepaint(_MarkPainter oldDelegate) => false;
+}
+
+class HoldingsRing extends StatelessWidget {
+  const HoldingsRing({
+    super.key,
+    required this.values,
+    required this.colors,
+    required this.label,
+  });
+  final List<BigInt> values;
+  final List<Color> colors;
+  final String label;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: label,
+    image: true,
+    child: SizedBox.square(
+      dimension: 136,
+      child: CustomPaint(
+        painter: _RingPainter(values, colors),
+        child: const Center(
+          child: Icon(Icons.account_balance_wallet_outlined, size: 28),
+        ),
+      ),
+    ),
+  );
+}
+
+class _RingPainter extends CustomPainter {
+  _RingPainter(this.values, this.colors);
+  final List<BigInt> values;
+  final List<Color> colors;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final total = values.fold(BigInt.zero, (a, b) => a + b);
+    if (total <= BigInt.zero) return;
+    final rect = (Offset.zero & size).deflate(13);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 17
+      ..strokeCap = StrokeCap.butt;
+    var angle = -math.pi / 2;
+    for (var i = 0; i < values.length; i++) {
+      if (values[i] <= BigInt.zero) continue;
+      final fraction =
+          (values[i] * BigInt.from(1000000) ~/ total).toInt() / 1000000;
+      final sweep = fraction * 2 * math.pi;
+      paint.color = colors[i];
+      canvas.drawArc(
+        rect,
+        angle + .015,
+        math.max(0, sweep - .03),
+        false,
+        paint,
+      );
+      angle += sweep;
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) => true;
+}
+
+void showFailure(BuildContext context, Object error) {
+  final message = switch (error) {
+    DomainValidationException e => e.message,
+    MoneyParseException e => e.message,
+    _ => 'Could not save. Your draft is here. Please try again.',
+  };
+  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+}

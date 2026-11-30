@@ -1,12 +1,90 @@
 # Hisaab
 
-Hisaab is a personal finance tracker for money accounts, personal obligations, bills, budgets, savings and manually valued investments. This folder currently contains an interactive HTML prototype and product/architecture research; it is not a production application.
+**Your money. A clearer picture.**
 
-**Start with [docs/README.md](docs/README.md).** Repository documentation is the single source of truth. The approved product scope is in [docs/product/scope.md](docs/product/scope.md); technical recommendations and validation status are separate.
+A personal finance app for understanding what you have, what you owe and what comes next. Hisaab brings accounts, personal obligations, bills and category budgets together without accounting jargon.
 
-The initial pilot is Android-first, personally used then gradually distributed by signed direct installation, with an upper planning limit of 500 users and zero initial spending. Future Android and iOS public releases remain a design requirement. No store publication is planned now.
+> **Working Android alpha · 0.1.0**
+>
+> The first local checkpoint is usable. Cloud sign-in, synchronization and backup are not connected yet. Use fictional/test data; the complete product is still in development.
 
-[Hisaab.html](Hisaab.html) is the existing prototype/design reference. It has not been modified by this documentation consolidation. Experiments under [experiments/](experiments/) are synthetic feasibility work, not application code.
+[**Get the Android alpha**](https://github.com/maijamalhoon/Hisaab/releases/tag/v0.1.0-alpha) · [Install & test](docs/delivery/alpha-testing.md) · [Product scope](docs/product/scope.md) · [Architecture](docs/architecture/system-design.md) · [Progress](docs/delivery/alpha-progress.md)
 
-The project code is intended for MIT licensing as approved in product scope; formal copyright and third-party notices must be completed before publication. User financial records are never covered by the code licence.
+## A look inside
+
+<table>
+<tr>
+<td><img src="docs/assets/alpha-ui/home.png" alt="Hisaab Home with fictional account and debt totals" width="240"></td>
+<td><img src="docs/assets/alpha-ui/people.png" alt="Private people list with separate amounts owed in each direction" width="240"></td>
+<td><img src="docs/assets/alpha-ui/money.png" alt="Bank, cash and savings accounts" width="240"></td>
+</tr>
+<tr><td align="center">Home</td><td align="center">People</td><td align="center">Money</td></tr>
+</table>
+
+Screens use fictional demo records. These are Flutter-rendered references; [the Android 8.1 screenshot](docs/assets/alpha-ui/android-api27-welcome.png) records a native launch.
+
+## Available in this alpha
+
+- Bank, cash, savings and investment account records with opening balances.
+- Private people records, lending/borrowing and full or partial repayments.
+- Editable payment allocation and explicit confirmation of excess-payment splits.
+- Income, expenses, transfers, linked histories and reviewed reversals.
+- Encrypted local storage, exact integer money calculations and hide-amounts privacy.
+- A separate temporary demo, light/dark appearance and scalable text.
+
+The full approved scope also includes one-time bills, monthly category budgets, refunds, manual investment valuations, reminders, export/restore, authentication and multi-device sync. Some domain rules already have tests; their complete interfaces and connected services are later checkpoints. [See the current feature status](docs/delivery/alpha-progress.md).
+
+## Install on Android
+
+Download the APK from [v0.1.0-alpha](https://github.com/maijamalhoon/Hisaab/releases/tag/v0.1.0-alpha), transfer/open it on your phone and follow Android's normal installation prompts. Start with **Explore a demo**.
+
+This development-signed build requires Android 7.0/API 24 or later and uses the separate application ID `app.hisaab.hisaab.alpha`. It is about 222 MB; this debug build does not represent production download size or performance. It has no cloud backup. Physical Redmi 6 validation remains pending.
+
+[Installation and exact financial test scenarios →](docs/delivery/alpha-testing.md)
+
+## Develop locally
+
+The current client uses Flutter/Dart, Drift and SQLite3MultipleCiphers. PostgreSQL is the planned authoritative backend; the hosted service and sync integration are still being validated.
+
+Tested toolchain: **Flutter 3.50.1 / Dart 3.14.0**, Windows, Android Studio JBR and NDK 28.2.13676358.
+
+```shell
+git clone https://github.com/maijamalhoon/Hisaab.git
+cd Hisaab/app
+flutter pub get
+dart run build_runner build
+flutter analyze
+flutter test --concurrency=1
+flutter run -d <device-id>
+```
+
+See [app setup](app/README.md) for native integration tests and build commands. Android is tested first; iOS scaffolding exists but has not been built or validated.
+
+## Repository map
+
+| Path | Contents |
+| --- | --- |
+| [app/](app/) | Working Flutter application and tests |
+| [docs/](docs/README.md) | Canonical scope, decisions, architecture, research and acceptance criteria |
+| [experiments/](experiments/README.md) | Focused feasibility scripts and preserved results |
+| [supabase/](supabase/README.md) | Unapplied backend scaffold, awaiting dedicated validation |
+| [Hisaab.html](Hisaab.html) | Original interactive design reference, preserved unchanged |
+
+Local SDKs, caches, database files, credentials and signing material are excluded from Git. Installable APKs belong in **Releases**, not source commits.
+
+## Verification and roadmap
+
+The current checkpoint passed **23 desktop tests**, clean static analysis and an Android 8.1/API-27 native encrypted-persistence scenario. The APK's signature, installation and rendered startup were checked. [Build evidence](docs/feasibility/alpha-build-evidence.json).
+
+These checks do not establish physical-device performance, biometric key protection, cloud reliability or the approved hourly recovery target. [Remaining evidence](docs/feasibility/README.md).
+
+The initial plan is personal use, then a gradual private-records pilot of up to 500 users on a zero starting budget. No store publication is planned now. Future Android/iOS public releases remain the target. [Delivery plan](docs/delivery/pilot-plan.md).
+
+## Contribute and report problems
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md). For security issues use [SECURITY.md](SECURITY.md). Share reproducible steps using synthetic data; keep financial records, credentials and private backups out of public issues.
+
+## Licence
+
+[MIT](LICENSE) © 2026 Muhammad Jamal Yaqoob and Hisaab contributors. The code licence does not cover user financial records. Bundled fonts and dependencies retain their own licences; see [third-party notices](THIRD_PARTY_NOTICES.md).
 
