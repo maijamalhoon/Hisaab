@@ -1,0 +1,74 @@
+{
+  "status": "PASS",
+  "checkedAt": "2026-11-30T17:37:52.352Z",
+  "engine": "PostgreSQL 17.12 on x86_64-windows, compiled by msvc-19.44.35229, 64-bit",
+  "node": "v24.19.0",
+  "port": 56439,
+  "bind": "127.0.0.1",
+  "cases": [
+    {
+      "name": "owner RLS isolates vault, obligations, receipts and change feed",
+      "status": "PASS"
+    },
+    {
+      "name": "clients cannot bypass commands with direct mutations or privileged function",
+      "status": "PASS"
+    },
+    {
+      "name": "exact bigint strings above JavaScript safe integer survive posting and reads",
+      "status": "PASS"
+    },
+    {
+      "name": "duplicate retry returns exact receipt; altered payload same operation ID rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "simultaneous independent commands both commit exactly once",
+      "status": "PASS"
+    },
+    {
+      "name": "stale edit retained as review candidate without overwriting accepted amount",
+      "status": "PASS"
+    },
+    {
+      "name": "two offline 600 repayments against 1000 require review; confirmed 400+200 split atomic",
+      "status": "PASS"
+    },
+    {
+      "name": "fault after financial mutation rolls back cash, allocation, obligation, receipt and cursor",
+      "status": "PASS"
+    },
+    {
+      "name": "per-vault cursor cannot become visible out of commit order",
+      "status": "PASS"
+    },
+    {
+      "name": "cross-owner receipts/candidates/allocations/change rows remain invisible after activity",
+      "status": "PASS"
+    },
+    {
+      "name": "negative control: sequence IDs alone allow a committed cursor to skip an older uncommitted change",
+      "status": "PASS"
+    }
+  ],
+  "finalVaults": [
+    {
+      "owner_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "cash": "99110",
+      "cursor": "10"
+    },
+    {
+      "owner_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "cash": "9007199254940993",
+      "cursor": "1"
+    }
+  ],
+  "limitations": [
+    "Real PostgreSQL through native packaged binaries; Docker daemon unavailable.",
+    "No hosted Supabase, PostgREST, OAuth, email, network/mobile offline transport or cloud recovery validated.",
+    "Identity uses distinct PostgreSQL logins; real JWT/session validation remains separate.",
+    "Minimal schema and one-obligation allocation only; no complete ledger, application backend or production migrations.",
+    "Fault flag and test-only localhost credentials must never become an application API.",
+    "Local cluster retained for inspection; server stopped after test."
+  ]
+}

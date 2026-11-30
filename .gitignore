@@ -1,0 +1,33 @@
+# Local experiment dependencies, generated clusters and toolchains
+Hisaab-feasibility/
+**/node_modules/
+experiments/backend/runtime/
+experiments/backend/postgres.log
+**/.dart_tool/
+**/build/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/.packages
+**/android/.gradle/
+**/android/local.properties
+**/android/**/generated/
+.idea/
+*.iml
+
+# Local databases and runtime artifacts
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.db
+
+# Secrets and signing material must never enter source control.
+.env
+.env.*
+!.env.example
+**/key.properties
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+

@@ -1,0 +1,80 @@
+# Security, privacy and recovery design
+
+Status: approved protection outcomes; proposed mechanisms awaiting native/hosted/restore validation. [Product scope](../product/scope.md) owns the commitments. Do not describe desktop crypto checks as a production security audit.
+
+## Threat and trust boundaries
+
+Protect against cross-user access, stolen tokens, replay/duplicate posting, accidental disclosure, lost devices, interrupted writes, invalid imports, provider failure and incorrect restoration. Managed infrastructure may read plaintext for financial validation; privileged access is technically capable of decrypting it. Use least privilege, restricted operator access and audited maintenance. Do not advertise end-to-end encryption or zero knowledge.
+
+Use TLS, encrypted local/server storage and independently encrypted off-site backups. Keep secrets outside source and logs. Names, notes, amounts, photos, raw operation payloads, PINs and tokens must not enter public diagnostics or examples.
+
+## Authorization
+
+Enable RLS on exposed records, check ownership on reads and WITH CHECK on inserts/updates where applicable, and use composite ownership constraints. Clients cannot supply trusted owner identity or obtain service-role keys. Financial tables are command-only for mutation.
+
+Validate live account/vault status and relevant sessions/devices on every path, including sync, files, exports and privileged handlers. Revoking a refresh token alone does not instantly invalidate an already issued JWT; design explicit active-status/session checks rather than promising immediate revocation from token expiry behaviour.
+
+Narrow privileged database functions need a fixed search path, minimal grants and complete invariant validation. Avoid broad SECURITY DEFINER helpers. Actual Supabase request-claim/session propagation must be tested separately from the local SQL-login experiment.
+
+Avatar objects remain private. Avoid permanent/public URLs or long-lived bearer links that outlive revoked access. Validate MIME/content/size and safe processing, bound quotas and strip unnecessary photo metadata.
+
+## Authentication and recovery
+
+Managed email OTP with numeric token template, auto-submit once and expiry/resend/abuse controls; Google with supported native OAuth/PKCE and verified redirects. Account linking requires proof of existing identity; equal-looking email fields do not justify silently merging financial vaults. Preserve future iOS-compliant privacy-preserving sign-in.
+
+Store session credentials in suitable platform protection, separately from the database key. Identity recovery re-verifies account control. Optional app lock is independent from server sign-in.
+
+Supabase's default email sender is restricted to project-team addresses and low rate limits. Public numeric OTP delivery requires a tested free custom sender; no production delivery is currently validated. [SMTP source](https://supabase.com/docs/guides/auth/auth-smtp), [passwordless email](https://supabase.com/docs/guides/auth/auth-email-passwordless).
+
+## Local vault and app lock
+
+Use a fresh random database key for each account/installation. Bind wrappers to account/vault/purpose/schema through authenticated metadata. A second device rebuilds from accepted server records using its own local key.
+
+A four/six-digit PIN is low entropy and is not the database encryption key. Combine a calibrated PIN wrapper with platform-bound protection and persisted retry/backoff policy. Do not claim custom PIN attempts inherit OS hardware credential throttling.
+
+Biometrics must authorize cryptographic key use or an access-controlled Keychain item. A successful prompt boolean followed by unrestricted key retrieval is insufficient. Check actual Keystore security level; never assume StrongBox or facial authentication support on Redmi 6.
+
+Changing PIN rewraps a key after verification. Keep independent valid fallback/recovery routes, without leaving an unrestricted bypass when app lock is enabled. On lock/background release key access and close/seal the database according to explicit lifecycle. Sync while locked may need to defer.
+
+Sign-out seals and quarantines the original account's unsynced vault; account switching cannot mount or upload it. Forgotten PIN can restore synced data after identity verification, but never-synced data requires a surviving local/recovery key. Preserve sealed data until explicit recovery/discard resolution instead of silently erasing it.
+
+The [security experiment report](../../experiments/security/README.md) owns detailed proposed wrapping, native access policy, biometric invalidation, portable backup and OS transfer findings. Its software model passed 23 checks; native security remains untested.
+
+## Financial durability
+
+Commit projections, operations and outbox atomically locally. Server validation, postings, receipt and change group commit together. Protect retry identity and ordered cursors. Test process termination, lost acknowledgment and schema migration boundaries. A successful SQL commit is not evidence that every mobile filesystem/power-loss case was tested.
+
+Use verified encrypted SQLite and its appropriate cipher/integrity settings; verify wrong-key schema reads fail. Protect WAL and temporary/backup paths. PIN rewrap and actual database rekey are distinct interruption-sensitive operations. Keep the last verified key/file until replacement is committed.
+
+Portable user backups need consistent snapshots including pending operations and version metadata. Encrypt independently with a high-entropy recovery secret or suitable strong passphrase, never merely the short app PIN. Preserve operation IDs on import and review duplicates before merge. Exclude inappropriate raw vault/session material from uncontrolled OS backup/device transfer.
+
+## Disaster recovery
+
+**Approved RPO target: at most one hour of latest synchronized data at risk after catastrophic server loss.** This is not a completed guarantee. Proposed RTO is service restoration within 24 hours; it has not been separately approved or measured.
+
+Daily provider backups do not meet one-hour RPO. Database backups also do not automatically include avatar files, auth configuration, secrets or deployed functions. Keep an explicit recovery inventory.
+
+Candidate: independent encrypted base snapshots plus incremental accepted changes, covering all necessary nonfinancial metadata, conflicts, receipts, budgets, identity mappings and file manifests. A half-hour export cadence could leave retry margin, but actual scheduler, independent private storage, capacity and restore procedure are unvalidated. Full hourly dumps can exceed free egress. Incremental replay is a proposal requiring proof, not a shortcut assumed correct.
+
+Measure the age of the **actual recoverable snapshot/checkpoint** inside a verified completed off-site copy. Job schedule/completion time alone is insufficient. Alert before the one-hour bound is breached; test retries and missing increments. GitHub scheduled jobs can delay/drop, and an owner's sleeping PC is not a dependable sole scheduler. No hourly guarantee is claimed from either.
+
+A restore drill must rebuild an empty environment, decrypt/verify data, restore exact balances/history/relations/operation receipts/files, apply deletion/revocation protections, reset restore epoch and resynchronize clients safely before opening access.
+
+See the [backend report's zero-budget findings](../../experiments/backend/README.md) and [pilot plan](../delivery/pilot-plan.md). No paid backup subscription or off-site destination has been provisioned.
+
+## Deletion and retention
+
+Immediately revoke service access before asynchronous purge. Remove service-held financial/profile data, files, conflicts, command payloads, relevant logs and backup versions within the approved maximum 30 days.
+
+Keep a minimal deletion/revocation register outside old restorable snapshots; apply it before a restored service can serve old data. Define its privacy/retention policy and do not revive sessions from a backup. Verify provider retention actually permits the promise; provider-managed backup limitations cannot be ignored.
+
+Connected devices clear copies when receiving deletion status. Offline devices and previous exports cannot be instantly recalled. User-controlled exports are outside service-held backup deletion.
+
+## Required security evidence
+
+Cross-user read/write/file/export adversarial checks; direct mutation denial; live revocation; JWT/device handling; OAuth linking; native lock/key lifecycle; wrong-key DB access; backup/transfer/reinstall behaviour; exact restore; deletion filtering and 30-day lifecycle verification.
+
+Passing local database RLS and software-envelope checks only supports those specific mechanisms. None proves a hosted service, compromised-device resistance or third-party penetration review.
+
+Sources: [Supabase sessions](https://supabase.com/docs/guides/auth/sessions), [Android Keystore](https://developer.android.com/privacy-and-security/keystore), [OWASP biometric key-use weakness](https://mas.owasp.org/MASWE/MASVS-AUTH/MASWE-0020/), [Android backup rules](https://developer.android.com/identity/data/autobackup), [PostgreSQL pg_dump](https://www.postgresql.org/docs/17/app-pgdump.html).
+

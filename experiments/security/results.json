@@ -1,0 +1,107 @@
+{
+  "runtime": "v24.19.0",
+  "implementation": "Node built-in crypto (OpenSSL), AES-256-GCM, scrypt, HKDF-SHA256",
+  "result": "23/23 checks passed",
+  "checks": [
+    {
+      "name": "four-digit unlock recovers random database key",
+      "passed": true
+    },
+    {
+      "name": "six-digit unlock recovers same independent database key",
+      "passed": true
+    },
+    {
+      "name": "wrong PIN fails authentication",
+      "passed": true
+    },
+    {
+      "name": "short and malformed PINs rejected",
+      "passed": true
+    },
+    {
+      "name": "copied envelope cannot unlock under another device key",
+      "passed": true
+    },
+    {
+      "name": "account substitution fails authenticated context",
+      "passed": true
+    },
+    {
+      "name": "vault substitution fails authenticated context",
+      "passed": true
+    },
+    {
+      "name": "outer body tampering rejected",
+      "passed": true
+    },
+    {
+      "name": "outer tag tampering rejected",
+      "passed": true
+    },
+    {
+      "name": "outer nonce tampering rejected",
+      "passed": true
+    },
+    {
+      "name": "inner ciphertext tampering rejected even after valid outer wrapping",
+      "passed": true
+    },
+    {
+      "name": "new PIN wrapper does not change database key",
+      "passed": true
+    },
+    {
+      "name": "same key wraps to randomized envelopes",
+      "passed": true
+    },
+    {
+      "name": "envelope JSON contains neither raw database key nor PIN",
+      "passed": true
+    },
+    {
+      "name": "independent biometric-key envelope recovers same key",
+      "passed": true
+    },
+    {
+      "name": "PIN wrapper cannot act as biometric wrapper",
+      "passed": true
+    },
+    {
+      "name": "invalidated biometric key does not corrupt valid PIN route",
+      "passed": true
+    },
+    {
+      "name": "separate backup key round-trip preserves pending record",
+      "passed": true
+    },
+    {
+      "name": "database key cannot decrypt portable backup",
+      "passed": true
+    },
+    {
+      "name": "backup tampering rejected",
+      "passed": true
+    },
+    {
+      "name": "interrupted PIN change leaves old committed wrapper usable",
+      "passed": true
+    },
+    {
+      "name": "verified wrapper replacement preserves vault and pending count",
+      "passed": true
+    },
+    {
+      "name": "sign-out model seals pending vault instead of deleting it",
+      "passed": true
+    }
+  ],
+  "boundary": [
+    "Synthetic account/record only; no application or user secrets used.",
+    "Software device/biometric keys are not non-exportable and do not simulate hardware security.",
+    "No native authentication, retry-throttle, database, process-crash, fsync/power-loss or cross-device recovery guarantee tested.",
+    "scrypt parameters are test-only, not a production mobile calibration.",
+    "Short PIN has low entropy; this model does not prove resistance to rooted-device or compromised-process attack.",
+    "JavaScript zeroing reduces selected buffer lifetime but does not prove complete memory erasure."
+  ]
+}
