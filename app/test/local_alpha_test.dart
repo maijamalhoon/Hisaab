@@ -81,16 +81,20 @@ void main() {
   );
 
   test(
-    'touch feedback preference survives encrypted database reopen',
+    'appearance and touch feedback survive encrypted database reopen',
     () async {
       final controller = await FinanceController.attach(open());
       expect(controller.hapticsEnabled, isTrue);
+      expect(controller.themePreference, 'system');
       await controller.setHaptics(false);
+      await controller.setTheme('dark');
+      await expectLater(controller.setTheme('invalid'), throwsArgumentError);
       await controller.close();
       controller.dispose();
       final reopened = await FinanceController.attach(open());
       try {
         expect(reopened.hapticsEnabled, isFalse);
+        expect(reopened.themePreference, 'dark');
         expect(reopened.state.entries, isEmpty);
         expect(
           await reopened.database.select(reopened.database.outboxTable).get(),

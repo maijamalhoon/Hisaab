@@ -1,0 +1,93 @@
+{
+  "checkedAt": "2026-12-01T10:59:42.299Z",
+  "engine": "PostgreSQL 17.12 on x86_64-windows, compiled by msvc-19.44.35229, 64-bit",
+  "node": "v24.21.0",
+  "port": 56440,
+  "bind": "127.0.0.1",
+  "source": "supabase/migrations/202612010001_hisaab_core.sql",
+  "results": [
+    {
+      "id": "SQL01",
+      "requirement": "Actor recognizes standard request.jwt.claims sub",
+      "status": "PASS",
+      "observed": null
+    },
+    {
+      "id": "SQL02",
+      "requirement": "Allocation total cannot exceed actual receipt",
+      "status": "PASS",
+      "observed": null
+    },
+    {
+      "id": "SQL03",
+      "requirement": "Allocation must match person and direction",
+      "status": "PASS",
+      "observed": null
+    },
+    {
+      "id": "SQL04",
+      "requirement": "Missing expected revision cannot bypass conflict checks",
+      "status": "PASS",
+      "observed": null
+    },
+    {
+      "id": "SQL05",
+      "requirement": "Paginated pull cursor covers only delivered groups",
+      "status": "PASS",
+      "observed": null
+    },
+    {
+      "id": "SQL06",
+      "requirement": "Current client create-account payload is compatible",
+      "status": "PASS",
+      "observed": null
+    },
+    {
+      "id": "SQL07",
+      "requirement": "Duplicate, negative and excessive allocations cannot partially post",
+      "status": "PASS",
+      "observed": null
+    },
+    {
+      "id": "SQL08",
+      "requirement": "Receipts are idempotent and changed retry intent is rejected",
+      "status": "PASS",
+      "observed": null
+    },
+    {
+      "id": "SQL09",
+      "requirement": "Archived transfer targets cannot receive new money",
+      "status": "PASS",
+      "observed": null
+    },
+    {
+      "id": "SQL10",
+      "requirement": "Client roles cannot invoke unfinished financial RPCs or mutate money directly",
+      "status": "PASS",
+      "observed": null
+    },
+    {
+      "id": "SQL11",
+      "requirement": "Profile RLS separates two users and prevents owner reassignment",
+      "status": "PASS",
+      "observed": null
+    },
+    {
+      "id": "SQL12",
+      "requirement": "Missing, revoked, mismatched and expired sessions fail closed",
+      "status": "PASS",
+      "observed": null
+    },
+    {
+      "id": "SQL13",
+      "requirement": "All application relations enforce RLS; legacy identity mapping is gone",
+      "status": "PASS",
+      "observed": null
+    }
+  ],
+  "limitations": [
+    "Synthetic standalone PostgreSQL, no hosted Supabase/PostgREST/JWT integration.",
+    "Financial probes use an administrator; role tests use synthetic auth/session tables and actual hardened policies.",
+    "Partial command coverage only. Canonical change projection, multi-device transport, complete command mapping and hosted recovery remain incomplete."
+  ]
+}

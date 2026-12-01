@@ -39,7 +39,7 @@ abstract interface class SyncTransport {
   Future<Map<String, dynamic>> requestAccountDeletion();
 }
 
-/// Production HTTP/RPC transport targeting Supabase PostgREST RPC endpoints.
+/// Disconnected HTTP/RPC scaffold targeting Supabase PostgREST RPC endpoints.
 class SupabaseSyncTransport implements SyncTransport {
   SupabaseSyncTransport({
     required this.supabaseUrl,
@@ -73,7 +73,7 @@ class SupabaseSyncTransport implements SyncTransport {
       body: jsonEncode(body),
     );
     if (resp.statusCode < 200 || resp.statusCode >= 300) {
-      throw StateError('RPC $fnName failed (${resp.statusCode}): ${resp.body}');
+      throw StateError('RPC $fnName failed (${resp.statusCode}).');
     }
     final decoded = jsonDecode(resp.body);
     return decoded is Map<String, dynamic>
@@ -121,7 +121,7 @@ class SyncCoordinator {
   Future<SyncResult> syncVault({required String vaultId}) async {
     var pushed = 0;
     var reviews = 0;
-    var pulled = 0;
+    const pulled = 0;
 
     try {
       final pending =
@@ -137,7 +137,12 @@ class SyncCoordinator {
           commandKind: item.commandKind,
           payload: payload.cast<String, Object?>(),
         );
-        final status = resp['status'] as String? ?? 'accepted';
+        final status = resp['status'];
+        if (status != 'accepted' && status != 'review') {
+          // Keep this operation and dependent operations pending. A successful
+          // HTTP response alone is not a financial acknowledgment.
+          throw StateError('The server did not accept the pending command.');
+        }
         final nowMs = BigInt.from(DateTime.now().millisecondsSinceEpoch);
 
         await db.transaction(() async {
@@ -195,7 +200,7 @@ class SyncCoordinator {
       )..where((t) => t.vaultId.equals(vaultId))).getSingle();
 
       final pull = await transport.pullChanges(afterCursor: meta.lastCursor);
-      final vaultStatus = pull['status'] as String? ?? 'active';
+      final vaultStatus = pull['status'];
       if (vaultStatus == 'deleting' || vaultStatus == 'deleted') {
         await _clearLocalVaultData(vaultId);
         return SyncResult(
@@ -205,24 +210,29 @@ class SyncCoordinator {
           vaultDeleted: true,
         );
       }
+      if (vaultStatus != 'active') {
+        throw StateError('The server did not confirm an active vault.');
+      }
 
       final groups = (pull['groups'] as List<dynamic>? ?? const []);
-      pulled = groups.length;
-      final latestStr = pull['latest_cursor']?.toString();
-      final latestCursor = latestStr != null
-          ? BigInt.parse(latestStr)
-          : meta.lastCursor;
       final epoch =
           (pull['restore_epoch'] as num?)?.toInt() ?? meta.restoreEpoch;
-
-      await (db.update(
-        db.vaultMetaTable,
-      )..where((t) => t.vaultId.equals(vaultId))).write(
-        VaultMetaTableCompanion(
-          lastCursor: Value(latestCursor),
-          restoreEpoch: Value(epoch),
-        ),
-      );
+      if (epoch != meta.restoreEpoch) {
+        throw StateError('Restored vault requires explicit reconciliation.');
+      }
+      // A transactional server-group projector does not exist yet. Never claim
+      // records were applied or checkpoint a high watermark while ignoring them.
+      if (groups.isNotEmpty) {
+        throw StateError(
+          'Incoming changes require the unimplemented projector.',
+        );
+      }
+      final latest = pull['latest_cursor'];
+      if (latest != null && BigInt.parse(latest.toString()) > meta.lastCursor) {
+        throw StateError(
+          'The server cursor advanced without delivered changes.',
+        );
+      }
 
       return SyncResult(
         pushedCount: pushed,

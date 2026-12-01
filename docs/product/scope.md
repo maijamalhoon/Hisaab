@@ -1,6 +1,6 @@
 # Approved product scope
 
-Status: approved as a whole by the user; subsequent delivery clarifications incorporated through 2026-11-30. This document owns current product requirements. Technical choices remain in the architecture documents.
+Status: approved as a whole by the user; subsequent delivery clarifications incorporated through 2026-12-01. This document owns current product requirements. Technical choices remain in the architecture documents.
 
 ## Purpose and audience
 
@@ -10,9 +10,10 @@ Provide an enjoyable, colourful and accessible mobile experience with concise En
 
 ## Release sequence and ownership
 
-- Start with personal Android use, then gradually share signed installation links with up to 500 users. No Google Play or Apple App Store publication now.
-- Use the owner's Redmi 6 as the first physical baseline. Android and iOS remain future public-release targets with equivalent core financial behaviour; immediate iOS pilot distribution is not assumed.
-- Zero starting budget. Free core access funded by the project; no subscription gate, advertising or sale of financial data. No promise of perpetual free operation.
+- Start with personal Android use, then gradually share signed installation links with up to 50 initial pilot users. No Google Play or Apple App Store publication now.
+- Supabase is the selected database/backend. Vercel hosts the landing page and APK downloads only; a complete browser finance application is outside the current release.
+- The owner currently has a **Redmi 13**, selected for the next physical walkthrough. Retain Redmi 6 as the older-device compatibility/performance target pending access; neither device has current-build evidence yet. Android and iOS remain future public-release targets with equivalent core financial behaviour; immediate iOS pilot distribution is not assumed.
+- Zero initial pilot budget; the owner intends to fund capacity as usage grows. Free core access funded by the project; no subscription gate, advertising or sale of financial data. No promise of perpetual free operation.
 - Offer a usable operated service and public GitHub source. Ordinary users must not need GitHub accounts, source builds or backend setup.
 - MIT is approved for project code. It does not license user data or override third-party licences.
 - English only initially. Translation, Urdu and RTL interfaces are deferred.

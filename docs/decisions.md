@@ -1,6 +1,6 @@
 # Decision register
 
-Updated 2026-11-30. This file records status and supersession; [product scope](product/scope.md) owns detailed normative behaviour.
+Updated 2026-12-01. This file records status and supersession; [product scope](product/scope.md) owns detailed normative behaviour.
 
 ## Approved product decisions
 
@@ -46,7 +46,7 @@ Whole-scope approval also adopted ordinary income/expense/transfers/openings/cor
 | Windows development; Android testing first; preserve iOS compatibility | Approved |
 | Increase capacity without unnecessary stack rebuild | Approved direction |
 | Proposed 24-hour disaster restoration time | Recommendation only, not separately approved or tested |
-| Flutter + Drift + PostgreSQL/Supabase | Leading recommendation; native/hosted/cost gates outstanding |
+| Flutter + Drift + PostgreSQL/Supabase | Flutter/Drift adopted for alpha; Supabase selected 2026-12-01; remaining native/hosted/cost evidence outstanding |
 
 ## Superseding delivery instructions
 
@@ -56,7 +56,7 @@ Whole-scope approval also adopted ordinary income/expense/transfers/openings/cor
 4. Future Android/iOS public readiness remains required. Store membership, immediate iOS distribution and paid production tiers are not current prerequisites.
 5. Free tiers are conditional candidates; the clarification does not waive accuracy, privacy, offline/multi-device behaviour, deletion or hourly recovery targets.
 
-Do not reintroduce the old 50-user cap or paid-at-launch assumption from archived research. Do not interpret a 500-user cap as 500 concurrent users or demonstrated capacity.
+The 500-user pilot clarification above is historical and is superseded by the new 50-user initial pilot decision below. Neither registered-user count demonstrates concurrency or operational capacity.
 
 ## Documentation decision
 
@@ -76,7 +76,21 @@ The immediate checkpoint is account → person → loan → partial repayment �
 
 Build ownership was clarified on 2026-12-01 after two active chats were found editing the same checkout. The user explicitly selected the continuation chat and authorized a message asking the original chat to stop. The original chat confirmed it stopped, preserved all files and left emulator-5556 untouched. Only the continuation chat now owns edits/builds; completed shared work is retained.
 
-## Pending technical evidence
+## Provider and web scope clarification — 2026-12-01
+
+The user explicitly selected **Supabase for the database/backend** and **Vercel for hosting the landing page and APK downloads only**. A complete browser finance application is not part of the current release. This supersedes treating Supabase as an undecided provider candidate; it does not imply that hosted identity, synchronization, capacity, email delivery or hourly recovery have been implemented or validated. Preserve existing alternative-provider research as historical comparison rather than restarting stack selection. No deployment or paid provisioning is authorized by this clarification.
+
+## Initial pilot and funding update — 2026-12-01
+
+The owner now selects **zero spending for an initial pilot of up to 50 users**, and intends to invest in infrastructure when usage grows. This supersedes the earlier 500-user initial pilot target and its instruction not to return to 50. It is a new explicit decision, not a revival of archived assumptions. Supabase remains the backend/database; Vercel remains landing/download hosting only; Flutter remains the mobile application. Financial correctness, user isolation, offline conflict handling, deletion and the approved one-hour recovery target are unchanged. A smaller cohort reduces expected load but does not itself prove free OTP delivery or recovery. UI/UX refinement remains a major product priority alongside complete working flows.
+
+## Current physical device — 2026-12-01
+
+The owner reports having a **Redmi 13**, requested the APK before USB testing, and subsequently replied **“all working”** after receiving 0.1.2 and the manual checklist. This establishes owner-reported smoke feedback, not independently observed per-step results. Exact variant, Android/MIUI/HyperOS version, RAM, ABI and timings remain unmeasured. Retain Redmi 6 as the older-device compatibility target pending access. Previous Samsung S22/older emulator observations remain historical. No agent-controlled device installation or instrumented run is claimed.
+
+## Remaining validation
+
+Latest implementation instruction: the owner supplied a connected Supabase project and USB Redmi 13, authorized database/app work, then explicitly requested **authentication screens now, provider settings later**. Preserve that deferral; do not block unrelated app work on SMTP/Google setup. The database foundation may be applied and tested, but unfinished financial RPC/sync access stays denied. No paid infrastructure is authorized. The owner requests uninterrupted progress, concise updates and reduced usage through focused batching and relevant verification.
 
 Broader native migrations/key lifecycle and physical Redmi 6 release profiling; hosted identity/session/authorization; free numeric OTP delivery; multi-device transport/conflicts; capacity and independent hourly recovery/deletion-safe restore. The local linked persistence scenario now passes on Android 8.1/API 27 and 23 desktop tests pass. These remaining items are engineering tasks, not requests to reopen settled product scope.
 

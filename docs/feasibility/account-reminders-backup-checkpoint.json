@@ -1,0 +1,124 @@
+{
+  "checkpoint": "0.1.3+4 / Hisaab Review / local test build",
+  "recordedAt": "2026-12-01T11:47:03.040300+00:00",
+  "environment": {
+    "host": "Windows",
+    "flutter": "3.50.1",
+    "dart": "3.14.0",
+    "engine": "4d35714800b9266b6693a58e1225ecd7e9e45ed7",
+    "androidCompileSdk": 36,
+    "androidMinSdk": 24,
+    "java": "25.0.5.1+2",
+    "gradle": "9.5.0"
+  },
+  "checks": {
+    "flutterAnalyze": {
+      "command": "flutter analyze --no-pub",
+      "result": "No issues found"
+    },
+    "flutterTests": {
+      "command": "flutter test --no-pub --concurrency=1 --reporter expanded",
+      "passed": 77,
+      "failed": 0
+    },
+    "widgetReferenceCapture": {
+      "command": "flutter test --no-pub tool/capture_account_reminders_test.dart",
+      "passed": 1,
+      "images": 8,
+      "folder": "docs/assets/account-reminders",
+      "physicalDeviceScreenshots": false
+    },
+    "backendContracts": {
+      "passed": 13,
+      "evidence": "docs/feasibility/core-contract-results.json",
+      "sha256": "132c4e607fb0edb91b256afbafa75555d3a7930857f650cc5532bd34156fd9a3",
+      "notRerunForThisApk": true
+    },
+    "gitDiffCheck": "passed"
+  },
+  "artifact": {
+    "path": "artifacts/Hisaab-Review-0.1.3-arm64-debug.apk",
+    "bytes": 183687104,
+    "sha256": "e4a6b02c5c030a91cb48730d9a21fef1b400c128ba3c4b4437f95a4f1943e003",
+    "applicationId": "app.hisaab.hisaab.alpha.review",
+    "versionCode": 4,
+    "versionName": "0.1.3-alpha",
+    "signing": "development",
+    "certificateSha256": "606b3d457b51eeec3c667ccdc3c53ba10b77ecb18ad9cca446e5cee6ed88c5b0",
+    "signatureVerified": true,
+    "normalMainEntrypointVerified": true,
+    "integrationTestMarkerAbsent": true,
+    "flutterEngineAbi": [
+      "arm64-v8a"
+    ],
+    "otherPluginNativeLibraries": [
+      "armeabi-v7a",
+      "x86_64"
+    ],
+    "supabasePublicBuildConfiguration": true,
+    "emailSendingEnabled": false
+  },
+  "device": {
+    "model": "Redmi 13 / 2404ARN45A",
+    "android": 16,
+    "api": 36,
+    "abi": "arm64-v8a",
+    "installation": "adb install --no-streaming -r -t: Success",
+    "dataCleared": false,
+    "previousAppUninstalled": false,
+    "earlierNativeEncryptedLedgerBaseline": "passed independently before this build; see progress",
+    "notificationNativeIntegration": "not completed; first streamed install failed, non-streaming install succeeded; later run stopped to prioritize normal APK",
+    "nativeDocumentPickerRoundTrip": "not tested",
+    "normalAppLaunch": {
+      "status": "ok",
+      "launchState": "COLD",
+      "activityTotalMs": 6816,
+      "productionPerformanceBenchmark": false
+    },
+    "phoneApkCopy": "/sdcard/Download/Hisaab-Review-0.1.3-arm64-debug.apk"
+  },
+  "limitations": [
+    "Provider configuration and hosted sign-in not complete",
+    "Financial sync and canonical projection/rebase remain gated",
+    "Manual portable backup is not an hourly service disaster-recovery system",
+    "No successful native notification delivery or biometric result claimed",
+    "PIN/biometric integration, recovery/deletion, refund/reimbursement UI, broader editing/archive and complete visual/accessibility/performance validation remain unfinished",
+    "ARM64 test build; not a production distribution artifact"
+  ],
+  "sourceSha256": {
+    "app/lib/application/finance_controller.dart": "2549a731625f4042882ffa71908c01a48991f999bdfe2394d6b8f00528737954",
+    "app/lib/auth/account_access.dart": "53a3160940c6ca8cd6eeb7648838024d74a15dde7cf2803107543ca308ae30cf",
+    "app/lib/auth/account_gate.dart": "bb4623a9e4dc6cd204abd828b7c403e193f371fec8544069809c5f538ad777e5",
+    "app/lib/auth/cloud_startup.dart": "7aa41a94b9e0ff15e7201cdac6b594de1bbe14606e0199cdc96d7793cdda2ce8",
+    "app/lib/data/backup_files.dart": "a197edb50a3fc68e460191d9ef1f23d0a4eacfc9b57aaff60ae694f4e81cf7b3",
+    "app/lib/data/local_database.dart": "fd331201a83373501088cd220ce24b070d3babb49c59a09459efc09469e9f7ef",
+    "app/lib/data/local_database.g.dart": "f720bf68aaba802cd62be674ea2bb6ea98ebb96cc7fd50cf1f21543b7743b1bc",
+    "app/lib/data/portable_backup.dart": "8e7fdcbc97ef1c59f066f758bf06124b82ed6d51c7aaa45dd0b559c8148d9ad6",
+    "app/lib/domain/ledger_engine.dart": "675568141b8cb39a0c19894c5aca1efc675438e54c1a24ad07954729b8f5c2fa",
+    "app/lib/domain/models.dart": "8a38b84a3b064f04d071aa77967dc7a80e03eaf3e246b1d1af91d805a95ff183",
+    "app/lib/domain/money.dart": "66fb53d0702a3488d37c9b2283dbdf381ad15697c000ba0a79481e4880dd415d",
+    "app/lib/hisaab_app.dart": "1895a2541dbfcd2bde1e73c8212681bba3118efdd37898395e23b57cf4d6c29d",
+    "app/lib/main.dart": "6f3c3441edbb2d6466cbb9978d5611d5d26014cd71067b4009628ac3f15b221e",
+    "app/lib/notifications/payment_reminders.dart": "3da16f113bf5019a223fc734e1829998db8211d37afc906592068c4210addf60",
+    "app/lib/security/vault_service.dart": "e45bc01f2787577c40f231e41d1497ef8d47625924446b58d2ca4e9d1bbe8ab3",
+    "app/lib/sync/sync_service.dart": "161bcfe1f0d623c832af475fc2cb193b9bfa1165594823d9e9313d2fe55485f5",
+    "app/lib/ui/account_adjustment_form.dart": "b81c7e4935faccbccdba6a606c2036aa337ca19a3cb71bc87a11337883b1bc3f",
+    "app/lib/ui/backup_page.dart": "fb35567ae2ab30c098932c92ce0dda75f0b6bc7a71668b9d99b08cd824cc914a",
+    "app/lib/ui/budgets_page.dart": "028a8dbe28c833b906b12d01061b025d07d3d91bda41dadc6215bf4f7c0208e0",
+    "app/lib/ui/design.dart": "218e088131b739f9ade61a47dbdc38fd7bffcb792ec996cacf296e34bc7dcd77",
+    "app/lib/ui/detail_pages.dart": "a2780ebb9a618716d8810c7c2b840192f112f2abb09849648a30f6b5a243fc42",
+    "app/lib/ui/forms.dart": "eb71d3af83a6f77c3be417ff25fa01d158c18116f3930473c73e87cd3f219424",
+    "app/lib/ui/interaction_feedback.dart": "b78d999351f9197f44378891e56a5c14127679e909e2707c24dbc3d75b37e33b",
+    "app/lib/ui/money_actions.dart": "ac7d901ad668557507064dfdd99e4468e343ef5ea0a25106274179f9767d088d",
+    "app/lib/ui/monthly_spending_card.dart": "55244ac38eaa119f7a543aa500811652053422eaa524bcb80c881a57dff8370a",
+    "app/lib/ui/obligation_forms.dart": "3ae2c0120bf3c9f944db4efb620ed94210d9cb320be47fc0b7316aa505c06894",
+    "app/lib/ui/reminder_form.dart": "f6e9ad3b28c11be2420bcbf671a05cefd9b9b6ccd9d2b0f76bb1d739462b30db",
+    "app/lib/ui/save_button.dart": "c5ac78458bdd5d99e33f9a322e1ed3ca98eace22c9e21f27e69a4d64a6294415",
+    "app/lib/ui/shell.dart": "698e956df13950c7baee2b351cf76c14203bef49d0788bffc3362609dc6b76cb",
+    "app/pubspec.yaml": "5c106d4d99d1bf7227839ba312a38fdc0bf7102bf5a309bfe06b33f2c994c7a4",
+    "app/pubspec.lock": "329af66588570f48c252f0dd1dc8148be3b499f39706bb3000f051b5c57a5cf3",
+    "supabase/migrations/20261201105901_hisaab_core.sql": "797ca680baa72f092b0ec5cae1d18335858bedfea64233c26313cbe5bb843730",
+    "supabase/migrations/20261201105904_secure_backend_access.sql": "34682bb1ea2adc4fe73c40acd97a92e2838f6c4986ac3e8e203b2ec3c8f083b0",
+    "supabase/migrations/20261201110104_backend_relation_indexes.sql": "b14b8b018d5fec175f030b182baee3d23b75603c6f26261d0248c16a6cde7cbe"
+  }
+}

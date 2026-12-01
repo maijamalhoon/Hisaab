@@ -1,6 +1,6 @@
 # Proposed system architecture
 
-Status: evidence-backed recommendation; focused parts tested, full system not implemented or approved as a complete architecture. Product authority: [scope](../product/scope.md). Current constraints: Windows development, Android-first/Redmi 6, zero initial spend, gradual pilot up to 500 users, future iOS compatibility.
+Status: evidence-backed architecture recommendation with Supabase selected as database/backend and Vercel selected for the public landing/download page only (user clarification 2026-12-01). Focused parts are tested; the full system is not implemented or validated. Product authority: [scope](../product/scope.md). Current constraints: Windows development, Android-first/Redmi 6, zero initial spend, gradual initial pilot up to 50 users, future iOS compatibility. A complete browser finance app is outside this release.
 
 ## Boundaries
 

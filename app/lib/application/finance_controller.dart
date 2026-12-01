@@ -8,21 +8,35 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../data/local_database.dart';
+import '../data/portable_backup.dart';
 import '../domain/ledger_engine.dart';
 import '../domain/models.dart';
+import '../notifications/payment_reminders.dart';
 
 enum MovementKind { expense, income, lend, borrow, receive, repay, transfer }
 
-/// One local alpha vault. Cloud identity/sync are deliberately not connected yet.
+/// One encrypted financial space, isolated by identity. Cloud sync is gated.
 class FinanceController extends ChangeNotifier {
-  FinanceController._(this.database, this.state, {required this.isDemo});
+  FinanceController._(
+    this.database,
+    this.state, {
+    required this.isDemo,
+    required this.activeVaultId,
+    required this.activeOwnerId,
+  });
 
   final HisaabDatabase database;
   final bool isDemo;
+  final String activeVaultId;
+  final String activeOwnerId;
   LedgerState state;
   bool saving = false;
   bool hideAmounts = false;
   bool hapticsEnabled = true;
+  String themePreference = 'system';
+  bool soundsEnabled = true;
+  String? reminderWarning;
+  PaymentReminders? reminders;
   static const vaultId = 'alpha-local-v1';
   static const ownerId = 'local-device-profile';
 
@@ -41,13 +55,25 @@ class FinanceController extends ChangeNotifier {
         '${now.day.toString().padLeft(2, '0')}';
   }
 
-  static Future<FinanceController> openDevice() async {
+  static Future<FinanceController> openDevice({
+    String? authenticatedOwnerId,
+  }) async {
+    if (authenticatedOwnerId != null &&
+        !RegExp(r'^[a-fA-F0-9-]{36}$').hasMatch(authenticatedOwnerId)) {
+      throw ArgumentError('A verified user ID is required.');
+    }
+    final localVault = authenticatedOwnerId == null
+        ? vaultId
+        : 'user-$authenticatedOwnerId-v1';
+    final keyName = authenticatedOwnerId == null
+        ? 'hisaab.alpha.v1.database-key'
+        : 'hisaab.user.$authenticatedOwnerId.v1.database-key';
     final folder = await getApplicationSupportDirectory();
-    final file = File(p.join(folder.path, 'alpha-local-v1.sqlite'));
+    final file = File(p.join(folder.path, '$localVault.sqlite'));
     const store = FlutterSecureStorage(
       aOptions: AndroidOptions(resetOnError: false),
     );
-    var key = await store.read(key: 'hisaab.alpha.v1.database-key');
+    var key = await store.read(key: keyName);
     if (key == null) {
       if (await file.exists()) {
         throw StateError(
@@ -56,8 +82,8 @@ class FinanceController extends ChangeNotifier {
         );
       }
       key = '${newId()}${newId()}';
-      await store.write(key: 'hisaab.alpha.v1.database-key', value: key);
-      if (await store.read(key: 'hisaab.alpha.v1.database-key') != key) {
+      await store.write(key: keyName, value: key);
+      if (await store.read(key: keyName) != key) {
         throw StateError('Protected key storage could not be verified.');
       }
     }
@@ -65,7 +91,25 @@ class FinanceController extends ChangeNotifier {
       HisaabDatabase.openEncrypted(file, hexKey64: key),
     );
     try {
-      return await attach(db);
+      final controller = await attach(
+        db,
+        vaultIdentity: localVault,
+        ownerIdentity: authenticatedOwnerId ?? ownerId,
+      );
+      final delivery = DeviceReminderDelivery.instance;
+      controller.reminders = PaymentReminders(
+        db: db,
+        vaultId: controller.activeVaultId,
+        delivery: delivery,
+      );
+      try {
+        await delivery.prepare();
+        await controller.reminders!.reconcile(controller.state);
+      } catch (_) {
+        controller.reminderWarning =
+            'Reminders need attention. Your financial records are saved.';
+      }
+      return controller;
     } catch (_) {
       await db.close();
       rethrow;
@@ -75,20 +119,37 @@ class FinanceController extends ChangeNotifier {
   static Future<FinanceController> attach(
     HisaabDatabase db, {
     bool isDemo = false,
+    String vaultIdentity = vaultId,
+    String ownerIdentity = ownerId,
+    ReminderDelivery? reminderDelivery,
   }) async {
     await db.initializeVaultIfNeeded(
-      vaultId: vaultId,
-      ownerId: ownerId,
+      vaultId: vaultIdentity,
+      ownerId: ownerIdentity,
       currencyCode: 'PKR',
     );
     final result = FinanceController._(
       db,
-      await db.loadLedgerState(vaultId: vaultId),
+      await db.loadLedgerState(vaultId: vaultIdentity),
       isDemo: isDemo,
+      activeVaultId: vaultIdentity,
+      activeOwnerId: ownerIdentity,
     );
     final meta = await db.select(db.vaultMetaTable).getSingle();
     result.hideAmounts = meta.hideAmounts;
     result.hapticsEnabled = meta.hapticsEnabled;
+    result.soundsEnabled = meta.soundsEnabled;
+    if (reminderDelivery != null) {
+      result.reminders = PaymentReminders(
+        db: db,
+        vaultId: vaultIdentity,
+        delivery: reminderDelivery,
+      );
+    }
+    result.themePreference =
+        const {'system', 'light', 'dark'}.contains(meta.themePreference)
+        ? meta.themePreference
+        : 'system';
     return result;
   }
 
@@ -159,13 +220,20 @@ class FinanceController extends ChangeNotifier {
     notifyListeners();
     try {
       final result = await database.commitMutation(
-        vaultId: vaultId,
+        vaultId: activeVaultId,
         opId: id,
         commandKind: kind,
         payload: payload,
         apply: (current) => transform(current, id),
       );
       state = result.state;
+      try {
+        await reminders?.reconcile(state);
+        reminderWarning = null;
+      } catch (_) {
+        reminderWarning =
+            'Reminders need attention. Your financial records are saved.';
+      }
     } finally {
       saving = false;
       notifyListeners();
@@ -212,11 +280,11 @@ class FinanceController extends ChangeNotifier {
     );
   }
 
-  Future<void> addPerson(
+  Future<String> addPerson(
     String name,
     String relationship, {
     String? operationId,
-  }) {
+  }) async {
     final id = operationId ?? newId();
     final personId = 'person_$id';
     final seed = id.codeUnits.fold<int>(
@@ -231,7 +299,7 @@ class FinanceController extends ChangeNotifier {
       avatarColorHex: colors[seed % colors.length],
       avatarSeed: seed,
     );
-    return _apply(
+    await _apply(
       'upsert_person',
       {
         'id': personId,
@@ -243,6 +311,7 @@ class FinanceController extends ChangeNotifier {
       (s, _) => LedgerApplyResult(state: s.upsertPerson(person)),
       operationId: id,
     );
+    return personId;
   }
 
   Future<void> record({
@@ -253,6 +322,7 @@ class FinanceController extends ChangeNotifier {
     String? personId,
     String? categoryId,
     String? toAccountId,
+    String? dueDate,
     String note = '',
     List<PaymentAllocation>? allocations,
     bool confirmExcess = false,
@@ -268,6 +338,7 @@ class FinanceController extends ChangeNotifier {
         'personId': personId,
         'categoryId': categoryId,
         'toAccountId': toAccountId,
+        'dueDate': dueDate,
         'note': note,
         'confirmExcess': confirmExcess,
         'allocations': allocations
@@ -306,6 +377,7 @@ class FinanceController extends ChangeNotifier {
                 : ObligationDirection.payable,
             amountMinor: amount,
             effectiveDate: date,
+            dueDate: dueDate,
             note: note,
           ),
           MovementKind.receive || MovementKind.repay => s.recordSettlement(
@@ -350,6 +422,89 @@ class FinanceController extends ChangeNotifier {
     );
   }
 
+  Future<void> addOpeningDebt({
+    required String operationId,
+    required String personId,
+    required ObligationDirection direction,
+    required BigInt amount,
+    required String date,
+    String? dueDate,
+    String note = '',
+  }) => _apply(
+    'opening_obligation',
+    {
+      'personId': personId,
+      'direction': direction.name,
+      'amountMinor': amount.toString(),
+      'date': date,
+      'dueDate': dueDate,
+      'note': note,
+    },
+    (s, op) => s.addOpeningObligation(
+      obligationId: 'ob_$op',
+      opId: op,
+      personId: personId,
+      direction: direction,
+      amountMinor: amount,
+      createdDate: date,
+      dueDate: dueDate,
+      title: note,
+    ),
+    operationId: operationId,
+  );
+
+  Future<void> addBill({
+    required String operationId,
+    required String title,
+    required BigInt amount,
+    required String date,
+    String? dueDate,
+    String? categoryId,
+  }) => _apply(
+    'create_bill',
+    {
+      'title': title,
+      'amountMinor': amount.toString(),
+      'date': date,
+      'dueDate': dueDate,
+      'categoryId': categoryId,
+    },
+    (s, op) => s.createBill(
+      opId: op,
+      billId: 'bill_$op',
+      title: title,
+      amountMinor: amount,
+      createdDate: date,
+      dueDate: dueDate,
+      defaultCategoryId: categoryId,
+    ),
+    operationId: operationId,
+  );
+
+  Future<void> payBill({
+    required String operationId,
+    required String billId,
+    required String accountId,
+    required BigInt amount,
+    required String date,
+  }) => _apply(
+    'pay_bill',
+    {
+      'billId': billId,
+      'accountId': accountId,
+      'amountMinor': amount.toString(),
+      'date': date,
+    },
+    (s, op) => s.payBill(
+      opId: op,
+      billId: billId,
+      accountId: accountId,
+      amountMinor: amount,
+      effectiveDate: date,
+    ),
+    operationId: operationId,
+  );
+
   Future<void> togglePrivacy() async {
     final next = !hideAmounts;
     await database.customStatement(
@@ -360,6 +515,110 @@ class FinanceController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> setBudget({
+    required String operationId,
+    required String categoryId,
+    required String month,
+    required BigInt limit,
+    required bool futureMonths,
+  }) => _apply(
+    'set_budget',
+    {
+      'categoryId': categoryId,
+      'month': month,
+      'limitMinor': limit.toString(),
+      'futureMonths': futureMonths,
+    },
+    (s, op) => LedgerApplyResult(
+      state: s.setBudgetLimit(
+        ruleId: 'budget_$op',
+        categoryId: categoryId,
+        effectiveMonth: month,
+        limitMinor: limit,
+        applyToFutureMonths: futureMonths,
+      ),
+    ),
+    operationId: operationId,
+  );
+
+  Future<void> addCategory({
+    required String operationId,
+    required String name,
+  }) => _apply('create_category', {'name': name.trim()}, (s, op) {
+    if (name.trim().isEmpty || name.trim().length > 40) {
+      throw const DomainValidationException(
+        'invalid_category_name',
+        'Use a category name of 1 to 40 characters.',
+      );
+    }
+    if (s.categories.values.any(
+      (c) => c.name.toLowerCase() == name.trim().toLowerCase(),
+    )) {
+      throw const DomainValidationException(
+        'duplicate_category_name',
+        'This category already exists.',
+      );
+    }
+    return LedgerApplyResult(
+      state: s.upsertCategory(
+        SpendingCategory(
+          id: 'cat_$op',
+          name: name.trim(),
+          iconKey: 'category',
+          colorHex: '#7050E8',
+        ),
+      ),
+    );
+  }, operationId: operationId);
+
+  Future<void> updateInvestment({
+    required String operationId,
+    required String accountId,
+    required BigInt value,
+    required String date,
+    String note = '',
+  }) => _apply(
+    'investment_valuation',
+    {
+      'accountId': accountId,
+      'valueMinor': value.toString(),
+      'date': date,
+      'note': note,
+    },
+    (s, op) => s.recordInvestmentValuation(
+      opId: op,
+      accountId: accountId,
+      newTotalValueMinor: value,
+      effectiveDate: date,
+      note: note,
+    ),
+    operationId: operationId,
+  );
+
+  Future<void> correctBalance({
+    required String operationId,
+    required String accountId,
+    required BigInt value,
+    required String date,
+    required String explanation,
+  }) => _apply(
+    'balance_correction',
+    {
+      'accountId': accountId,
+      'valueMinor': value.toString(),
+      'date': date,
+      'explanation': explanation,
+    },
+    (s, op) => s.correctAccountBalance(
+      opId: op,
+      accountId: accountId,
+      targetBalanceMinor: value,
+      effectiveDate: date,
+      explanation: explanation,
+    ),
+    operationId: operationId,
+  );
+
   Future<void> setHaptics(bool enabled) async {
     await database.customStatement(
       'UPDATE vault_meta_table SET haptics_enabled = ?',
@@ -369,5 +628,102 @@ class FinanceController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> close() => database.close();
+  Future<void> setTheme(String preference) async {
+    if (!const {'system', 'light', 'dark'}.contains(preference)) {
+      throw ArgumentError.value(preference, 'preference', 'Unknown appearance');
+    }
+    await database.customStatement(
+      'UPDATE vault_meta_table SET theme_preference = ? WHERE vault_id = ?',
+      [preference, activeVaultId],
+    );
+    themePreference = preference;
+    notifyListeners();
+  }
+
+  Future<void> setReminder(
+    String obligationId,
+    DateTime at, {
+    bool details = false,
+  }) async {
+    if (isDemo || reminders == null) {
+      throw StateError('Reminders are available in the device app.');
+    }
+    try {
+      await reminders!.set(
+        obligationId: obligationId,
+        at: at,
+        details: details,
+        state: state,
+      );
+      reminderWarning = null;
+    } catch (_) {
+      reminderWarning = 'Reminder could not be scheduled. Your payment records are unchanged.';
+      rethrow;
+    } finally {
+      notifyListeners();
+    }
+  }
+
+  Future<void> disableReminder(String obligationId) async {
+    await reminders?.disable(obligationId);
+    reminderWarning = null;
+    notifyListeners();
+  }
+
+  Future<void> setNotificationSound(bool enabled) async {
+    await database.customStatement(
+      'UPDATE vault_meta_table SET sounds_enabled = ? WHERE vault_id = ?',
+      [enabled ? 1 : 0, activeVaultId],
+    );
+    soundsEnabled = enabled;
+    try {
+      await reminders?.reconcile(state);
+      reminderWarning = null;
+    } catch (_) {
+      reminderWarning =
+          'Saved your preference. Reminder delivery needs attention.';
+    }
+    notifyListeners();
+  }
+
+  Future<void> pauseReminders() async {
+    await reminders?.close();
+  }
+
+  PortableBackup get portableBackup =>
+      PortableBackup(database, vaultId: activeVaultId, ownerId: activeOwnerId);
+
+  Future<void> restoreBackup(BackupPreview preview) async {
+    if (isDemo || saving) throw StateError('Finish the current save first.');
+    saving = true;
+    notifyListeners();
+    try {
+      final restored = await database.transaction(() async {
+        final ledger = await portableBackup.restore(preview);
+        final meta = await database.select(database.vaultMetaTable).getSingle();
+        return (ledger, meta);
+      });
+      state = restored.$1;
+      hideAmounts = restored.$2.hideAmounts;
+      hapticsEnabled = restored.$2.hapticsEnabled;
+      soundsEnabled = restored.$2.soundsEnabled;
+      themePreference =
+          const {
+            'system',
+            'light',
+            'dark',
+          }.contains(restored.$2.themePreference)
+          ? restored.$2.themePreference
+          : 'system';
+      reminderWarning = null;
+    } finally {
+      saving = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> close() async {
+    await reminders?.drain();
+    await database.close();
+  }
 }

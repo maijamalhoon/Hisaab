@@ -32,4 +32,5 @@ artifacts/
 *.keystore
 *.p12
 *.mobileprovision
+supabase/.temp/
 

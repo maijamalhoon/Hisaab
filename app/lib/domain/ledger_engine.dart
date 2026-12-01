@@ -187,6 +187,13 @@ class LedgerState {
     }
   }
 
+  bool _hasLaterAccountActivity(String accountId, String date) => entries.any(
+    (e) =>
+        !e.isReversed &&
+        (e.accountId == accountId || e.counterAccountId == accountId) &&
+        e.effectiveDate.compareTo(date) > 0,
+  );
+
   Account _requireActiveAccount(String accountId, String effectiveDate) {
     final acc = accounts[accountId];
     if (acc == null) {
@@ -226,6 +233,15 @@ class LedgerState {
       );
     }
     return p;
+  }
+
+  void _requireNewObligationId(String id) {
+    if (obligations.containsKey(id)) {
+      throw const DomainValidationException(
+        'duplicate_obligation',
+        'This obligation already exists. Correct the existing record instead.',
+      );
+    }
   }
 
   LedgerState upsertPerson(Person person) {
@@ -293,7 +309,9 @@ class LedgerState {
     required BigInt limitMinor,
     required bool applyToFutureMonths,
   }) {
-    if (!RegExp(r'^\d{4}-\d{2}$').hasMatch(effectiveMonth)) {
+    if (!RegExp(r'^\d{4}-\d{2}$').hasMatch(effectiveMonth) ||
+        int.parse(effectiveMonth.substring(5)) < 1 ||
+        int.parse(effectiveMonth.substring(5)) > 12) {
       throw DomainValidationException(
         'invalid_month',
         'Month "$effectiveMonth" must be YYYY-MM.',
@@ -312,7 +330,7 @@ class LedgerState {
       (r) =>
           r.categoryId == categoryId &&
           r.effectiveMonth == effectiveMonth &&
-          r.isSingleMonthOverride == !applyToFutureMonths,
+          (applyToFutureMonths || r.isSingleMonthOverride),
     );
     updatedRules.add(
       BudgetRule(
@@ -425,6 +443,7 @@ class LedgerState {
     String title = '',
     String note = '',
   }) {
+    _requireNewObligationId(obligationId);
     _validateIsoDate(createdDate);
     if (dueDate != null) _validateIsoDate(dueDate);
     _requireActivePerson(personId);
@@ -573,6 +592,7 @@ class LedgerState {
     String? dueDate,
     String note = '',
   }) {
+    _requireNewObligationId(obligationId);
     _validateIsoDate(effectiveDate);
     if (dueDate != null) _validateIsoDate(dueDate);
     _requireFinitePositive(totalPaidMinor, 'Total expense');
@@ -726,9 +746,7 @@ class LedgerState {
       ..[toAccountId] = toAcc.copyWith(
         balanceMinor: nextToBal,
         revision: toAcc.revision + 1,
-        lastValuationDate: toAcc.kind == AccountKind.invest
-            ? effectiveDate
-            : toAcc.lastValuationDate,
+        lastValuationDate: toAcc.lastValuationDate,
       );
     final entry = LedgerEntry(
       id: 'entry_$opId',
@@ -764,6 +782,7 @@ class LedgerState {
     String? dueDate,
     String note = '',
   }) {
+    _requireNewObligationId(obligationId);
     _validateIsoDate(effectiveDate);
     if (dueDate != null) _validateIsoDate(dueDate);
     _requireFinitePositive(amountMinor, 'Loan amount');
@@ -911,7 +930,10 @@ class LedgerState {
         );
       }
       final ob = nextObs[alloc.obligationId];
-      if (ob == null || ob.personId != personId || ob.direction != direction) {
+      if (ob == null ||
+          ob.isBill ||
+          ob.personId != personId ||
+          ob.direction != direction) {
         throw const DomainValidationException(
           'invalid_allocation_target',
           'Allocation target does not match the selected person and direction.',
@@ -953,6 +975,7 @@ class LedgerState {
     String? createdExcessId;
     if (excess > BigInt.zero) {
       createdExcessId = excessObligationId ?? 'excess_$opId';
+      _requireNewObligationId(createdExcessId);
       nextObs[createdExcessId] = Obligation(
         id: createdExcessId,
         personId: personId,
@@ -1019,6 +1042,7 @@ class LedgerState {
     String? personId,
     String note = '',
   }) {
+    _requireNewObligationId(billId);
     _validateIsoDate(createdDate);
     if (dueDate != null) _validateIsoDate(dueDate);
     _requireFinitePositive(amountMinor, 'Bill amount');
@@ -1093,6 +1117,12 @@ class LedgerState {
       throw const DomainValidationException(
         'bill_not_found',
         'Bill does not exist.',
+      );
+    }
+    if (effectiveDate.compareTo(bill.createdDate) < 0) {
+      throw const DomainValidationException(
+        'payment_before_bill',
+        'The payment date cannot be before the bill was added.',
       );
     }
     if (amountMinor > bill.remainingMinor) {
@@ -1175,6 +1205,7 @@ class LedgerState {
     final nextObs = Map<String, Obligation>.from(obligations)
       ..[billId] = bill.copyWith(
         defaultCategoryId: categoryId,
+        clearDefaultCategory: categoryId == null,
         revision: bill.revision + 1,
       );
     return _copy(obligations: nextObs);
@@ -1308,6 +1339,12 @@ class LedgerState {
         'Valuations apply only to investment accounts.',
       );
     }
+    if (_hasLaterAccountActivity(accountId, effectiveDate)) {
+      throw const DomainValidationException(
+        'valuation_before_later_activity',
+        'Use a valuation date on or after the latest movement in this investment.',
+      );
+    }
     final delta = newTotalValueMinor - acc.balanceMinor;
     final nextAccounts = Map<String, Account>.from(accounts)
       ..[accountId] = acc.copyWith(
@@ -1353,6 +1390,12 @@ class LedgerState {
       );
     }
     final acc = _requireActiveAccount(accountId, effectiveDate);
+    if (_hasLaterAccountActivity(accountId, effectiveDate)) {
+      throw const DomainValidationException(
+        'correction_before_later_activity',
+        'Use a correction date on or after the latest movement in this account.',
+      );
+    }
     _requireAccountBalanceAllowed(acc.kind, targetBalanceMinor);
     final delta = targetBalanceMinor - acc.balanceMinor;
     if (delta == BigInt.zero) {
@@ -1420,7 +1463,7 @@ class LedgerState {
       final a = nextAccounts[id];
       if (a == null) return;
       final nextBal = a.balanceMinor + delta;
-      _requireInt64Range(nextBal, 'Account balance');
+      _requireAccountBalanceAllowed(a.kind, nextBal);
       nextAccounts[id] = a.copyWith(
         balanceMinor: nextBal,
         revision: a.revision + 1,
@@ -1429,10 +1472,13 @@ class LedgerState {
 
     // Refuse reversal if an obligation created by this entry already has
     // subsequent unreversed settlements/forgiveness (F19 ambiguity protection).
+    // Compensating entries are history; their cancelled originals are already
+    // marked isReversed and neither should block correcting the loan.
     bool hasLaterActivityOn(String obId) {
       return entries.any(
         (e) =>
             !e.isReversed &&
+            e.kind != LedgerEntryKind.reversal &&
             e.seq > target.seq &&
             (e.obligationId == obId ||
                 e.allocations.any((a) => a.obligationId == obId)),
@@ -1637,7 +1683,7 @@ class LedgerState {
 
   /// Computes category spending for [monthKey] (`YYYY-MM`).
   /// Counts personal expense components, paid bill portions, and refunds (negative).
-  BigInt categorySpentForMonth(String categoryId, String monthKey) {
+  BigInt categorySpentForMonth(String? categoryId, String monthKey) {
     var total = BigInt.zero;
     for (final e in entries) {
       if (e.isReversed) continue;

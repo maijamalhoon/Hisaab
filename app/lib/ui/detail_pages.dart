@@ -4,6 +4,8 @@ import '../application/finance_controller.dart';
 import '../domain/models.dart';
 import 'design.dart';
 import 'forms.dart';
+import 'money_actions.dart';
+import 'reminder_form.dart';
 
 class PersonPage extends StatelessWidget {
   const PersonPage({
@@ -79,6 +81,11 @@ class PersonPage extends StatelessWidget {
                   icon: const Icon(Icons.add_rounded),
                   label: const Text('New loan'),
                 ),
+                TextButton(
+                  onPressed: () =>
+                      openingDebtForm(context, controller, personId),
+                  child: const Text('Add existing debt'),
+                ),
                 if (summary.owedToYouMinor > BigInt.zero)
                   OutlinedButton(
                     onPressed: () => entryForm(
@@ -132,17 +139,28 @@ class PersonPage extends StatelessWidget {
                       if (ob.dueDate != null) Text('Due ${ob.dueDate}'),
                       const SizedBox(height: 8),
                       TextButton(
-                        onPressed: () => entryForm(
-                          context,
-                          controller,
-                          kind: ob.direction == ObligationDirection.receivable
-                              ? MovementKind.receive
-                              : MovementKind.repay,
-                          personId: personId,
-                          obligationId: ob.id,
-                        ),
+                        onPressed: () => ob.isBill
+                            ? billForm(context, controller, billId: ob.id)
+                            : entryForm(
+                                context,
+                                controller,
+                                kind:
+                                    ob.direction ==
+                                        ObligationDirection.receivable
+                                    ? MovementKind.receive
+                                    : MovementKind.repay,
+                                personId: personId,
+                                obligationId: ob.id,
+                              ),
                         child: const Text('Record payment'),
                       ),
+                      if (!controller.isDemo)
+                        TextButton.icon(
+                          onPressed: () =>
+                              reminderForm(context, controller, ob.id),
+                          icon: const Icon(Icons.notifications_none_rounded),
+                          label: const Text('Reminder'),
+                        ),
                     ],
                   ),
                 ),
@@ -152,6 +170,111 @@ class PersonPage extends StatelessWidget {
               (e) => e.personId == personId,
             ))
               EntryRow(controller: controller, entry: e),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+class BillsPage extends StatelessWidget {
+  const BillsPage({super.key, required this.controller});
+  final FinanceController controller;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: controller,
+    builder: (context, _) {
+      final bills =
+          controller.state.obligations.values.where((o) => o.isBill).toList()
+            ..sort((a, b) {
+              if (a.isClosed != b.isClosed) return a.isClosed ? 1 : -1;
+              return (a.dueDate ?? '9999').compareTo(b.dueDate ?? '9999');
+            });
+      final outstanding = bills.fold(
+        BigInt.zero,
+        (total, bill) => total + bill.remainingMinor,
+      );
+      return Scaffold(
+        appBar: AppBar(title: const Text('Bills')),
+        body: ListView(
+          padding: const EdgeInsets.all(24),
+          children: [
+            Surface(
+              color: HisaabColors.mango,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Still to pay',
+                    style: TextStyle(color: HisaabColors.ink),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    money(controller, outstanding),
+                    style: Theme.of(context).textTheme.headlineMedium
+                        ?.copyWith(color: HisaabColors.ink),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            FilledButton.icon(
+              onPressed: () => billForm(context, controller),
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Add a bill'),
+            ),
+            const SizedBox(height: 20),
+            if (bills.isEmpty)
+              const Text(
+                'Keep one-time unpaid bills here. Adding a bill does not move money.',
+              ),
+            for (final bill in bills)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Surface(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        bill.title,
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        bill.isClosed
+                            ? 'Paid'
+                            : '${money(controller, bill.remainingMinor)} remaining',
+                      ),
+                      if (bill.dueDate != null) Text('Due ${bill.dueDate}'),
+                      if (!bill.isClosed)
+                        TextButton(
+                          onPressed: () =>
+                              billForm(context, controller, billId: bill.id),
+                          child: const Text('Record payment'),
+                        ),
+                      if (!bill.isClosed && !controller.isDemo)
+                        TextButton.icon(
+                          onPressed: () =>
+                              reminderForm(context, controller, bill.id),
+                          icon: const Icon(Icons.notifications_none_rounded),
+                          label: const Text('Reminder'),
+                        ),
+                      ExpansionTile(
+                        tilePadding: EdgeInsets.zero,
+                        title: const Text('History'),
+                        children: [
+                          for (final e
+                              in controller.state.entries.reversed.where(
+                                (e) => e.obligationId == bill.id,
+                              ))
+                            EntryRow(controller: controller, entry: e),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
           ],
         ),
       );
@@ -201,15 +324,52 @@ class AccountPage extends StatelessWidget {
                     '${kindLabel(account.kind)} · ${controller.state.currencyCode}',
                     style: const TextStyle(color: HisaabColors.ink),
                   ),
+                  if (account.kind == AccountKind.invest) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'Last valued · ${account.lastValuationDate ?? account.openingDate}',
+                      style: const TextStyle(color: HisaabColors.ink),
+                    ),
+                  ],
                 ],
               ),
             ),
             const SizedBox(height: 20),
             FilledButton.icon(
-              onPressed: () =>
-                  entryForm(context, controller, accountId: accountId),
+              onPressed: () async {
+                final kind = await chooseMoneyAction(
+                  context,
+                  hapticsEnabled: controller.hapticsEnabled,
+                );
+                if (kind != null && context.mounted) {
+                  await entryForm(
+                    context,
+                    controller,
+                    accountId: accountId,
+                    kind: kind,
+                  );
+                }
+              },
               icon: const Icon(Icons.add_rounded),
               label: const Text('Record money'),
+            ),
+            TextButton.icon(
+              onPressed: () => accountAdjustmentForm(
+                context,
+                controller,
+                accountId,
+                valuation: account.kind == AccountKind.invest,
+              ),
+              icon: Icon(
+                account.kind == AccountKind.invest
+                    ? Icons.trending_up_rounded
+                    : Icons.tune_rounded,
+              ),
+              label: Text(
+                account.kind == AccountKind.invest
+                    ? 'Update value'
+                    : 'Correct balance',
+              ),
             ),
             const SectionTitle('History'),
             for (final e in controller.state.entries.reversed.where(
@@ -329,7 +489,7 @@ class EntryRow extends StatelessWidget {
         isScrollControlled: true,
         builder: (context) => ListenableBuilder(
           listenable: controller,
-          builder: (context, _) => Padding(
+          builder: (context, _) => SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -357,7 +517,10 @@ class EntryRow extends StatelessWidget {
                 ],
                 if (!entry.isReversed &&
                     entry.kind != LedgerEntryKind.reversal &&
-                    entry.kind != LedgerEntryKind.openingAccount)
+                    entry.kind != LedgerEntryKind.openingAccount &&
+                    entry.kind != LedgerEntryKind.openingObligation &&
+                    entry.kind != LedgerEntryKind.investmentValuation &&
+                    entry.kind != LedgerEntryKind.recategorization)
                   Padding(
                     padding: const EdgeInsets.only(top: 20),
                     child: OutlinedButton.icon(

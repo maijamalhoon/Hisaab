@@ -10,6 +10,7 @@ android {
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -27,14 +28,18 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["hisaabAppLabel"] = "Hisaab"
     }
 
     buildTypes {
         debug {
-            applicationIdSuffix = ".alpha"
+            val reviewBuild = providers.environmentVariable("HISAAB_REVIEW_BUILD").orNull == "true"
+            applicationIdSuffix = if (reviewBuild) ".alpha.review" else ".alpha"
+            manifestPlaceholders["hisaabAppLabel"] = if (reviewBuild) "Hisaab Review" else "Hisaab Alpha"
             versionNameSuffix = "-alpha"
         }
         release {
+            manifestPlaceholders["hisaabAppLabel"] = "Hisaab"
             // Production signing is intentionally not configured for a local alpha.
             // Never publish an application signed with the development debug key.
         }
@@ -49,4 +54,8 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }

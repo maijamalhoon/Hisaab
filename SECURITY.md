@@ -1,6 +1,6 @@
 # Security policy
 
-Hisaab is an early local alpha, not a production financial service. Use synthetic/test data. Connected identity, synchronization, backup, biometric key gating and disaster recovery are not yet validated or enabled.
+Hisaab is an early testing alpha, not a production financial service. Use synthetic/test data. Identity-provider delivery, financial synchronization, native app lock and service disaster recovery are incomplete. Manual encrypted backup/export is implemented; native restore verification remains pending.
 
 ## Report privately
 
@@ -12,6 +12,6 @@ Include the affected version/commit, platform, synthetic reproduction and expect
 
 The enabled alpha uses encrypted local SQLite and platform-protected key storage. This is not end-to-end encryption or a guarantee against a compromised device.
 
-The backend migration and the custom app-lock/sync scaffolds are experimental, unapplied or disconnected. They must not be treated as production-approved components. See [security/recovery design](docs/architecture/security-recovery.md) and [remaining validation](docs/feasibility/README.md).
+The authorized Supabase foundation is applied with enforced RLS/session checks. Incomplete financial RPCs are denied to clients. The custom app-lock scaffold is unused and canonical synchronization is not connected. These are not production-approved features. See [current progress](docs/delivery/alpha-progress.md), [security/recovery design](docs/architecture/security-recovery.md) and [remaining validation](docs/feasibility/README.md).
 
 Debug APKs are for personal testing. Production signing and public release readiness are separate gates.

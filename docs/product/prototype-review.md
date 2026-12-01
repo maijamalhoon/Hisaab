@@ -100,5 +100,5 @@ Task-based validation should compare existing debt versus a new loan, both direc
 
 ## Subsequent scope additions
 
-The completed review preceded the monthly-budget decisions and latest distribution constraints. See [scope](scope.md) for budgets, refunds, bills, optional lock, reviewed excess splits, Android direct installation and the 500-user zero-budget pilot. Historical proposals in this review do not override that scope.
+The completed review preceded the monthly-budget decisions and latest distribution constraints. See [scope](scope.md) for budgets, refunds, bills, optional lock, reviewed excess splits, Android direct installation and the current initial pilot (50 users, zero cost). Historical proposals in this review do not override that scope.
 

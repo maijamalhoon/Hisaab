@@ -4,11 +4,11 @@
 
 A personal finance app for understanding what you have, what you owe and what comes next. Hisaab brings accounts, personal obligations, bills and category budgets together without accounting jargon.
 
-> **Working Android alpha · 0.1.1**
+> **Android testing alpha · 0.1.3**
 >
-> The first local checkpoint is usable. Cloud sign-in, synchronization and backup are not connected yet. Use fictional/test data; the complete product is still in development.
+> The local checkpoint adds finance workflows, authentication screens, reminders and encrypted portable backups. Email/Google setup and financial synchronization remain unfinished. Use test data; the complete product is still in development.
 
-[**Get the Android alpha**](https://github.com/maijamalhoon/Hisaab/releases/tag/v0.1.1-alpha) · [Install & test](docs/delivery/alpha-testing.md) · [Product scope](docs/product/scope.md) · [Architecture](docs/architecture/system-design.md) · [Progress](docs/delivery/alpha-progress.md)
+[**Get the Android alpha**](https://github.com/maijamalhoon/Hisaab/releases/tag/v0.1.3-alpha) · [Install & test](docs/delivery/alpha-testing.md) · [Product scope](docs/product/scope.md) · [Architecture](docs/architecture/system-design.md) · [Progress](docs/delivery/alpha-progress.md)
 
 ## A look inside
 
@@ -25,6 +25,8 @@ Screens use fictional demo records. These are Flutter-rendered references; [the 
 
 ## Available in this alpha
 
+The 0.1.3 checkpoint includes bills/payments, existing debts/due dates, monthly budgets/custom categories, investment values, balance corrections, saved appearance, monthly spending visuals, authentication screens, local reminders, encrypted backup/restore and readable exports. See [current progress and verification](docs/delivery/alpha-progress.md) for working, partial and untested functionality.
+
 - Bank, cash, savings and investment account records with opening balances.
 - Private people records, lending/borrowing and full or partial repayments.
 - Editable payment allocation and explicit confirmation of excess-payment splits.
@@ -33,19 +35,19 @@ Screens use fictional demo records. These are Flutter-rendered references; [the 
 - A separate temporary demo, light/dark appearance and scalable text.
 - Direct money-action selection, subtle transitions/save progress and optional touch feedback.
 
-The full approved scope also includes one-time bills, monthly category budgets, refunds, manual investment valuations, reminders, export/restore, authentication and multi-device sync. Some domain rules already have tests; their complete interfaces and connected services are later checkpoints. [See the current feature status](docs/delivery/alpha-progress.md).
+Refund/reimbursement interfaces, broader editing/archive, app PIN/biometrics, connected authentication, multi-device sync and verified recovery/deletion still require work. [See the complete feature status](docs/delivery/alpha-progress.md).
 
 ## Install on Android
 
-Download the APK from [v0.1.1-alpha](https://github.com/maijamalhoon/Hisaab/releases/tag/v0.1.1-alpha), transfer/open it on your phone and follow Android's normal installation prompts. Start with **Explore a demo**. If you already have 0.1.0, install this as an update without uninstalling your existing alpha.
+Download the ARM64 development APK from [v0.1.3-alpha](https://github.com/maijamalhoon/Hisaab/releases/tag/v0.1.3-alpha). Open **Hisaab Review**, then **Open device alpha / demo**. Email sending is disabled until provider setup is complete; financial records currently save on the device.
 
-This development-signed build requires Android 7.0/API 24 or later and uses the separate application ID `app.hisaab.hisaab.alpha`. It is about 178 MB; this debug build does not represent production download size or performance. It has no cloud backup. Physical Redmi 6 validation remains pending.
+This approximately 184 MB debug APK targets ARM64 phones such as Redmi 13 and requires Android 7.0/API 24 or later. It uses `app.hisaab.hisaab.alpha.review`, the same Review development certificate as the local 0.1.2 test build, and can update that installation. It is separate from the older **Hisaab Alpha** application and cannot migrate its records automatically. Preserve the older installation and its data. Production signing, lower-end performance and full recovery remain unfinished; this debug size is not a release-size measurement.
 
 [Installation and exact financial test scenarios →](docs/delivery/alpha-testing.md)
 
 ## Develop locally
 
-The current client uses Flutter/Dart, Drift and SQLite3MultipleCiphers. PostgreSQL is the planned authoritative backend; the hosted service and sync integration are still being validated.
+The client uses Flutter/Dart, Drift and SQLite3MultipleCiphers. The authorized Supabase/PostgreSQL project now has 13 RLS-enforced application tables; incomplete financial RPCs remain denied to clients. Financial sync is not connected. Vercel is selected for the landing page and APK downloads only; the finance application remains mobile.
 
 Tested toolchain: **Flutter 3.50.1 / Dart 3.14.0**, Windows, Android Studio JBR and NDK 28.2.13676358.
 
@@ -68,18 +70,20 @@ See [app setup](app/README.md) for native integration tests and build commands. 
 | [app/](app/) | Working Flutter application and tests |
 | [docs/](docs/README.md) | Canonical scope, decisions, architecture, research and acceptance criteria |
 | [experiments/](experiments/README.md) | Focused feasibility scripts and preserved results |
-| [supabase/](supabase/README.md) | Unapplied backend scaffold, awaiting dedicated validation |
+| [supabase/](supabase/README.md) | Applied database migrations; financial sync incomplete |
 | [Hisaab.html](Hisaab.html) | Original interactive design reference, preserved unchanged |
 
 Local SDKs, caches, database files, credentials and signing material are excluded from Git. Installable APKs belong in **Releases**, not source commits.
 
 ## Verification and roadmap
 
+The [repository review](docs/delivery/repository-review-2026-12-01.md) records unresolved financial/UI defects, inactive backend/sync blockers and the latest Supabase/Vercel scope clarification. Passing baseline tests does not cover those additional reproductions.
+
 The 0.1.1 source passed **26 desktop tests** and clean static analysis, including the simpler expense flow, accessible action/settings sheets and persisted feedback preference. The earlier 0.1.0 checkpoint passed an Android 8.1/API-27 native encrypted-persistence scenario, signature/install/startup checks. The owner also reported saving and reopening successfully on a Samsung S22 with 0.1.0. [Original build evidence](docs/feasibility/alpha-build-evidence.json) · [0.1.1 build evidence](docs/feasibility/alpha-0.1.1-build-evidence.json).
 
 These checks do not establish physical-device performance, biometric key protection, cloud reliability or the approved hourly recovery target. [Remaining evidence](docs/feasibility/README.md).
 
-The initial plan is personal use, then a gradual private-records pilot of up to 500 users on a zero starting budget. No store publication is planned now. Future Android/iOS public releases remain the target. [Delivery plan](docs/delivery/pilot-plan.md).
+The initial plan is personal use, then an initial private-records pilot of up to 50 users on a zero starting budget, with paid capacity considered as usage grows. No store publication is planned now. Future Android/iOS public releases remain the target. [Delivery plan](docs/delivery/pilot-plan.md).
 
 ## Contribute and report problems
 

@@ -405,10 +405,7 @@ class HisaabDatabase extends _$HisaabDatabase {
     bool injectFault = false,
   }) {
     return transaction(() async {
-      final canonical = jsonEncode(
-        _canonicalValue({'kind': commandKind, 'payload': payload}),
-      );
-      final hash = sha256.convert(utf8.encode(canonical)).toString();
+      final hash = commandPayloadHash(commandKind, payload);
       final prior = await (select(
         outboxTable,
       )..where((t) => t.opId.equals(opId))).getSingleOrNull();
@@ -453,6 +450,15 @@ class HisaabDatabase extends _$HisaabDatabase {
       return result;
     });
   }
+
+  static String commandPayloadHash(String kind, Map<String, Object?> payload) =>
+      sha256
+          .convert(
+            utf8.encode(
+              jsonEncode(_canonicalValue({'kind': kind, 'payload': payload})),
+            ),
+          )
+          .toString();
 
   static Object? _canonicalValue(Object? value) {
     if (value is Map<String, Object?>) {

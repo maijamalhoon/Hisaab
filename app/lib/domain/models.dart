@@ -171,6 +171,7 @@ class Obligation {
     String? dueDate,
     bool clearDueDate = false,
     String? defaultCategoryId,
+    bool clearDefaultCategory = false,
     bool? archived,
     int? revision,
   }) {
@@ -184,7 +185,9 @@ class Obligation {
       remainingMinor: remainingMinor ?? this.remainingMinor,
       createdDate: createdDate,
       dueDate: clearDueDate ? null : (dueDate ?? this.dueDate),
-      defaultCategoryId: defaultCategoryId ?? this.defaultCategoryId,
+      defaultCategoryId: clearDefaultCategory
+          ? null
+          : (defaultCategoryId ?? this.defaultCategoryId),
       archived: archived ?? this.archived,
       revision: revision ?? this.revision,
       createdSeq: createdSeq,

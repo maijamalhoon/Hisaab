@@ -1,0 +1,186 @@
+part of 'forms.dart';
+
+Future<void> accountAdjustmentForm(
+  BuildContext context,
+  FinanceController controller,
+  String accountId, {
+  required bool valuation,
+}) => showModalBottomSheet<void>(
+  context: context,
+  useSafeArea: true,
+  isScrollControlled: true,
+  isDismissible: false,
+  enableDrag: false,
+  builder: (_) => _AccountAdjustmentForm(controller, accountId, valuation),
+);
+
+class _AccountAdjustmentForm extends StatefulWidget {
+  const _AccountAdjustmentForm(this.controller, this.accountId, this.valuation);
+  final FinanceController controller;
+  final String accountId;
+  final bool valuation;
+  @override
+  State<_AccountAdjustmentForm> createState() => _AccountAdjustmentFormState();
+}
+
+class _AccountAdjustmentFormState extends State<_AccountAdjustmentForm> {
+  final _operationId = FinanceController.newId();
+  final _form = GlobalKey<FormState>();
+  final _amount = TextEditingController();
+  final _note = TextEditingController();
+  String _date = FinanceController.today();
+  bool _busy = false;
+  String? _error;
+  FinanceController get c => widget.controller;
+  Account get account => c.state.accounts[widget.accountId]!;
+  String get heading =>
+      widget.valuation ? 'Update investment value' : 'Correct balance';
+  @override
+  void dispose() {
+    _amount.dispose();
+    _note.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (!_form.currentState!.validate()) return;
+    final amount = MoneyCodec.parseMinorUnits(
+      _amount.text,
+      allowZero: true,
+      allowNegative: !widget.valuation && account.kind == AccountKind.bank,
+    );
+    final spec = CurrencySpec.byCode(c.state.currencyCode);
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(heading),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(account.name),
+              const SizedBox(height: 12),
+              Text(
+                'Recorded · ${MoneyCodec.format(account.balanceMinor, spec: spec)}',
+              ),
+              Text('New total · ${MoneyCodec.format(amount, spec: spec)}'),
+              Text(
+                'Change · ${MoneyCodec.format(amount - account.balanceMinor, spec: spec, showPlus: true)}',
+              ),
+              Text('Date · $_date'),
+              const SizedBox(height: 12),
+              Text(
+                widget.valuation
+                    ? 'No money moves between accounts. This records a total value, not an investment return.'
+                    : 'This adjustment stays in history. It is not income or spending.',
+              ),
+              if (_note.text.trim().isNotEmpty) Text(_note.text.trim()),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Edit'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Confirm'),
+          ),
+        ],
+      ),
+    );
+    if (yes != true || !mounted) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      if (widget.valuation) {
+        await c.updateInvestment(
+          operationId: _operationId,
+          accountId: account.id,
+          value: amount,
+          date: _date,
+          note: _note.text.trim(),
+        );
+      } else {
+        await c.correctBalance(
+          operationId: _operationId,
+          accountId: account.id,
+          value: amount,
+          date: _date,
+          explanation: _note.text.trim(),
+        );
+      }
+      unawaited(touchFeedback(enabled: c.hapticsEnabled, saved: true));
+      if (mounted) Navigator.pop(context);
+    } catch (error) {
+      if (mounted) setState(() => _error = _message(error));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => _FormLayout(
+    title: heading,
+    dirty: () => _amount.text.isNotEmpty || _note.text.isNotEmpty,
+    busy: _busy,
+    children: [
+      Text(account.name, style: Theme.of(context).textTheme.titleMedium),
+      Text('Recorded · ${money(c, account.balanceMinor)}'),
+      const SizedBox(height: 20),
+      Form(
+        key: _form,
+        child: Column(
+          children: [
+            TextFormField(
+              key: const Key('adjustment-value'),
+              controller: _amount,
+              keyboardType: TextInputType.numberWithOptions(
+                decimal: true,
+                signed: !widget.valuation && account.kind == AccountKind.bank,
+              ),
+              decoration: InputDecoration(
+                labelText: widget.valuation
+                    ? 'Current total value'
+                    : 'Actual balance',
+                prefixText: '${c.state.currencyCode} ',
+              ),
+              validator: (v) => _amountError(
+                v,
+                allowZero: true,
+                allowNegative:
+                    !widget.valuation && account.kind == AccountKind.bank,
+              ),
+            ),
+            const SizedBox(height: 14),
+            TextFormField(
+              key: const Key('adjustment-note'),
+              controller: _note,
+              maxLength: 240,
+              decoration: InputDecoration(
+                labelText: widget.valuation
+                    ? 'Note (optional)'
+                    : 'Why does the balance differ?',
+                counterText: '',
+              ),
+              validator: (v) => !widget.valuation && (v ?? '').trim().isEmpty
+                  ? 'Add an explanation for your history.'
+                  : null,
+            ),
+            _DateField(
+              date: _date,
+              onChanged: (v) => setState(() => _date = v),
+            ),
+          ],
+        ),
+      ),
+      if (_error != null) _ErrorText(_error!),
+      const SizedBox(height: 16),
+      SaveButton(busy: _busy, label: 'Review change', onPressed: _save),
+    ],
+  );
+}

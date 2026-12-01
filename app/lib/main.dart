@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart'
     show LicenseRegistry, LicenseEntryWithLineBreaks;
 import 'package:flutter/services.dart';
 
-import 'hisaab_app.dart';
+import 'auth/cloud_startup.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -12,5 +12,5 @@ void main() {
       'Bricolage Grotesque',
     ], await rootBundle.loadString('assets/fonts/OFL.txt'));
   });
-  runApp(const HisaabApp());
+  runApp(const CloudStartup());
 }

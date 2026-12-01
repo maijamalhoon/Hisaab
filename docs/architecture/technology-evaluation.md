@@ -1,6 +1,6 @@
 # Technology evaluation
 
-Status: Flutter/Dart + Drift/encrypted SQLite adopted for the authorized working alpha, backed by desktop and Android-emulator evidence. PostgreSQL remains the server model; hosted Supabase/free operations remain conditional. Physical Android performance and iOS acceptance gates are still required. Preserve the comparison rather than reopen product scope.
+Status: Flutter/Dart + Drift/encrypted SQLite adopted for the authorized working alpha, backed by desktop and Android-emulator evidence. On 2026-12-01 the user selected Supabase as the database/backend and Vercel for the landing page and APK downloads only. Hosted integration/free operations remain unvalidated. Physical Android performance and iOS acceptance gates are still required. Preserve the comparison rather than reopen product scope.
 
 ## Mobile client
 
@@ -27,13 +27,13 @@ The encryption integration changed in recent Drift/sqlite3 versions. Do not copy
 | Cloudflare Workers/D1 | Free SQL capacity and included Time Travel window | More bespoke consumer identity/email/sync/security work; object storage checkout requirements; highest integration burden |
 | PowerSync with PostgreSQL | Purpose-built sync transport | Free concurrent-client/storage limits are not registered-user capacity; financial conflicts remain application responsibility; extra vendor/integration |
 
-Leading backend: Supabase-managed PostgreSQL/Auth/private Storage, a thin authenticated command/pull boundary, transactional financial functions and a small number of edge handlers for identity-adjacent operations, deletion and exports. Direct financial table CRUD must remain unavailable to ordinary clients.
+Selected backend provider: Supabase. The recommended integration remains managed PostgreSQL/Auth/private Storage, a thin authenticated command/pull boundary, transactional financial functions and a small number of edge handlers for identity-adjacent operations, deletion and exports. Direct financial table CRUD must remain unavailable to ordinary clients. Vercel serves only the public landing/download site; it is not a second financial backend or complete browser application.
 
 This recommendation does not authorize paid plans or cloud provisioning. Supabase Free is a conditional pilot candidate, not a validated zero-cost solution for all requirements. See [pilot plan](../delivery/pilot-plan.md) and the [backend report](../../experiments/backend/README.md).
 
 ## Architecture that avoids a forced rewrite
 
-Keep SQL migrations, explicit schema/command versions, deterministic financial fixtures, portable exports, storage/auth adapters and stable sync contracts in source. Separate hosted-provider integrations from domain rules. Upgrade capacity on measured resource limits; 501 users is not an automatic reason to change frameworks or databases.
+Keep SQL migrations, explicit schema/command versions, deterministic financial fixtures, portable exports, storage/auth adapters and stable sync contracts in source. Separate hosted-provider integrations from domain rules. Upgrade capacity on measured resource limits; Growth beyond the initial 50 users is not an automatic reason to change frameworks or databases.
 
 Do not add Redis, Kubernetes, Kafka, a second backend runtime, paid sync, an AI service or a marketing full-stack server without evidence. A static landing/demo is sufficient initially. Public standard GitHub Actions runners are a build option; cloud build availability does not validate device behaviour or supply guaranteed backup scheduling.
 

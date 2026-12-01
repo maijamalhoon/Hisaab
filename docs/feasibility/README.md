@@ -1,6 +1,16 @@
 # Feasibility status and experiment evidence
 
-Updated 2026-12-01. Scope approval is separate from observed results. The project has moved to `C:\Users\jamal\Downloads\Projects\Hisaab`; repository-relative links remain authoritative.
+See the [consolidated repository review](../delivery/repository-review-2026-12-01.md) for baseline defects and the Windows continuation. Earlier Linux audit evidence is preserved in [repository-review-evidence.json](repository-review-evidence.json); new Windows probes are recorded separately rather than overwriting it.
+
+Updated 2026-12-01. Scope approval is separate from observed results. Repository-relative links remain authoritative across development machines; historical absolute toolchain paths describe their original evidence hosts.
+
+## Current 0.1.3 source
+
+The [account/reminder/backup checkpoint](account-reminders-backup-checkpoint.json) records 77 desktop tests, clean analysis, the Android test artifact and explicit native/provider/sync limitations. The protected Supabase foundation is separately covered by [13 PostgreSQL contract checks](core-contract-results.json) and live grant/RLS inspection recorded in [progress](../delivery/alpha-progress.md).
+
+### Earlier 0.1.2 source
+
+The [local-finance checkpoint](local-finance-checkpoint.json) records the latest Windows checks, connected bills/budgets/debts/valuation/correction flows, appearance controls and Android artifact status. It is separate from the historical builds below. See [current implementation progress](../delivery/alpha-progress.md); do not infer new native-runtime results from an earlier APK.
 
 ## Completed evidence
 
@@ -14,7 +24,7 @@ Updated 2026-12-01. Scope approval is separate from observed results. The projec
 
 Scripts, results, reports and lockfiles were copied byte-for-byte from isolated experiments. They were not rerun merely for documentation migration. Dependencies, runtime clusters and toolchain binaries were excluded.
 
-## Observed environment
+## Historical experiment environment
 
 Windows/PowerShell with Node, Git and Python. Android SDK at `C:\Users\jamal\AppData\Local\Android\Sdk`, with platforms/build tools/system image. Android Studio JBR 25.0.2 and verified NDK 28.2.13676358 now successfully build the Android alpha using Gradle 9.5.0. The earlier incomplete NDK block is resolved.
 
@@ -45,7 +55,7 @@ The owner reported save/close/reopen success on Samsung S22 with 0.1.0 and found
 | Hosted authorization | Verified identity/session propagation, direct mutation denial, live access revocation and files |
 | Free OTP | Real numeric delivery/expiry/resend/recovery, abuse and quota behaviour |
 | Recovery | Independent encrypted restore, actual checkpoint-age monitor, exact records/files and deletion replay |
-| Capacity | Defined 500-user dataset/workload, storage/egress/OTP safety margin |
+| Capacity | Defined 50-user initial-pilot dataset/workload, storage/egress/OTP safety margin |
 | UX | Flutter light/dark renders reviewed and 320px/200% text checks passed; full phone walkthrough and approved task/comprehension study remain |
 | Future iOS | Build then actual Keychain/biometric/notification/accessibility/financial validation |
 

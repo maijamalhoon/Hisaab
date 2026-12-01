@@ -1,0 +1,59 @@
+[
+  {
+    "id": "W01",
+    "requirement": "Reversals preserve nonnegative cash",
+    "status": "FAIL",
+    "observed": {
+      "cashMinor": "-10000"
+    }
+  },
+  {
+    "id": "W02",
+    "requirement": "A loan can be reversed after its payment is reversed",
+    "status": "FAIL",
+    "observed": {
+      "blockedBy": "ambiguous_reversal",
+      "message": "Reverse later payments on this loan before reversing the loan itself."
+    }
+  },
+  {
+    "id": "W03",
+    "requirement": "Bill settlements always recognize paid category spending",
+    "status": "FAIL",
+    "observed": {
+      "cashMinor": "90000",
+      "billRemainingMinor": "10000",
+      "foodSpendingMinor": "0"
+    }
+  },
+  {
+    "id": "W04",
+    "requirement": "Duplicate obligation IDs cannot replace financial facts",
+    "status": "FAIL",
+    "observed": {
+      "cashMinor": "80000",
+      "receivableMinor": "10000",
+      "netWorthMinor": "90000"
+    }
+  },
+  {
+    "id": "W05",
+    "requirement": "Budget months reject invalid calendar months",
+    "status": "FAIL",
+    "observed": "Accepted 2026-13"
+  },
+  {
+    "id": "W06",
+    "requirement": "A bill category default can be cleared",
+    "status": "FAIL",
+    "observed": "cat_food"
+  },
+  {
+    "id": "W07",
+    "requirement": "Investment contributions preserve the last market valuation date",
+    "status": "FAIL",
+    "observed": {
+      "lastValuationDate": "2026-12-01"
+    }
+  }
+]

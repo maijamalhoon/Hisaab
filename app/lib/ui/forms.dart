@@ -11,6 +11,9 @@ import 'money_actions.dart';
 import 'save_button.dart';
 import 'interaction_feedback.dart';
 
+part 'obligation_forms.dart';
+part 'account_adjustment_form.dart';
+
 Future<void> accountForm(BuildContext context, FinanceController controller) =>
     showModalBottomSheet<void>(
       context: context,
@@ -21,15 +24,17 @@ Future<void> accountForm(BuildContext context, FinanceController controller) =>
       builder: (_) => _AccountForm(controller),
     );
 
-Future<void> personForm(BuildContext context, FinanceController controller) =>
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      isDismissible: false,
-      enableDrag: false,
-      builder: (_) => _PersonForm(controller),
-    );
+Future<String?> personForm(
+  BuildContext context,
+  FinanceController controller,
+) => showModalBottomSheet<String>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  isDismissible: false,
+  enableDrag: false,
+  builder: (_) => _PersonForm(controller),
+);
 
 Future<void> entryForm(
   BuildContext context,
@@ -286,12 +291,12 @@ class _PersonFormState extends State<_PersonForm> {
       _error = null;
     });
     try {
-      await widget.controller.addPerson(
+      final personId = await widget.controller.addPerson(
         _name.text,
         _relationship.text,
         operationId: _operationId,
       );
-      if (mounted) Navigator.pop(context);
+      if (mounted) Navigator.pop(context, personId);
     } catch (e) {
       if (mounted) setState(() => _error = _message(e));
     } finally {
@@ -367,10 +372,13 @@ class _EntryFormState extends State<_EntryForm> {
   String? _category;
   String _date = FinanceController.today();
   Map<String, BigInt>? _customAllocations;
+  String? _dueDate;
   bool _busy = false;
   String? _error;
   bool get _isSettlement =>
       _kind == MovementKind.receive || _kind == MovementKind.repay;
+  bool get _isLoan =>
+      _kind == MovementKind.lend || _kind == MovementKind.borrow;
   String _format(BigInt amount) => MoneyCodec.format(
     amount,
     spec: CurrencySpec.byCode(widget.controller.state.currencyCode),
@@ -445,9 +453,23 @@ class _EntryFormState extends State<_EntryForm> {
                 style: Theme.of(context).textTheme.headlineMedium,
               ),
               const SizedBox(height: 14),
-              Text(controller.state.accounts[_account]!.name),
+              if (_kind == MovementKind.transfer) ...[
+                Text('From', style: Theme.of(context).textTheme.bodySmall),
+                Text(controller.state.accounts[_account]!.name),
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: ExcludeSemantics(
+                    child: Icon(Icons.arrow_downward_rounded, size: 20),
+                  ),
+                ),
+                Text('To', style: Theme.of(context).textTheme.bodySmall),
+                Text(controller.state.accounts[_toAccount]!.name),
+                const SizedBox(height: 14),
+              ] else
+                Text(controller.state.accounts[_account]!.name),
               if (_needsPerson) Text(controller.state.people[_person]!.name),
-              Text(_date),
+              Text('Date · $_date'),
+              if (_isLoan && _dueDate != null) Text('Due · $_dueDate'),
               if (_isSettlement) ...[
                 const SizedBox(height: 14),
                 Text('Debt settled: ${_format(allocated)}'),
@@ -496,6 +518,7 @@ class _EntryFormState extends State<_EntryForm> {
         personId: _person,
         categoryId: _category,
         toAccountId: _toAccount,
+        dueDate: _isLoan ? _dueDate : null,
         note: _note.text.trim(),
         allocations: _isSettlement ? allocations : null,
         confirmExcess: excess > BigInt.zero,
@@ -532,9 +555,7 @@ class _EntryFormState extends State<_EntryForm> {
     };
     final fields = {
       for (final o in open)
-        o.id: TextEditingController(
-          text: MoneyCodec.toDecimalString(values[o.id] ?? BigInt.zero),
-        ),
+        o.id: MoneyCodec.toDecimalString(values[o.id] ?? BigInt.zero),
     };
     final key = GlobalKey<FormState>();
     final changed = await showDialog<bool>(
@@ -553,7 +574,8 @@ class _EntryFormState extends State<_EntryForm> {
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),
                       child: TextFormField(
-                        controller: fields[ob.id],
+                        initialValue: fields[ob.id],
+                        onChanged: (value) => fields[ob.id] = value,
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
                         ),
@@ -599,12 +621,9 @@ class _EntryFormState extends State<_EntryForm> {
       setState(
         () => _customAllocations = {
           for (final e in fields.entries)
-            e.key: MoneyCodec.parseMinorUnits(e.value.text, allowZero: true),
+            e.key: MoneyCodec.parseMinorUnits(e.value, allowZero: true),
         },
       );
-    }
-    for (final field in fields.values) {
-      field.dispose();
     }
   }
 
@@ -620,7 +639,10 @@ class _EntryFormState extends State<_EntryForm> {
           .toList();
       return _FormLayout(
         title: movementLabel(_kind),
-        dirty: () => _amount.text.isNotEmpty || _note.text.isNotEmpty,
+        dirty: () =>
+            _amount.text.isNotEmpty ||
+            _note.text.isNotEmpty ||
+            _dueDate != null,
         busy: _busy,
         children: [
           Form(
@@ -706,6 +728,7 @@ class _EntryFormState extends State<_EntryForm> {
                 if (_needsPerson) ...[
                   const SizedBox(height: 14),
                   DropdownButtonFormField<String>(
+                    key: ValueKey(_person),
                     initialValue: _person,
                     isExpanded: true,
                     decoration: const InputDecoration(labelText: 'Person'),
@@ -725,16 +748,15 @@ class _EntryFormState extends State<_EntryForm> {
                       onPressed: _busy
                           ? null
                           : () async {
-                              await personForm(context, widget.controller);
-                              if (mounted) {
-                                setState(
-                                  () => _person ??= widget
-                                      .controller
-                                      .state
-                                      .people
-                                      .keys
-                                      .lastOrNull,
-                                );
+                              final personId = await personForm(
+                                context,
+                                widget.controller,
+                              );
+                              if (mounted && personId != null) {
+                                setState(() {
+                                  _person = personId;
+                                  _customAllocations = null;
+                                });
                               }
                             },
                       child: const Text('Add someone'),
@@ -802,6 +824,49 @@ class _EntryFormState extends State<_EntryForm> {
                   date: _date,
                   onChanged: (v) => setState(() => _date = v),
                 ),
+                if (_isLoan)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextButton.icon(
+                          key: const Key('loan-due-date'),
+                          icon: const Icon(Icons.event_outlined, size: 18),
+                          label: Text(
+                            _dueDate == null
+                                ? 'Add due date (optional)'
+                                : 'Due · $_dueDate',
+                          ),
+                          onPressed: _busy
+                              ? null
+                              : () async {
+                                  final selected = await showDatePicker(
+                                    context: context,
+                                    initialDate: _dueDate == null
+                                        ? DateTime.now()
+                                        : DateTime.parse(_dueDate!),
+                                    firstDate: DateTime(1900),
+                                    lastDate: DateTime(2100, 12, 31),
+                                  );
+                                  if (selected != null && mounted) {
+                                    setState(
+                                      () => _dueDate = selected
+                                          .toIso8601String()
+                                          .substring(0, 10),
+                                    );
+                                  }
+                                },
+                        ),
+                      ),
+                      if (_dueDate != null)
+                        IconButton(
+                          tooltip: 'Remove due date',
+                          onPressed: _busy
+                              ? null
+                              : () => setState(() => _dueDate = null),
+                          icon: const Icon(Icons.close_rounded),
+                        ),
+                    ],
+                  ),
               ],
             ),
           ),

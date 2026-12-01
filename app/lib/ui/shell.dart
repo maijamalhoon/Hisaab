@@ -7,16 +7,55 @@ import 'design.dart';
 import 'forms.dart';
 import 'detail_pages.dart';
 import 'money_actions.dart';
+import 'budgets_page.dart';
+import 'monthly_spending_card.dart';
+import 'backup_page.dart';
+import '../notifications/payment_reminders.dart';
 
 class HisaabShell extends StatefulWidget {
-  const HisaabShell({super.key, required this.controller, this.onExitDemo});
+  const HisaabShell({
+    super.key,
+    required this.controller,
+    this.onExitDemo,
+    this.onSignOut,
+    this.onExitDevice,
+  });
   final FinanceController controller;
   final VoidCallback? onExitDemo;
+  final Future<void> Function()? onSignOut;
+  final VoidCallback? onExitDevice;
   @override
   State<HisaabShell> createState() => _HisaabShellState();
 }
 
 class _HisaabShellState extends State<HisaabShell> {
+  @override
+  void initState() {
+    super.initState();
+    DeviceReminderDelivery.tapped.addListener(_reminderTap);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _reminderTap();
+    });
+  }
+
+  void _reminderTap() {
+    final tap = DeviceReminderDelivery.tapped.value;
+    if (tap == null || c.isDemo || tap.vault != c.activeVaultId || !mounted) {
+      return;
+    }
+    final ob = c.state.obligations[tap.obligation];
+    DeviceReminderDelivery.tapped.value = null;
+    if (ob == null) return;
+    if (ob.isBill) {
+      Navigator.push(
+        context,
+        MaterialPageRoute<void>(builder: (_) => BillsPage(controller: c)),
+      );
+    } else if (c.state.people[ob.personId] != null) {
+      _person(c.state.people[ob.personId]!);
+    }
+  }
+
   int _tab = 0;
   String _search = '';
   int _peopleFilter = 0;
@@ -24,6 +63,7 @@ class _HisaabShellState extends State<HisaabShell> {
   final _scroll = ScrollController();
   @override
   void dispose() {
+    DeviceReminderDelivery.tapped.removeListener(_reminderTap);
     _scroll.dispose();
     super.dispose();
   }
@@ -85,6 +125,22 @@ class _HisaabShellState extends State<HisaabShell> {
         children: [
           Text('Your space', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 20),
+          if (!c.isDemo)
+            ListenableBuilder(
+              listenable: c,
+              builder: (context, _) => SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Reminder sound'),
+                value: c.soundsEnabled,
+                onChanged: (value) async {
+                  try {
+                    await c.setNotificationSound(value);
+                  } catch (e) {
+                    if (context.mounted) showFailure(context, e);
+                  }
+                },
+              ),
+            ),
           ListenableBuilder(
             listenable: c,
             builder: (context, _) => SwitchListTile(
@@ -101,25 +157,61 @@ class _HisaabShellState extends State<HisaabShell> {
               },
             ),
           ),
-          const ListTile(
+          ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: Icon(Icons.phone_android_rounded),
-            title: Text('On this device'),
+            leading: const Icon(Icons.phone_android_rounded),
+            title: const Text('On this device'),
             subtitle: Text(
-              'This early alpha saves locally. Cloud sign-in, sync and backup are not connected yet.',
+              c.activeOwnerId == FinanceController.ownerId
+                  ? 'Records save on this phone. Online sync is not connected.'
+                  : 'Signed in. Records save on this phone. Online sync is not connected.',
             ),
           ),
+          if (!c.isDemo)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.backup_rounded),
+              title: const Text('Backup & export'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.of(this.context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => BackupPage(controller: c),
+                  ),
+                );
+              },
+            ),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.currency_exchange_rounded),
             title: Text('Currency · ${c.state.currencyCode}'),
             subtitle: const Text('One currency for your records.'),
           ),
-          const ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Icon(Icons.palette_outlined),
-            title: Text('Appearance'),
-            subtitle: Text('Follows your device theme'),
+          ListenableBuilder(
+            listenable: c,
+            builder: (context, _) => DropdownButtonFormField<String>(
+              key: ValueKey('appearance-${c.themePreference}'),
+              initialValue: c.themePreference,
+              isExpanded: true,
+              decoration: const InputDecoration(
+                labelText: 'Appearance',
+                prefixIcon: Icon(Icons.palette_outlined),
+              ),
+              items: const [
+                DropdownMenuItem(value: 'system', child: Text('Device theme')),
+                DropdownMenuItem(value: 'light', child: Text('Light')),
+                DropdownMenuItem(value: 'dark', child: Text('Dark')),
+              ],
+              onChanged: (value) async {
+                if (value == null) return;
+                try {
+                  await c.setTheme(value);
+                } catch (error) {
+                  if (context.mounted) showFailure(context, error);
+                }
+              },
+            ),
           ),
           if (c.isDemo)
             TextButton(
@@ -136,6 +228,40 @@ class _HisaabShellState extends State<HisaabShell> {
             ),
             child: const Text('Licences'),
           ),
+          if (widget.onSignOut != null)
+            TextButton.icon(
+              onPressed: () async {
+                final yes = await showDialog<bool>(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: const Text('Sign out?'),
+                    content: const Text(
+                      'Device records stay on this phone. Online sync is not connected yet. Sign in to this same account to reopen them.',
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(context, false),
+                        child: const Text('Stay'),
+                      ),
+                      FilledButton(
+                        onPressed: () => Navigator.pop(context, true),
+                        child: const Text('Sign out'),
+                      ),
+                    ],
+                  ),
+                );
+                if (yes != true || !context.mounted) return;
+                Navigator.pop(context);
+                await widget.onSignOut!();
+              },
+              icon: const Icon(Icons.logout_rounded),
+              label: const Text('Sign out'),
+            ),
+          if (widget.onExitDevice != null)
+            TextButton(
+              onPressed: widget.onExitDevice,
+              child: const Text('Back to sign-in'),
+            ),
         ],
       ),
     ),
@@ -351,6 +477,14 @@ class _HisaabShellState extends State<HisaabShell> {
     final open = c.state.obligations.values.where((o) => !o.isClosed).toList()
       ..sort((a, b) => (a.dueDate ?? '9999').compareTo(b.dueDate ?? '9999'));
     return [
+      if (c.reminderWarning != null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: Text(
+            c.reminderWarning!,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        ),
       Surface(
         color: const Color(0xFFDDD5FB),
         child: Column(
@@ -448,6 +582,22 @@ class _HisaabShellState extends State<HisaabShell> {
         const SectionTitle('On your radar'),
         for (final ob in open.take(3)) _obligationRow(ob),
       ],
+      SectionTitle(
+        'Monthly spending',
+        action: 'Budgets',
+        onAction: () => Navigator.push(
+          context,
+          MaterialPageRoute<void>(builder: (_) => BudgetsPage(controller: c)),
+        ),
+      ),
+      MonthlySpendingCard(
+        controller: c,
+        month: FinanceController.today().substring(0, 7),
+      ),
+      if (c.state.budgetRules.isNotEmpty) ...[
+        const SizedBox(height: 16),
+        BudgetOverview(controller: c),
+      ],
       if (c.state.accounts.values.any((a) => a.balanceMinor > BigInt.zero)) ...[
         const SectionTitle('Where your money is'),
         _holdings(),
@@ -536,7 +686,14 @@ class _HisaabShellState extends State<HisaabShell> {
               money(c, ob.remainingMinor),
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
-      onTap: person == null ? null : () => _person(person),
+      onTap: ob.isBill
+          ? () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(builder: (_) => BillsPage(controller: c)),
+            )
+          : person == null
+          ? null
+          : () => _person(person),
     );
   }
 
@@ -766,6 +923,28 @@ class _HisaabShellState extends State<HisaabShell> {
         'Your accounts',
         action: 'Add account',
         onAction: () => accountForm(context, c),
+      ),
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.receipt_long_outlined),
+        title: const Text('Bills'),
+        subtitle: const Text('One-time payments to keep track of'),
+        trailing: const Icon(Icons.chevron_right_rounded),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute<void>(builder: (_) => BillsPage(controller: c)),
+        ),
+      ),
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.donut_large_rounded),
+        title: const Text('Budgets'),
+        subtitle: const Text('Monthly limits and category spending'),
+        trailing: const Icon(Icons.chevron_right_rounded),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute<void>(builder: (_) => BudgetsPage(controller: c)),
+        ),
       ),
       if (accounts.isEmpty)
         EmptyState(

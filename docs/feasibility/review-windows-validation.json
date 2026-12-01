@@ -1,0 +1,154 @@
+{
+  "reviewDate": "2026-12-01",
+  "timezone": "Asia/Karachi",
+  "baselineCommit": "54ccf4d59034aac5f17d792372f5889a1b1f7cb1",
+  "reusedAuditCommit": "e2df3d7fa9c314861b6cb5cf9c79cf49e2c83899",
+  "environment": {
+    "platform": "Windows x64",
+    "flutter": "3.50.1",
+    "frameworkRevision": "ae9b586f34a8443573f82ef57c3bf914a908cbf7",
+    "dart": "3.14.0",
+    "node": "24.21.0",
+    "postgresql": "17.12"
+  },
+  "checks": [
+    {
+      "command": "flutter pub get --enforce-lockfile",
+      "exitCode": 0,
+      "result": "Unchanged app lockfile"
+    },
+    {
+      "command": "flutter test --no-pub --concurrency=1 --reporter expanded",
+      "exitCode": 0,
+      "passed": 26,
+      "failed": 0,
+      "scope": "Existing domain, widget and encrypted-file persistence tests"
+    },
+    {
+      "command": "flutter analyze --no-pub",
+      "exitCode": 0,
+      "result": "No issues found; diagnostic imports corrected before final check"
+    },
+    {
+      "command": "flutter test --no-pub tool/review_findings_test.dart --concurrency=1 --reporter expanded",
+      "exitCode": 1,
+      "passed": 0,
+      "failed": 9,
+      "scope": "Unresolved R01-R09 from earlier audit reproduced, including inline-person UI and inactive sync"
+    },
+    {
+      "command": "dart --packages=.dart_tool/package_config.json tool/review_finance_probe.dart",
+      "exitCode": 1,
+      "failed": 7,
+      "scope": "W01-W07 financial/domain probes; overlap with R findings, not seven entirely new defects"
+    },
+    {
+      "command": "node review-scaffold-windows.mjs",
+      "exitCode": 1,
+      "failed": 6,
+      "scope": "Actual migration on synthetic localhost PostgreSQL; administrator financial checks, no hosted authorization claim"
+    },
+    {
+      "command": "flutter test --no-pub tool/review_capture_temp_test.dart --concurrency=1 --reporter expanded",
+      "exitCode": 0,
+      "passed": 1,
+      "scope": "Temporary copy of existing capture harness; output redirected outside repository; seven fresh images inspected; temporary harness removed"
+    },
+    {
+      "command": "git diff --check",
+      "exitCode": 0
+    }
+  ],
+  "renderedScreens": [
+    "home",
+    "people",
+    "money",
+    "home-dark",
+    "welcome",
+    "money-actions",
+    "spent-form"
+  ],
+  "temporaryDomainHarness": {
+    "testsPassed": 11,
+    "adaptations": "test runner import and package paths only; production engine and assertions unchanged",
+    "counting": "These tests are included in the 26, not additional distinct tests"
+  },
+  "selectedArchitecture": {
+    "mobile": "Flutter + Drift + encrypted SQLite",
+    "backend": "Supabase/PostgreSQL",
+    "webHosting": "Vercel landing page and APK downloads only",
+    "completeFinanceWebApp": false
+  },
+  "notValidated": [
+    "Physical Redmi 6/S22",
+    "Android APK build/install/signed upgrade in this session",
+    "Native biometric key lifecycle",
+    "iOS",
+    "Hosted Supabase/Vercel deployments",
+    "Real multi-device network synchronization",
+    "One-hour independent disaster recovery",
+    "Account deletion and 30-day backup purge"
+  ],
+  "changes": "Consolidated documentation and diagnostic probes only; application production code, dependency lockfiles, original prototype and tracked render assets unchanged; no deployment or source push",
+  "implementationFollowUp": {
+    "date": "2026-12-01",
+    "status": "Unreleased local working-tree changes",
+    "initialPilotUsers": 50,
+    "initialPilotSpending": 0,
+    "growth": "Owner intends to fund infrastructure as usage grows",
+    "fixed": [
+      "R01 reversed-payment dependency trap",
+      "R02 negative non-bank reversal",
+      "R09 inline person selection"
+    ],
+    "normalTests": {
+      "uniqueCasesVerified": 35,
+      "fullRun": {
+        "passed": 33,
+        "failed": 2,
+        "reason": "New UI test finder used ValueKey<String> against nullable ValueKey<String?>"
+      },
+      "targetedRerun": {
+        "command": "flutter test --no-pub test/inline_person_test.dart --concurrency=1 --reporter expanded",
+        "passed": 2,
+        "failed": 0,
+        "exitCode": 0,
+        "correction": "Test finder type only; production fixes unchanged"
+      }
+    },
+    "analysis": {
+      "command": "flutter analyze --no-pub",
+      "exitCode": 0,
+      "result": "No issues found"
+    },
+    "remainingAuditCases": [
+      "R03",
+      "R04",
+      "R05",
+      "R06",
+      "R07",
+      "R08"
+    ],
+    "limits": [
+      "No new native Android runtime or APK",
+      "No hosted deployment or paid resource",
+      "No schema or dependency change"
+    ]
+  },
+  "transferReviewFollowUp": {
+    "date": "2026-12-01",
+    "change": "Review explicitly identifies source/destination and effective date",
+    "testCommand": "flutter test --no-pub test/transfer_review_test.dart test/inline_person_test.dart --concurrency=1 --reporter expanded",
+    "passed": 4,
+    "failed": 0,
+    "exitCode": 0,
+    "coverage": [
+      "Both accounts visible",
+      "Normal and 200% text",
+      "Edit leaves balances unchanged",
+      "Exactly one confirmed transfer",
+      "Exact reloaded balances and conserved net worth",
+      "Inline person creation and cancellation"
+    ]
+  }
+}

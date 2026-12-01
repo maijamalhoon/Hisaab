@@ -1,0 +1,208 @@
+{
+  "date": "2026-12-01",
+  "timezone": "Asia/Karachi",
+  "sourceVersion": "0.1.2+3",
+  "status": "Local development APK verified; owner reports successful Redmi 13 walkthrough",
+  "environment": {
+    "os": "Windows x64",
+    "flutter": "3.50.1",
+    "dart": "3.14.0",
+    "java": "Temurin 25.0.5.1+2",
+    "gradle": "9.5.0",
+    "ndk": "28.2.13676358",
+    "cmake": "3.22.1"
+  },
+  "checks": [
+    {
+      "command": "flutter test --no-pub --concurrency=1 --reporter expanded",
+      "exitCode": 0,
+      "passed": 61,
+      "failed": 0
+    },
+    {
+      "command": "flutter analyze --no-pub",
+      "exitCode": 0,
+      "result": "No issues found"
+    },
+    {
+      "command": "dart --packages=.dart_tool/package_config.json tool/review_finance_probe.dart",
+      "exitCode": 0,
+      "passed": 7,
+      "failed": 0
+    },
+    {
+      "command": "flutter test --no-pub tool/capture_finance_checkpoint_test.dart --reporter expanded",
+      "exitCode": 0,
+      "passed": 1,
+      "note": "Eight actual Flutter widget captures inspected; synthetic records, not native screenshots"
+    },
+    {
+      "command": "HISAAB_REVIEW_BUILD=true flutter build apk --debug --no-pub --target lib/main.dart",
+      "exitCode": 0,
+      "note": "Separate review identity; first build installs SDK Platform 35 and CMake 3.22.1"
+    },
+    {
+      "command": "aapt2 dump badging artifacts/Hisaab-Review-0.1.2-debug.apk",
+      "exitCode": 0,
+      "result": "Review identity/label, version code 3, minSdk 24, targetSdk 36, three ABIs verified"
+    },
+    {
+      "command": "apksigner verify --verbose --print-certs artifacts/Hisaab-Review-0.1.2-debug.apk",
+      "exitCode": 0,
+      "result": "Verifies; v2 true; different development certificate from historical alpha"
+    }
+  ],
+  "connectedLocalFlows": [
+    "One-time bill creation and partial/full bill payments",
+    "Opening personal debts without cash movement",
+    "Optional loan and bill due dates",
+    "Monthly budgets, month history, month-only/future limit changes and custom categories",
+    "Investment total valuations with valuation dates",
+    "Explained account balance corrections",
+    "Readable reviewed transfers and correct inline person selection",
+    "Saved Device theme / Light / Dark appearance; fictional demo preferences remain separate"
+  ],
+  "preserved": [
+    "Schema version 1",
+    "Dependency versions and lockfile",
+    "Original HTML prototype",
+    "Existing published APKs and old alpha identity by default"
+  ],
+  "financialFixes": [
+    "R01-R06/R09 repaired; R07/R08 guarded without claiming usable synchronization",
+    "Duplicate obligation IDs rejected across creation paths",
+    "Bill payments cannot bypass spending recognition or predate bill creation",
+    "Unsupported backdated valuations rejected rather than overwrite later value",
+    "Contributions do not claim a new market valuation date",
+    "Budget months and override scopes validated; category default can be cleared",
+    "Focused allocation Apply/Cancel retains the correct split without disposing mounted field controllers",
+    "Backdated balance totals cannot replace later source or destination movements; current-day corrections remain exact"
+  ],
+  "notValidated": [
+    "Agent-observed native integration/runtime of current APK",
+    "Measured Redmi 13 accessibility/performance and Redmi 6 older-device target",
+    "Signed upgrade from historical alpha",
+    "iOS",
+    "Native biometrics and notifications",
+    "Supabase hosted identity/sync/deletion/recovery",
+    "Hourly disaster recovery"
+  ],
+  "remaining": [
+    "Protected portable backup/readable export/import preview",
+    "Broader editing and archive",
+    "Refund and reimbursement UI",
+    "Category rename/archive and optional budget alerts",
+    "Profile controls",
+    "Native app lock and notification experience",
+    "Complete task-based visual/accessibility/performance review",
+    "Canonical sync projector/rebase/paging and six unresolved SQL scaffold probes"
+  ],
+  "androidBuild": {
+    "requestedIdentity": "app.hisaab.hisaab.alpha.review",
+    "label": "Hisaab Review",
+    "reason": "Avoid replacing an installed alpha when its signing key is unavailable",
+    "result": "success",
+    "artifact": "artifacts/Hisaab-Review-0.1.2-debug.apk",
+    "bytes": 177803603,
+    "sha256": "4d22e2fc44c2f3455e21498f878ec3e3493d6024f1278a9fee724199289d3b47",
+    "applicationId": "app.hisaab.hisaab.alpha.review",
+    "versionCode": 3,
+    "versionName": "0.1.2-alpha",
+    "minSdk": 24,
+    "targetSdk": 36,
+    "abis": [
+      "arm64-v8a",
+      "armeabi-v7a",
+      "x86_64"
+    ],
+    "buildMode": "debug",
+    "signing": {
+      "schemeV2Verified": true,
+      "certificateSha256": "606b3d457b51eeec3c667ccdc3c53ba10b77ecb18ad9cca446e5cee6ed88c5b0",
+      "matchesHistoricalAlpha": false,
+      "productionSigning": false
+    },
+    "physicalInstallOrRuntime": "Owner reported all working on Redmi 13 after the manual checklist; no agent-observed or instrumented device test",
+    "durationSeconds": 1347.7
+  },
+  "sourceSha256": {
+    "app/integration_test/local_alpha_native_test.dart": "994d5125773eceeb8f8dc345b8ad08ad4d2cae223f2ea2a370a192636b1bbb50",
+    "app/lib/application/finance_controller.dart": "442471f669631fcda2675c605eab34f13085a804dc530d8ec4e65abbcab8e661",
+    "app/lib/data/local_database.dart": "b879cf9d6fb1d506291f4a2e4a1f693a0b5db43463ec1126e0e67242dc07ba70",
+    "app/lib/data/local_database.g.dart": "f720bf68aaba802cd62be674ea2bb6ea98ebb96cc7fd50cf1f21543b7743b1bc",
+    "app/lib/domain/ledger_engine.dart": "1e95bcf98413818e2dca11b41ff59a8259de6dcd6b433b846ccb9286ab8b2347",
+    "app/lib/domain/models.dart": "8a38b84a3b064f04d071aa77967dc7a80e03eaf3e246b1d1af91d805a95ff183",
+    "app/lib/domain/money.dart": "66fb53d0702a3488d37c9b2283dbdf381ad15697c000ba0a79481e4880dd415d",
+    "app/lib/hisaab_app.dart": "25586217fa3958d83bc6bc9e9324e6cdfdd7da314b069c2930958aad7da3c011",
+    "app/lib/main.dart": "3c9fdc70a096b33a0abdb6f348e63f2a8d3fcebdbf003bb92df00d8cdb378464",
+    "app/lib/security/vault_service.dart": "e45bc01f2787577c40f231e41d1497ef8d47625924446b58d2ca4e9d1bbe8ab3",
+    "app/lib/sync/sync_service.dart": "161bcfe1f0d623c832af475fc2cb193b9bfa1165594823d9e9313d2fe55485f5",
+    "app/lib/ui/account_adjustment_form.dart": "b81c7e4935faccbccdba6a606c2036aa337ca19a3cb71bc87a11337883b1bc3f",
+    "app/lib/ui/budgets_page.dart": "b57f0438c72488e99cf773064df77cfbf8e88781db416ba55a1912efd5e83f2e",
+    "app/lib/ui/design.dart": "218e088131b739f9ade61a47dbdc38fd7bffcb792ec996cacf296e34bc7dcd77",
+    "app/lib/ui/detail_pages.dart": "c20f731d9eaa9047720daff4d6e331a78bf15242458f5b049e5201e2f2fefca6",
+    "app/lib/ui/forms.dart": "eb71d3af83a6f77c3be417ff25fa01d158c18116f3930473c73e87cd3f219424",
+    "app/lib/ui/interaction_feedback.dart": "b78d999351f9197f44378891e56a5c14127679e909e2707c24dbc3d75b37e33b",
+    "app/lib/ui/money_actions.dart": "ac7d901ad668557507064dfdd99e4468e343ef5ea0a25106274179f9767d088d",
+    "app/lib/ui/obligation_forms.dart": "3ae2c0120bf3c9f944db4efb620ed94210d9cb320be47fc0b7316aa505c06894",
+    "app/lib/ui/save_button.dart": "c5ac78458bdd5d99e33f9a322e1ed3ca98eace22c9e21f27e69a4d64a6294415",
+    "app/lib/ui/shell.dart": "f1456e3f0bfc5ce218b287f3711509fa7ccfa9cee88e7d7b4e7f9176807ea2d3",
+    "app/test/account_adjustment_test.dart": "0e8b66b22975a69b5104bcb5866be0d30a52fb411ea8f7f97891f4416f1b1247",
+    "app/test/allocation_dialog_test.dart": "8f2ae79b7653f9f9d22c8ef533f3805e6907c43fac680639dc89e738a8c6d18c",
+    "app/test/alpha_flow_test.dart": "c64d0df3a92047d05d2bbffd6b37e8c7209a4bd7db66075f03437c4520d04078",
+    "app/test/appearance_test.dart": "55afbcc1c88fbfe6fb6d1ec0a3a44c3f31762f21dd2ad5715cb9f5c16c92ae2b",
+    "app/test/budgets_page_test.dart": "0f5f9f309b9afdcdf4be5db79ce452592dddce816184c04831ba0704773baf8b",
+    "app/test/domain_acceptance_test.dart": "a1383d68f1376e1d324f49256e245906b7069ff387d6ab9fc3ff0464bbde1614",
+    "app/test/domain_regression_test.dart": "4ba1b55ae790607b99938ae6de69cabede1b7fabf3a7ec2dec28d4ce7e5591a0",
+    "app/test/inline_person_test.dart": "e6534f0bbe00dd569910cc8317769e124ea4383d1987e387876e8d451f5b82e1",
+    "app/test/local_alpha_test.dart": "2b3a73415c18f6642c4641981efe93ba137ce03cbc3281ca5c8f5b48d5a9cffb",
+    "app/test/obligation_flows_test.dart": "f76e9cf142c216e56a0d8bdc81581d7870ae3044941c256a8b728b56b3f62203",
+    "app/test/reversal_regression_test.dart": "0018c12d983fb12c02e44902d9180a1b3c71e5dd6cfc6e10dd50069d466369f7",
+    "app/test/sync_guard_test.dart": "65cd45005dc33edad7adecfe1605a4bc58fdc33a9ce1846a49186847e49840b0",
+    "app/test/transfer_review_test.dart": "14eeee826f49ca927bc84fd42a85569781a7dd74e25b0a5cd38d6d69afb64b51",
+    "app/pubspec.yaml": "2406581453543347f6fa31fd613fa581d10ac61e9d142599a103a2b2645c0431",
+    "app/pubspec.lock": "46bfa58ae5cc1dcc32a6c567f0546c1808a09d91df5688b4b339508fa9c491cc",
+    "app/android/app/build.gradle.kts": "134bbd441ecb97e6c02e41d0631768147f53c6eaf17d897af0c4c9aa95b809b1",
+    "app/android/app/src/main/AndroidManifest.xml": "e0ec1a785467c56306aee16092a34973464fd27a0fa8a012184ba01b0b31e7b2",
+    "app/android/gradle/wrapper/gradle-wrapper.properties": "517a96efb6bd97609c94bc859157811ca26f7d45d06758d94e6bfe1f8c4318e1",
+    "supabase/migrations/202612010001_hisaab_core.sql": "3ed40b5575fd206afc6449d7ec07657d6412a33951c3f198d2ca795bb5f71e77",
+    "Hisaab.html": "723ba9f61b183a2976fde81fc6a5f5ed0d23a721b5e6041c6741b898b01588da"
+  },
+  "references": [
+    {
+      "url": "https://supabase.com/changelog.md",
+      "purpose": "Current changes reviewed before touching disconnected RPC guards"
+    },
+    {
+      "url": "https://supabase.com/docs/guides/database/functions",
+      "purpose": "RPC transport and error context; custom acknowledgment semantics come from the repository contract/tests"
+    },
+    {
+      "url": "https://docs.gradle.org/9.5.0/userguide/gradle_wrapper.html",
+      "purpose": "Distribution SHA-256 verification; official archive hash pinned in wrapper properties"
+    }
+  ],
+  "fingerprintScope": "SHA-256 of raw Windows working-copy bytes; Git CRLF conversion can differ from canonical LF blobs",
+  "prototypePreservation": {
+    "canonicalGitBlobSha256": "66e8d232c131036dc66eed7fdf2d9a1f5cbb4c27715d5c38bbd24a29fca32955",
+    "workingCopySha256": "723ba9f61b183a2976fde81fc6a5f5ed0d23a721b5e6041c6741b898b01588da",
+    "normalizedSourceUnchanged": true
+  },
+  "toolchainArchive": {
+    "url": "https://dl.google.com/android/repository/android-ndk-r28c-windows.zip",
+    "bytes": 748118221,
+    "sha1": "086bba43ff2f5eb0e387b15c8278bb4e0d89ba1d",
+    "verification": "Actual complete archive matches official Android published checksum",
+    "reference": "https://github.com/android/ndk/wiki/Unsupported-Downloads#r28c"
+  },
+  "ownerDevice": {
+    "reportedModel": "Redmi 13",
+    "requestedDelivery": "APK first; no USB test now",
+    "variantOsAbiRam": "Unmeasured",
+    "runtimeValidated": "Owner-reported smoke walkthrough; not independent instrumentation, security or performance proof",
+    "ownerReportedWalkthroughPassed": true,
+    "report": "all working",
+    "reportContext": "After delivery of 0.1.2 and the suggested manual checklist",
+    "agentObservedRuntime": false
+  }
+}

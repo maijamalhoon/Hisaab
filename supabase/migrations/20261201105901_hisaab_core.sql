@@ -2,13 +2,10 @@
 -- Unapplied and disconnected from the local alpha. Not production validated.
 -- Identity/session, privilege, sync and recovery semantics require review.
 
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
-
 CREATE SCHEMA IF NOT EXISTS hisaab;
 REVOKE ALL ON SCHEMA hisaab FROM PUBLIC;
 
--- Identity helper: uses Supabase auth.uid() when available, falling back to
--- a protected local session mapping for standalone PostgreSQL verification.
+-- Historical standalone fixtures used this mapping. Hosted callers never use it.
 CREATE TABLE IF NOT EXISTS hisaab.local_identities (
     login_name name PRIMARY KEY,
     owner_id uuid NOT NULL UNIQUE
@@ -21,19 +18,14 @@ SECURITY DEFINER
 SET search_path = pg_catalog, hisaab
 AS $$
 DECLARE
-    v_uid uuid;
     v_claim text;
 BEGIN
-    v_claim := nullif(current_setting('request.jwt.claim.sub', true), '');
+    v_claim := nullif(current_setting('request.jwt.claims', true), '')::jsonb->>'sub';
     IF v_claim IS NOT NULL THEN
         RETURN v_claim::uuid;
     END IF;
 
-    SELECT owner_id INTO v_uid
-    FROM hisaab.local_identities
-    WHERE login_name = session_user;
-
-    RETURN v_uid;
+    RETURN NULL;
 END;
 $$;
 
@@ -250,6 +242,8 @@ BEGIN
         RAISE EXCEPTION 'account_deleted';
     END IF;
 
+    IF upper(trim(p_currency_code)) NOT IN ('PKR', 'USD', 'EUR', 'GBP', 'AED', 'SAR', 'INR')
+       OR p_currency_code IS NULL THEN RAISE EXCEPTION 'unsupported_currency'; END IF;
     INSERT INTO hisaab.vaults (owner_id, vault_id, currency_code)
     VALUES (v_who, gen_random_uuid(), upper(trim(p_currency_code)))
     ON CONFLICT (owner_id) DO NOTHING;
@@ -284,7 +278,7 @@ CREATE OR REPLACE FUNCTION hisaab.submit_command(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = pg_catalog, hisaab, public
+SET search_path = pg_catalog, hisaab
 AS $$
 DECLARE
     v_who uuid := hisaab.actor();
@@ -326,7 +320,7 @@ BEGIN
     END IF;
 
     -- Idempotency + payload mismatch protection.
-    v_hash := encode(digest(p_command_kind || ':' || p_payload::text, 'sha256'), 'hex');
+    v_hash := encode(sha256(convert_to(p_command_kind || ':' || p_payload::text, 'UTF8')), 'hex');
     SELECT * INTO v_prev
     FROM hisaab.operation_receipts
     WHERE owner_id = v_who AND op_id = p_op_id;
@@ -335,6 +329,20 @@ BEGIN
             RAISE EXCEPTION 'operation_payload_mismatch';
         END IF;
         RETURN v_prev.result;
+    END IF;
+
+    -- Accept the existing mobile create-account wire shape without changing
+    -- the idempotency hash of the original request.
+    IF p_command_kind = 'create_account' AND p_payload ? 'amountMinor' THEN
+        IF p_payload ? 'opening_balance_minor' OR p_payload ? 'opening_date'
+           OR p_payload ? 'account_id' THEN
+            RAISE EXCEPTION 'ambiguous_account_payload';
+        END IF;
+        p_payload := p_payload || jsonb_build_object(
+            'account_id', p_payload->'id',
+            'opening_balance_minor', p_payload->'amountMinor',
+            'opening_date', p_payload->'date'
+        );
     END IF;
 
     SELECT coalesce(max(seq), 0) + 1 INTO v_next_seq
@@ -435,6 +443,10 @@ BEGIN
         IF NOT FOUND OR v_acc.archived THEN RAISE EXCEPTION 'account_unavailable'; END IF;
         IF v_eff_date < v_acc.opening_date THEN RAISE EXCEPTION 'date_before_account_opening'; END IF;
 
+        IF NOT EXISTS (SELECT 1 FROM hisaab.people
+            WHERE owner_id = v_who AND id = p_payload->>'person_id' AND NOT archived) THEN
+            RAISE EXCEPTION 'person_unavailable';
+        END IF;
         UPDATE hisaab.accounts
         SET balance_minor = balance_minor + (CASE WHEN p_command_kind = 'lend' THEN -v_amount ELSE v_amount END),
             revision = revision + 1
@@ -473,13 +485,47 @@ BEGIN
         IF NOT FOUND OR v_acc.archived THEN RAISE EXCEPTION 'account_unavailable'; END IF;
         IF v_eff_date < v_acc.opening_date THEN RAISE EXCEPTION 'date_before_account_opening'; END IF;
 
+        IF p_payload->>'direction' NOT IN ('receivable', 'payable')
+           OR p_payload->>'direction' IS NULL THEN
+            RAISE EXCEPTION 'invalid_direction';
+        END IF;
+        IF NOT EXISTS (SELECT 1 FROM hisaab.people
+            WHERE owner_id = v_who AND id = p_payload->>'person_id' AND NOT archived) THEN
+            RAISE EXCEPTION 'person_unavailable';
+        END IF;
+        IF jsonb_typeof(p_payload->'allocations') IS DISTINCT FROM 'array' THEN
+            RAISE EXCEPTION 'allocations_required';
+        END IF;
+        IF jsonb_array_length(p_payload->'allocations') = 0 THEN
+            RAISE EXCEPTION 'allocations_required';
+        END IF;
+        IF (SELECT count(*) FROM jsonb_array_elements(p_payload->'allocations')) <>
+           (SELECT count(DISTINCT a->>'obligation_id') FROM jsonb_array_elements(p_payload->'allocations') a) THEN
+            RAISE EXCEPTION 'duplicate_allocation';
+        END IF;
+
         -- Validate all allocations and optimistic revisions before mutating.
         FOR v_alloc IN SELECT * FROM jsonb_array_elements(p_payload->'allocations') LOOP
+            IF jsonb_typeof(v_alloc->'amount_minor') IS DISTINCT FROM 'string'
+               OR (v_alloc->>'amount_minor') !~ '^[0-9]+$' THEN
+                RAISE EXCEPTION 'allocation_must_be_integer_string';
+            END IF;
             v_alloc_amt := (v_alloc->>'amount_minor')::bigint;
+            IF v_alloc_amt <= 0 THEN RAISE EXCEPTION 'allocation_must_be_positive'; END IF;
+            IF jsonb_typeof(v_alloc->'expected_revision') IS DISTINCT FROM 'string'
+               OR (v_alloc->>'expected_revision') !~ '^[1-9][0-9]*$' THEN
+                RAISE EXCEPTION 'expected_revision_required';
+            END IF;
             v_expected_rev := (v_alloc->>'expected_revision')::bigint;
             SELECT * INTO v_ob FROM hisaab.obligations
             WHERE owner_id = v_who AND id = v_alloc->>'obligation_id' FOR UPDATE;
             IF NOT FOUND THEN RAISE EXCEPTION 'obligation_unavailable'; END IF;
+            IF v_ob.person_id IS DISTINCT FROM p_payload->>'person_id'
+               OR v_ob.direction IS DISTINCT FROM p_payload->>'direction'
+               OR v_ob.archived OR v_ob.origin = 'unpaidBill' THEN
+                RAISE EXCEPTION 'allocation_target_mismatch';
+            END IF;
+            IF v_eff_date < v_ob.created_date THEN RAISE EXCEPTION 'date_before_obligation'; END IF;
             IF v_ob.revision <> v_expected_rev THEN
                 v_why := 'stale_obligation_revision';
                 EXIT;
@@ -489,6 +535,7 @@ BEGIN
                 EXIT;
             END IF;
             v_alloc_total := v_alloc_total + v_alloc_amt;
+            IF v_alloc_total > v_amount THEN RAISE EXCEPTION 'allocation_exceeds_payment'; END IF;
         END LOOP;
 
         IF v_why IS NULL AND v_amount > v_alloc_total AND coalesce((p_payload->>'confirm_excess_split')::boolean, false) IS NOT TRUE THEN
@@ -557,6 +604,10 @@ BEGIN
         END IF;
 
     ELSIF p_command_kind = 'transfer' THEN
+        IF jsonb_typeof(p_payload->'amount_minor') IS DISTINCT FROM 'string'
+           OR (p_payload->>'amount_minor') !~ '^[0-9]+$' THEN
+            RAISE EXCEPTION 'amount_must_be_integer_string';
+        END IF;
         v_amount := (p_payload->>'amount_minor')::bigint;
         IF v_amount <= 0 THEN RAISE EXCEPTION 'amount_must_be_positive'; END IF;
         v_eff_date := (p_payload->>'effective_date')::date;
@@ -566,6 +617,10 @@ BEGIN
         SELECT * INTO v_acc FROM hisaab.accounts WHERE owner_id = v_who AND id = p_payload->>'from_account_id' FOR UPDATE;
         SELECT * INTO v_acc2 FROM hisaab.accounts WHERE owner_id = v_who AND id = p_payload->>'to_account_id' FOR UPDATE;
         IF v_acc.id IS NULL OR v_acc2.id IS NULL THEN RAISE EXCEPTION 'account_unavailable'; END IF;
+        IF v_acc.archived OR v_acc2.archived THEN RAISE EXCEPTION 'account_unavailable'; END IF;
+        IF v_eff_date < v_acc.opening_date OR v_eff_date < v_acc2.opening_date THEN
+            RAISE EXCEPTION 'date_before_account_opening';
+        END IF;
 
         UPDATE hisaab.accounts SET balance_minor = balance_minor - v_amount, revision = revision + 1 WHERE owner_id = v_who AND id = v_acc.id;
         UPDATE hisaab.accounts SET balance_minor = balance_minor + v_amount, revision = revision + 1 WHERE owner_id = v_who AND id = v_acc2.id;
@@ -608,6 +663,7 @@ DECLARE
     v_who uuid := hisaab.actor();
     v_vault hisaab.vaults%ROWTYPE;
     v_groups jsonb;
+    v_delivered_cursor bigint;
 BEGIN
     IF v_who IS NULL THEN RAISE EXCEPTION 'unauthenticated'; END IF;
     IF EXISTS (SELECT 1 FROM hisaab.deletion_register WHERE owner_id = v_who) THEN
@@ -624,8 +680,8 @@ BEGIN
         'op_id', g.op_id,
         'command_kind', g.command_kind,
         'changes', g.changes
-    ) ORDER BY g.cursor ASC), '[]'::jsonb)
-    INTO v_groups
+    ) ORDER BY g.cursor ASC), '[]'::jsonb), coalesce(max(g.cursor), p_after_cursor)
+    INTO v_groups, v_delivered_cursor
     FROM (
         SELECT cursor, op_id, command_kind, changes
         FROM hisaab.change_groups
@@ -637,7 +693,9 @@ BEGIN
     RETURN jsonb_build_object(
         'status', v_vault.status,
         'restore_epoch', v_vault.restore_epoch,
-        'latest_cursor', v_vault.cursor::text,
+        'latest_cursor', v_delivered_cursor::text,
+        'server_high_watermark', v_vault.cursor::text,
+        'has_more', v_delivered_cursor < v_vault.cursor,
         'groups', v_groups
     );
 END;

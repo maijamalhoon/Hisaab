@@ -1,0 +1,70 @@
+{
+  "checkedAt": "2026-12-01T06:20:41.698Z",
+  "engine": "PostgreSQL 17.12 on x86_64-windows, compiled by msvc-19.44.35229, 64-bit",
+  "node": "v24.21.0",
+  "port": 56440,
+  "bind": "127.0.0.1",
+  "source": "supabase/migrations/202612010001_hisaab_core.sql",
+  "results": [
+    {
+      "id": "SQL01",
+      "requirement": "Actor recognizes standard request.jwt.claims sub",
+      "status": "FAIL",
+      "observed": {
+        "actor": null,
+        "suppliedSub": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+      }
+    },
+    {
+      "id": "SQL02",
+      "requirement": "Allocation total cannot exceed actual receipt",
+      "status": "FAIL",
+      "observed": {
+        "cash_minor": "90000",
+        "receivable_minor": "0"
+      }
+    },
+    {
+      "id": "SQL03",
+      "requirement": "Allocation must match person and direction",
+      "status": "FAIL",
+      "observed": {
+        "status": "accepted",
+        "allocatedTo": "p receivable",
+        "submittedAs": "q payable"
+      }
+    },
+    {
+      "id": "SQL04",
+      "requirement": "Missing expected revision cannot bypass conflict checks",
+      "status": "FAIL",
+      "observed": {
+        "status": "accepted",
+        "expectedRevision": "absent"
+      }
+    },
+    {
+      "id": "SQL05",
+      "requirement": "Paginated pull cursor covers only delivered groups",
+      "status": "FAIL",
+      "observed": {
+        "deliveredCursor": "1",
+        "advertisedLatestCursor": "4",
+        "deliveredGroups": 1
+      }
+    },
+    {
+      "id": "SQL06",
+      "requirement": "Current client create-account payload is compatible",
+      "status": "FAIL",
+      "observed": {
+        "rejectedBy": "amount_must_be_integer_string"
+      }
+    }
+  ],
+  "limitations": [
+    "Synthetic standalone PostgreSQL, no hosted Supabase/PostgREST/JWT integration.",
+    "Admin execution tests financial rules; does not establish client grants or deployed RLS.",
+    "SQL05 identifies the cursor contract hazard when combined with the current client."
+  ]
+}

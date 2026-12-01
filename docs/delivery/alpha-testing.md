@@ -2,6 +2,40 @@
 
 This guide is for a **local working alpha**, not the complete product or a production release. APK/build verification is recorded in [alpha progress](alpha-progress.md).
 
+## Current 0.1.3 Redmi 13 checkpoint
+
+The ARM64 development build is named `Hisaab-Review-0.1.3-arm64-debug.apk`. It updates **Hisaab Review** with the same application ID/certificate; keep the earlier app installed and do not clear its data. The build uses the authorized Supabase URL/public key, with email sending gated off because provider settings are explicitly deferred. Choose **Open device alpha / demo** to reach the existing device records or fictional demo.
+
+Check these new tasks alongside the financial scenarios below:
+
+- Home: tap a monthly-spending category; compare against actual recorded expenses/paid bills. Transfers and loan principal must not inflate spending. Hide amounts should also hide chart proportions.
+- An open personal debt or bill → Reminder: choose a future time and allow Android's notification permission if prompted. Default text should conceal names/amounts. Try rescheduling, sound preference, partial settlement and full settlement cancellation. Delivery is inexact and can be delayed by Android/Xiaomi battery controls; real delivery remains to be validated.
+- Settings → Backup & export → Save backup: save the recovery key separately, acknowledge it, then save the `.hisaab` file using Android's document picker. Cancelling a picker must not show success.
+- Readable export: confirm that the file is unencrypted, save/open the HTML and compare balances/history. Keep it private.
+- Restore backup: select the file and enter its key. A wrong key must give a visible error; importing into an occupied space must keep existing data. Full restore is allowed only into an empty financial space with matching ownership/schema. **Do not clear current app data to test this.** Use an isolated test installation/device later.
+- Close/reopen, switch themes and try large text. Note any overflow, confusing labels or delayed actions. Financial records still save locally; no successful online sync is implied.
+
+PIN/fingerprint/face unlock, budget notification thresholds, full financial synchronization and provider configuration are not included as working features. The complete UI/UX remains in development. [Current checks and limits](alpha-progress.md).
+
+## Earlier 0.1.2 review checkpoint
+
+The current source adds bills, budgets, opening personal debts, optional due dates, manual investment values, balance corrections and saved appearance. The local **Hisaab Review 0.1.2** development APK is built and its manifest/signature verify: `artifacts/Hisaab-Review-0.1.2-debug.apk` (about 178 MB). Copy it to the phone, open it in the file manager and follow Android's normal installation prompts. Open **Hisaab Review**, explore the fictional demo, then start an empty device space with synthetic records. The public 0.1.1 prerelease below does **not** include these additions. [0.1.2 verification and checksum](../feasibility/local-finance-checkpoint.json).
+
+The separate **Hisaab Review** identity (`app.hisaab.hisaab.alpha.review`) starts an empty local vault and leaves **Hisaab Alpha** installed. Keep the old installation and its records; portable migration/recovery is not complete. Use synthetic test data in Review.
+
+The owner's current phone is **Redmi 13**. After receiving the APK and manual checklist, they reported **“all working.”** This is owner-reported smoke feedback; exact OS/variant/ABI, timings, independent native security, formal accessibility and recovery remain unmeasured. Repeat affected tasks after subsequent changes. Redmi 6 remains an older-device target rather than an assumed connected phone.
+
+Once a verified review APK is available, check these connected flows as well as the loan scenario below:
+
+- Money → Bills: create a categorized bill, pay part, check the remaining balance and current-month spending, close/reopen, then pay the rest. Creating an unpaid bill must not move cash. Each actual payment reduces cash once and counts in the month received by the payee.
+- People → a person → Add existing debt: record each direction separately. Account balances must stay unchanged.
+- Money → Budgets: set a category limit, record spending, change only this month's limit and navigate to next month. Spending starts fresh without rollover; a month-only override must not overwrite the ongoing limit.
+- Investment account → Update value: review the total and change, save, and check valuation date/history. This must not create income or category spending.
+- Other account → Correct balance: explain the correction and review its exact change before saving. It remains in history and does not become spending/income.
+- Repeat at large text size and with device light/dark appearance. Report phone model, Android version, app version and the task that failed. Desktop checks are not physical-device validation.
+
+## Published 0.1.1 alpha
+
 The application is called **Hisaab Alpha**, version 0.1.1. The debug application ID is `app.hisaab.hisaab.alpha`, separate from a future production installation. It requires Android 7.0/API 24 or later. The owner reported save/reopen success for 0.1.0 on Samsung S22; 0.1.1 needs a fresh phone walkthrough. Actual Redmi 6 testing is still required; desktop and emulator results cannot establish MIUI behaviour or phone performance.
 
 ## Install
@@ -55,4 +89,4 @@ Avoid uninstalling between alpha updates if you want to retain local test record
 
 ## What comes next
 
-The full approved scope is unchanged. Subsequent checkpoints add the remaining bills/budgets/refunds/investment UI, export/restore and other local workflows, then identity/app lock/server validation/multi-device synchronization/recovery/deletion and operational pilot checks. See [the full scope](../product/scope.md) and [execution progress](alpha-progress.md).
+The full approved scope is unchanged. Bills/budgets/investment UI are connected in the newer local source described above. Remaining work includes refunds/reimbursements, export/restore, broader editing/archive and other local workflows, then identity/app lock/server validation/multi-device synchronization/recovery/deletion and operational pilot checks. See [the full scope](../product/scope.md) and [execution progress](alpha-progress.md).
