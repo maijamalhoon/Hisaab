@@ -79,6 +79,8 @@ The 0.1.1 source passed **26 desktop tests** and clean static analysis, includin
 
 These checks do not establish physical-device performance, biometric key protection, cloud reliability or the approved hourly recovery target. [Remaining evidence](docs/feasibility/README.md).
 
+An [independent implementation review](docs/delivery/repository-review-2026-12-01.md) reproduced the 26-test baseline and found nine additional failing client specifications plus backend integration/validation gaps. These remain unresolved; the review records coverage, reproductions and prioritized completion work.
+
 The initial plan is personal use, then a gradual private-records pilot of up to 500 users on a zero starting budget. No store publication is planned now. Future Android/iOS public releases remain the target. [Delivery plan](docs/delivery/pilot-plan.md).
 
 ## Contribute and report problems

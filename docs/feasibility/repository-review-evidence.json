@@ -1,0 +1,227 @@
+{
+  "reviewDate": "2026-12-01",
+  "timezone": "Asia/Karachi",
+  "baselineCommit": "54ccf4d59034aac5f17d792372f5889a1b1f7cb1",
+  "scope": "Independent repository assessment; production financial/security/sync code unchanged; findings unresolved.",
+  "environment": {
+    "platform": "Linux x64",
+    "flutter": "3.50.1",
+    "frameworkRevision": "ae9b586f34a8443573f82ef57c3bf914a908cbf7",
+    "dart": "3.14.0",
+    "postgresql": "17.12",
+    "dependencies": "Existing app and backend lockfiles; no upgrade."
+  },
+  "checks": [
+    {
+      "command": "flutter pub get --enforce-lockfile",
+      "exitCode": 0,
+      "result": "Resolved unchanged lockfile"
+    },
+    {
+      "command": "flutter test --no-pub --concurrency=1 --reporter expanded",
+      "exitCode": 0,
+      "passed": 26,
+      "failed": 0,
+      "result": "All tests passed!"
+    },
+    {
+      "command": "flutter test --no-pub tool/review_findings_test.dart --concurrency=1 --reporter expanded",
+      "exitCode": 1,
+      "passed": 0,
+      "failed": 9,
+      "result": "Nine deliberately explicit acceptance specifications reproduce unresolved baseline defects; not part of default test/ suite."
+    },
+    {
+      "command": "flutter analyze --no-pub",
+      "exitCode": 0,
+      "result": "No issues found!"
+    },
+    {
+      "command": "dart run build_runner build",
+      "exitCode": 0,
+      "result": "Completed; tracked generated Drift output unchanged."
+    },
+    {
+      "command": "flutter test --no-pub <temporary copy of tool/capture_ui_test.dart with scratch output directory> --reporter expanded",
+      "exitCode": 0,
+      "passed": 1,
+      "renders": [
+        "home",
+        "home-dark",
+        "people",
+        "money",
+        "welcome",
+        "money-actions",
+        "spent-form"
+      ],
+      "result": "Actual widgets rendered and images visually inspected. Temporary harness removed; tracked images unchanged."
+    },
+    {
+      "command": "npm ci; node review-scaffold.mjs (experiments/backend)",
+      "exitCode": 0,
+      "result": "Isolated diagnostic executed on PostgreSQL 17.12; observations below include failures. Process completion is not a passed security suite."
+    }
+  ],
+  "clientFindings": [
+    {
+      "id": "R01",
+      "surface": "enabled financial flow",
+      "observed": "Reversed repayment still blocks reversing original loan: ambiguous_reversal",
+      "source": "app/lib/domain/ledger_engine.dart:1432"
+    },
+    {
+      "id": "R02",
+      "surface": "enabled financial flow",
+      "observed": "Cash 1000 + income100 - expense1100, reverse income -> cash -100",
+      "source": "app/lib/domain/ledger_engine.dart:1418"
+    },
+    {
+      "id": "R03",
+      "surface": "domain; before sync/import",
+      "observed": "Two loans share an obligation ID: cash500 + receivable300 = net worth800 from1000",
+      "source": "app/lib/domain/ledger_engine.dart:752"
+    },
+    {
+      "id": "R04",
+      "surface": "domain; before bill UI",
+      "observed": "Generic explicit settlement closes100 Food bill but category spending remains0",
+      "source": "app/lib/domain/ledger_engine.dart:869"
+    },
+    {
+      "id": "R05",
+      "surface": "domain; before valuation UI",
+      "observed": "Backdated150 valuation replaces later200 valuation and moves latest date backwards",
+      "source": "app/lib/domain/ledger_engine.dart:1289"
+    },
+    {
+      "id": "R06",
+      "surface": "domain; before budget UI",
+      "observed": "This-and-future2000 leaves earlier month-only1500 active for selected month",
+      "source": "app/lib/domain/ledger_engine.dart:289"
+    },
+    {
+      "id": "R07",
+      "surface": "dormant sync",
+      "observed": "No delivered groups, server watermark101 -> persisted cursor101; groups never applied",
+      "source": "app/lib/sync/sync_service.dart:209"
+    },
+    {
+      "id": "R08",
+      "surface": "dormant sync",
+      "observed": "Rejected command marked accepted locally",
+      "source": "app/lib/sync/sync_service.dart:144"
+    },
+    {
+      "id": "R09",
+      "surface": "enabled UI",
+      "observed": "Inline new person created; review dialog still explicitly shows originally selected Existing person",
+      "source": "app/lib/ui/forms.dart:731"
+    }
+  ],
+  "additionalPureDomainObservations": {
+    "reverseLoanAfterReversedPayment": "DomainValidationException(ambiguous_reversal): Reverse later payments on this loan before reversing the loan itself.",
+    "cashAfterIncomeSpentThenReversedMinor": "-10000",
+    "duplicateObligationId": {
+      "bankMinor": "50000",
+      "receivableMinor": "30000",
+      "netWorthMinor": "80000"
+    },
+    "billPaidThroughGenericSettlement": {
+      "remainingMinor": "0",
+      "foodSpendingMinor": "0"
+    },
+    "paymentBeforeBillCreationAccepted": true,
+    "clearBillCategory": "cat_food",
+    "invalidBudgetMonthAccepted": "2026-13",
+    "backdatedValuationOverwritesLatest": {
+      "currentMinor": "15000",
+      "lastValuationDate": "2026-11-10"
+    },
+    "budgetThisAndFutureAfterMonthOnly": {
+      "thisMonthMinor": "150000",
+      "nextMonthMinor": "200000"
+    }
+  },
+  "backendFinalDiagnostic": {
+    "version": "PostgreSQL 17.12 on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 7.5.0-3ubuntu1~18.04) 7.5.0, 64-bit",
+    "migrationApplied": true,
+    "authenticatedPrivileges": {
+      "schema_usage": false,
+      "function_execute": true
+    },
+    "actorWithClaimsJson": null,
+    "currentClientPayload": "amount_must_be_integer_string",
+    "overAllocationResponse": {
+      "cursor": "5",
+      "status": "accepted",
+      "excess_minor": "-10000",
+      "balance_minor": "70000",
+      "restore_epoch": 1,
+      "excess_obligation_id": null
+    },
+    "afterMalformedSettlement": [
+      {
+        "balance_minor": "70000",
+        "remaining_minor": "0"
+      }
+    ],
+    "limitedPull": {
+      "latest": "5",
+      "deliveredCursors": [
+        "1",
+        "2"
+      ]
+    },
+    "capacitySample": {
+      "operations": 1000,
+      "tableAndIndexBytesBefore": "385024",
+      "tableAndIndexBytesAfter": "1671168",
+      "deltaBytes": "1286144",
+      "bytesPerOperation": 1286.144,
+      "illustrative500Users1000OperationsBytes": "643072000",
+      "limitations": "One synthetic vault; marginal pages/indexes including receipts and feed, not a concurrency benchmark or 500-user capacity proof; no photos/backup egress measured."
+    },
+    "rowsReadableAfterDeletionIfReadAccessGranted": [
+      {
+        "id": "a"
+      }
+    ]
+  },
+  "capacityEarlierRun": {
+    "operations": 1000,
+    "tableAndIndexBytesBefore": "385024",
+    "tableAndIndexBytesAfter": "1679360",
+    "deltaBytes": "1294336",
+    "bytesPerOperation": 1294.336,
+    "illustrative500Users1000OperationsBytes": "647168000",
+    "limitations": "One synthetic vault; marginal pages/indexes including receipts and feed, not a concurrency benchmark or 500-user capacity proof; no photos/backup egress measured."
+  },
+  "assets": {
+    "sqlite3mcLinuxX64Sha256": "9daf91d464f02287f350f690ff1006087ee39e7233bf9408511348da791d9874",
+    "verification": "Matches sqlite3 3.9.2 embedded official asset hash. Failed automatic download resolved by fetching identical official release asset with fresh URL and populating the hook cache. No package/source/cipher substitution.",
+    "prototypeSha256": "66e8d232c131036dc66eed7fdf2d9a1f5cbb4c27715d5c38bbd24a29fca32955"
+  },
+  "notTestedHere": [
+    "Android APK build/install/signature/native runtime",
+    "Physical Redmi6 or S22 and signed upgrade",
+    "Biometric-gated/native key lifecycle",
+    "iOS build/runtime",
+    "Hosted Supabase JWT/OAuth/PostgREST/SMTP",
+    "Actual multi-device network transport",
+    "One-hour disaster recovery or independent restore",
+    "Account-deletion 30-day purge/backup lifecycle",
+    "Accessibility user study or release performance"
+  ],
+  "historicalEvidence": "Existing Windows/Android evidence and software experiments retained without reclassification as independently rerun; earlier PG19 diagnostic not used as hosted-provider validation.",
+  "sourceReferencesRechecked": [
+    "https://drift.simonbinder.eu/platforms/encryption/",
+    "https://docs.postgrest.org/en/stable/references/transactions.html",
+    "https://www.postgresql.org/docs/17/sql-createfunction.html",
+    "https://developer.android.com/privacy-and-security/keystore",
+    "https://docs.flutter.dev/perf/ui-performance",
+    "https://supabase.com/pricing",
+    "https://supabase.com/docs/guides/auth/auth-smtp",
+    "https://supabase.com/docs/guides/platform/backups",
+    "https://developer.android.com/developer-verification"
+  ]
+}

@@ -8,6 +8,8 @@ The product scope is approved. The user has now agreed to proceed to an integrat
 
 The current usability iteration, 0.1.1, has a development APK, 26 passing desktop tests and clean analysis. The earlier 0.1.0 checkpoint also passed an Android 8.1 native persistence scenario. Start personal testing with the [installation and test guide](delivery/alpha-testing.md). The full approved scope is still being implemented; cloud sign-in/sync/backup are not connected in this checkpoint.
 
+An independent [implementation review](delivery/repository-review-2026-12-01.md) reproduced the 26 passing baseline tests and identified nine additional failing client specifications plus backend-scaffold integration/validation gaps. These findings remain unresolved; passing baseline tests do not establish release readiness. The review supplies the next implementation priorities without reopening approved scope.
+
 The initial pilot is personal use followed by gradual Android direct installation for up to **500 users**, with **zero initial spending**. The owner has reported successful save/reopen testing of 0.1.0 on a **Samsung S22**, alongside feedback that the UX needs substantial refinement. The older **Redmi 6** remains an untested performance baseline. Store memberships, store publishing and immediate iOS distribution are deferred. Android and iOS compatibility remains the future public-release target.
 
 Protected records with server-side financial validation, strict data isolation and encrypted storage are approved. A disaster recovery point of at most one hour of synchronized data is also approved as a **target**; no deployed backup system has demonstrated it yet.
@@ -25,6 +27,7 @@ Protected records with server-side financial validation, strict data isolation a
 | [Security and recovery](architecture/security-recovery.md) | Security boundaries, key lifecycle, deletion and backup design |
 | [Pilot delivery plan](delivery/pilot-plan.md) | Zero-budget operation, distribution, capacity and readiness gates |
 | [Working-alpha progress](delivery/alpha-progress.md) | Current implementation checkpoint, usable-build status and remaining whole-product work |
+| [Implementation review](delivery/repository-review-2026-12-01.md) | Independently verified coverage, reproducible defects, risks and prioritized continuation at commit 54ccf4d |
 | [Evidence register](research/evidence.md) | Sources, completed research and distinctions between evidence and judgment |
 | [Feasibility status](feasibility/README.md) | Actual experiment results and untested requirements |
 

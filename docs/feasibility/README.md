@@ -4,6 +4,8 @@ Updated 2026-12-01. Scope approval is separate from observed results. The projec
 
 ## Completed evidence
 
+The [independent repository review](../delivery/repository-review-2026-12-01.md) adds a Linux rerun of the 26-test baseline, nine failing audit specifications and direct tests of the previously unapplied backend scaffold. Its [evidence record](repository-review-evidence.json) and findings qualify the earlier narrow success reports below; the new failures remain unresolved.
+
 | Experiment | Observed result | Supports | Does not prove |
 | --- | --- | --- | --- |
 | [Native PostgreSQL](../../experiments/backend/README.md) | **11/11 passing**, PostgreSQL 17.12 Windows x64, Node v24.19.0 | Real concurrent transactions, RLS/grants, idempotency, exact integers, retained conflicts, rollback and ordered cursor; sequence-race negative control | Hosted Supabase/JWT/session/email, complete ledger, mobile sync, load or backups |
