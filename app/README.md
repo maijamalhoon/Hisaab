@@ -77,7 +77,7 @@ Bricolage Grotesque is bundled from the official Google Fonts repository under t
 
 ## Moving to another Windows laptop
 
-The 0.1.3 checkpoint is being synchronized to GitHub with source, tests, documentation and pinned automated checks. After the push, clone `https://github.com/maijamalhoon/Hisaab.git` and confirm the current commit against GitHub. The earlier local handoff at `artifacts/Hisaab-laptop-handoff-2026-12-01.zip` remains an independently restore-tested fallback for the pre-push working tree. It contains committed history, a tracked patch and new files, but excludes SDKs, caches, APKs, runtime databases, signing keys and credentials. Copy local handoffs off this laptop before retiring it.
+The 0.1.3 checkpoint is synchronized to GitHub with source, tests, documentation and pinned automated checks. Clone `https://github.com/maijamalhoon/Hisaab.git` and confirm the current commit against GitHub. The earlier local handoff at `artifacts/Hisaab-laptop-handoff-2026-12-01.zip` remains an independently restore-tested fallback for the pre-push working tree. It contains committed history, a tracked patch and new files, but excludes SDKs, caches, APKs, runtime databases, signing keys and credentials. Copy local handoffs off this laptop before retiring it.
 
 After cloning the current GitHub source (or restoring the earlier handoff):
 
