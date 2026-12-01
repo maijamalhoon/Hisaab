@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../application/finance_controller.dart';
@@ -5,6 +7,9 @@ import '../domain/ledger_engine.dart';
 import '../domain/models.dart';
 import '../domain/money.dart';
 import 'design.dart';
+import 'money_actions.dart';
+import 'save_button.dart';
+import 'interaction_feedback.dart';
 
 Future<void> accountForm(BuildContext context, FinanceController controller) =>
     showModalBottomSheet<void>(
@@ -49,13 +54,13 @@ Future<void> entryForm(
 );
 
 String movementLabel(MovementKind kind) => switch (kind) {
-  MovementKind.expense => 'Expense',
-  MovementKind.income => 'Income',
-  MovementKind.lend => 'Lend',
-  MovementKind.borrow => 'Borrow',
-  MovementKind.receive => 'Receive payment',
-  MovementKind.repay => 'Repay',
-  MovementKind.transfer => 'Transfer',
+  MovementKind.expense => 'Spent',
+  MovementKind.income => 'Earned',
+  MovementKind.lend => 'I lent money',
+  MovementKind.borrow => 'I borrowed',
+  MovementKind.receive => 'Got repaid',
+  MovementKind.repay => 'I repaid',
+  MovementKind.transfer => 'Moved',
 };
 
 Future<void> _closeForm(BuildContext context, bool dirty) async {
@@ -248,10 +253,7 @@ class _AccountFormState extends State<_AccountForm> {
       ),
       if (_error != null) _ErrorText(_error!),
       const SizedBox(height: 14),
-      FilledButton(
-        onPressed: _busy ? null : _save,
-        child: Text(_busy ? 'Saving…' : 'Add account'),
-      ),
+      SaveButton(busy: _busy, label: 'Add account', onPressed: _save),
     ],
   );
 }
@@ -332,10 +334,7 @@ class _PersonFormState extends State<_PersonForm> {
       const Text('Only you can see this person. No invitation is sent.'),
       if (_error != null) _ErrorText(_error!),
       const SizedBox(height: 22),
-      FilledButton(
-        onPressed: _busy ? null : _save,
-        child: Text(_busy ? 'Saving…' : 'Add person'),
-      ),
+      SaveButton(busy: _busy, label: 'Add person', onPressed: _save),
     ],
   );
 }
@@ -502,6 +501,7 @@ class _EntryFormState extends State<_EntryForm> {
         confirmExcess: excess > BigInt.zero,
         operationId: _operationId,
       );
+      unawaited(touchFeedback(enabled: controller.hapticsEnabled, saved: true));
       if (mounted) {
         ScaffoldMessenger.of(
           context,
@@ -619,7 +619,7 @@ class _EntryFormState extends State<_EntryForm> {
           .where((p) => !p.archived)
           .toList();
       return _FormLayout(
-        title: 'Record money',
+        title: movementLabel(_kind),
         dirty: () => _amount.text.isNotEmpty || _note.text.isNotEmpty,
         busy: _busy,
         children: [
@@ -628,21 +628,25 @@ class _EntryFormState extends State<_EntryForm> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                DropdownButtonFormField<MovementKind>(
-                  initialValue: _kind,
-                  decoration: const InputDecoration(
-                    labelText: 'What happened?',
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: _busy
+                        ? null
+                        : () async {
+                            final selected = await chooseMoneyAction(
+                              context,
+                              hapticsEnabled: widget.controller.hapticsEnabled,
+                            );
+                            if (selected != null && mounted) {
+                              setState(() {
+                                _kind = selected;
+                                _customAllocations = null;
+                              });
+                            }
+                          },
+                    child: const Text('Change action'),
                   ),
-                  items: [
-                    for (final k in MovementKind.values)
-                      DropdownMenuItem(value: k, child: Text(movementLabel(k))),
-                  ],
-                  onChanged: _busy
-                      ? null
-                      : (v) => setState(() {
-                          _kind = v!;
-                          _customAllocations = null;
-                        }),
                 ),
                 const SizedBox(height: 14),
                 TextFormField(
@@ -803,10 +807,7 @@ class _EntryFormState extends State<_EntryForm> {
           ),
           if (_error != null) _ErrorText(_error!),
           const SizedBox(height: 14),
-          FilledButton(
-            onPressed: _busy ? null : _review,
-            child: Text(_busy ? 'Saving…' : 'Review entry'),
-          ),
+          SaveButton(busy: _busy, label: 'Review entry', onPressed: _review),
         ],
       );
     },

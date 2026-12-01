@@ -26,6 +26,12 @@ Docker CLI exists, daemon is not running and was not reconfigured. Native Postgr
 
 Flutter stable checkout and verified Android command-line tools are in the ignored Hisaab-feasibility/tools folder. Versions: Flutter **3.50.1**, Dart **3.14.0**, DevTools **2.61.0**, framework revision `ae9b586f34`. The working Android alpha builds successfully. No paid service or cloud project was provisioned.
 
+## 0.1.1 usability iteration
+
+[Version-specific build evidence](alpha-0.1.1-build-evidence.json): 26 desktop tests, clean analysis and one visual-render scenario passed. The universal development APK builds and its manifest/signature verify. New checks cover the direct expense workflow, large-text/reduced-motion action and settings sheets, and persisted touch-feedback preference. The same application ID/certificate, unchanged database schema and encrypted reopen tests support compatibility, but a physical signed-upgrade test is still pending. Preserve the earlier 0.1.0 native results as historical evidence; they were not rerun for this APK.
+
+The owner reported save/close/reopen success on Samsung S22 with 0.1.0 and found the UX too complicated. This feedback motivates refinement; it does not validate all persistence, security or performance requirements.
+
 ## Remaining evidence
 
 | Area | Required next proof |

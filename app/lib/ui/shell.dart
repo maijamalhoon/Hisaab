@@ -6,6 +6,7 @@ import '../domain/money.dart';
 import 'design.dart';
 import 'forms.dart';
 import 'detail_pages.dart';
+import 'money_actions.dart';
 
 class HisaabShell extends StatefulWidget {
   const HisaabShell({super.key, required this.controller, this.onExitDemo});
@@ -47,64 +48,36 @@ class _HisaabShellState extends State<HisaabShell> {
     ),
   );
   Future<void> _add() async {
-    final action = await showModalBottomSheet<String>(
-      context: context,
-      useSafeArea: true,
-      builder: (context) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Make a little progress',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 12),
-            for (final item in [
-              (
-                'entry',
-                Icons.add_rounded,
-                'Record money',
-                'Income, expense, loan or payment',
-              ),
-              (
-                'account',
-                Icons.wallet_outlined,
-                'Add account',
-                'Bank, cash, savings or investment',
-              ),
-              (
-                'person',
-                Icons.person_add_alt_outlined,
-                'Add person',
-                'A private record, just for you',
-              ),
-            ])
-              ListTile(
-                leading: Icon(item.$2),
-                title: Text(item.$3),
-                subtitle: Text(item.$4),
-                onTap: () => Navigator.pop(context, item.$1),
-              ),
-          ],
-        ),
-      ),
+    SetupAction? setup;
+    final kind = await chooseMoneyAction(
+      context,
+      hapticsEnabled: c.hapticsEnabled,
+      onSetupSelected: (value) => setup = value,
     );
     if (!mounted) return;
-    switch (action) {
-      case 'entry':
-        await entryForm(context, c);
-      case 'account':
-        await accountForm(context, c);
-      case 'person':
-        await personForm(context, c);
+    if (setup == SetupAction.account) {
+      await accountForm(context, c);
+      return;
     }
+    if (setup == SetupAction.person) {
+      await personForm(context, c);
+      return;
+    }
+    if (kind == null) return;
+    if (c.state.accounts.values.every((a) => a.archived)) {
+      await accountForm(context, c);
+      if (!mounted || c.state.accounts.values.every((a) => a.archived)) {
+        return;
+      }
+    }
+    await entryForm(context, c, kind: kind);
   }
 
   Future<void> _settings() => showModalBottomSheet<void>(
     context: context,
     useSafeArea: true,
-    builder: (context) => Padding(
+    isScrollControlled: true,
+    builder: (context) => SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -112,6 +85,22 @@ class _HisaabShellState extends State<HisaabShell> {
         children: [
           Text('Your space', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 20),
+          ListenableBuilder(
+            listenable: c,
+            builder: (context, _) => SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Touch feedback'),
+              subtitle: const Text('Gentle taps for actions and saves'),
+              value: c.hapticsEnabled,
+              onChanged: (value) async {
+                try {
+                  await c.setHaptics(value);
+                } catch (error) {
+                  if (context.mounted) showFailure(context, error);
+                }
+              },
+            ),
+          ),
           const ListTile(
             contentPadding: EdgeInsets.zero,
             leading: Icon(Icons.phone_android_rounded),
@@ -262,11 +251,20 @@ class _HisaabShellState extends State<HisaabShell> {
                               ],
                             ),
                           ),
-                          ...switch (_tab) {
-                            0 => _home(),
-                            1 => _people(),
-                            _ => _money(),
-                          },
+                          AnimatedSwitcher(
+                            duration: MediaQuery.disableAnimationsOf(context)
+                                ? Duration.zero
+                                : const Duration(milliseconds: 160),
+                            child: Column(
+                              key: ValueKey(_tab),
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: switch (_tab) {
+                                0 => _home(),
+                                1 => _people(),
+                                _ => _money(),
+                              },
+                            ),
+                          ),
                           const SizedBox(height: 32),
                         ],
                       ),

@@ -4,11 +4,11 @@
 
 A personal finance app for understanding what you have, what you owe and what comes next. Hisaab brings accounts, personal obligations, bills and category budgets together without accounting jargon.
 
-> **Working Android alpha · 0.1.0**
+> **Working Android alpha · 0.1.1**
 >
 > The first local checkpoint is usable. Cloud sign-in, synchronization and backup are not connected yet. Use fictional/test data; the complete product is still in development.
 
-[**Get the Android alpha**](https://github.com/maijamalhoon/Hisaab/releases/tag/v0.1.0-alpha) · [Install & test](docs/delivery/alpha-testing.md) · [Product scope](docs/product/scope.md) · [Architecture](docs/architecture/system-design.md) · [Progress](docs/delivery/alpha-progress.md)
+[**Get the Android alpha**](https://github.com/maijamalhoon/Hisaab/releases/tag/v0.1.1-alpha) · [Install & test](docs/delivery/alpha-testing.md) · [Product scope](docs/product/scope.md) · [Architecture](docs/architecture/system-design.md) · [Progress](docs/delivery/alpha-progress.md)
 
 ## A look inside
 
@@ -31,14 +31,15 @@ Screens use fictional demo records. These are Flutter-rendered references; [the 
 - Income, expenses, transfers, linked histories and reviewed reversals.
 - Encrypted local storage, exact integer money calculations and hide-amounts privacy.
 - A separate temporary demo, light/dark appearance and scalable text.
+- Direct money-action selection, subtle transitions/save progress and optional touch feedback.
 
 The full approved scope also includes one-time bills, monthly category budgets, refunds, manual investment valuations, reminders, export/restore, authentication and multi-device sync. Some domain rules already have tests; their complete interfaces and connected services are later checkpoints. [See the current feature status](docs/delivery/alpha-progress.md).
 
 ## Install on Android
 
-Download the APK from [v0.1.0-alpha](https://github.com/maijamalhoon/Hisaab/releases/tag/v0.1.0-alpha), transfer/open it on your phone and follow Android's normal installation prompts. Start with **Explore a demo**.
+Download the APK from [v0.1.1-alpha](https://github.com/maijamalhoon/Hisaab/releases/tag/v0.1.1-alpha), transfer/open it on your phone and follow Android's normal installation prompts. Start with **Explore a demo**. If you already have 0.1.0, install this as an update without uninstalling your existing alpha.
 
-This development-signed build requires Android 7.0/API 24 or later and uses the separate application ID `app.hisaab.hisaab.alpha`. It is about 222 MB; this debug build does not represent production download size or performance. It has no cloud backup. Physical Redmi 6 validation remains pending.
+This development-signed build requires Android 7.0/API 24 or later and uses the separate application ID `app.hisaab.hisaab.alpha`. It is about 178 MB; this debug build does not represent production download size or performance. It has no cloud backup. Physical Redmi 6 validation remains pending.
 
 [Installation and exact financial test scenarios →](docs/delivery/alpha-testing.md)
 
@@ -74,7 +75,7 @@ Local SDKs, caches, database files, credentials and signing material are exclude
 
 ## Verification and roadmap
 
-The current checkpoint passed **23 desktop tests**, clean static analysis and an Android 8.1/API-27 native encrypted-persistence scenario. The APK's signature, installation and rendered startup were checked. [Build evidence](docs/feasibility/alpha-build-evidence.json).
+The 0.1.1 source passed **26 desktop tests** and clean static analysis, including the simpler expense flow, accessible action/settings sheets and persisted feedback preference. The earlier 0.1.0 checkpoint passed an Android 8.1/API-27 native encrypted-persistence scenario, signature/install/startup checks. The owner also reported saving and reopening successfully on a Samsung S22 with 0.1.0. [Original build evidence](docs/feasibility/alpha-build-evidence.json) · [0.1.1 build evidence](docs/feasibility/alpha-0.1.1-build-evidence.json).
 
 These checks do not establish physical-device performance, biometric key protection, cloud reliability or the approved hourly recovery target. [Remaining evidence](docs/feasibility/README.md).
 

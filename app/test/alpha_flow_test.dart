@@ -9,6 +9,102 @@ import 'package:hisaab/ui/forms.dart';
 import 'package:hisaab/ui/shell.dart';
 
 void main() {
+  testWidgets('global add goes directly from intent to a reviewed expense', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(420, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final controller = await FinanceController.attach(
+      HisaabDatabase(NativeDatabase.memory()),
+    );
+    addTearDown(() async {
+      await controller.close();
+      controller.dispose();
+    });
+    await controller.addAccount(
+      'Bank',
+      AccountKind.bank,
+      BigInt.from(100000),
+      FinanceController.today(),
+    );
+    await tester.pumpWidget(HisaabApp(controller: controller));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Add a record'));
+    await tester.pumpAndSettle();
+    expect(find.text('What happened?'), findsOneWidget);
+    expect(find.text('Record money'), findsNothing);
+    await tester.tap(find.text('Spent'));
+    await tester.pumpAndSettle();
+    expect(find.text('Spent'), findsOneWidget);
+    expect(
+      controller.state.accounts.values.single.balanceMinor,
+      BigInt.from(100000),
+    );
+    await tester.enterText(find.byKey(const Key('entry-amount')), '125');
+    await tester.ensureVisible(find.text('Review entry'));
+    await tester.tap(find.text('Review entry'));
+    await tester.pumpAndSettle();
+    expect(
+      controller.state.accounts.values.single.balanceMinor,
+      BigInt.from(100000),
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Record'));
+    await tester.pumpAndSettle();
+    expect(
+      controller.state.accounts.values.single.balanceMinor,
+      BigInt.from(87500),
+    );
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets(
+    'action chooser and feedback settings remain usable with large text and reduced motion',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 740);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final controller = await FinanceController.demo();
+      addTearDown(() async {
+        await controller.close();
+        controller.dispose();
+      });
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: const TextScaler.linear(2),
+              disableAnimations: true,
+            ),
+            child: child!,
+          ),
+          home: HisaabShell(controller: controller),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Add a record'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Add person'));
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('Add person'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('person-name')), findsOneWidget);
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Your space'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(SwitchListTile));
+      await tester.pumpAndSettle();
+      expect(controller.hapticsEnabled, isFalse);
+      await tester.ensureVisible(find.text('Licences'));
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
   testWidgets(
     'populated destinations remain usable at 200% text on a small phone',
     (tester) async {

@@ -6,9 +6,9 @@ Updated 2026-12-01. **This repository is the single source of truth.** Do not re
 
 The product scope is approved. The user has now agreed to proceed to an integrated working alpha, delivered in usable checkpoints. Implementation is underway in app/. The existing Hisaab.html remains a design reference and is unchanged. Technical validation continues alongside development; no hosted/public service has been deployed. See [working-alpha progress](delivery/alpha-progress.md).
 
-The first local checkpoint now has a development APK, 23 passing desktop tests, clean analysis and a passing Android 8.1 native persistence scenario. Start personal testing with the [installation and test guide](delivery/alpha-testing.md). The full approved scope is still being implemented; cloud sign-in/sync/backup are not connected in this checkpoint.
+The current usability iteration, 0.1.1, has a development APK, 26 passing desktop tests and clean analysis. The earlier 0.1.0 checkpoint also passed an Android 8.1 native persistence scenario. Start personal testing with the [installation and test guide](delivery/alpha-testing.md). The full approved scope is still being implemented; cloud sign-in/sync/backup are not connected in this checkpoint.
 
-The initial pilot is personal use followed by gradual Android direct installation for up to **500 users**, with **zero initial spending**. The first physical test baseline is the owner's **Redmi 6**. The device's actual OS, ABI, memory and native security capabilities have not yet been measured. Store memberships, store publishing and immediate iOS distribution are deferred. Android and iOS compatibility remains the future public-release target.
+The initial pilot is personal use followed by gradual Android direct installation for up to **500 users**, with **zero initial spending**. The owner has reported successful save/reopen testing of 0.1.0 on a **Samsung S22**, alongside feedback that the UX needs substantial refinement. The older **Redmi 6** remains an untested performance baseline. Store memberships, store publishing and immediate iOS distribution are deferred. Android and iOS compatibility remains the future public-release target.
 
 Protected records with server-side financial validation, strict data isolation and encrypted storage are approved. A disaster recovery point of at most one hour of synchronized data is also approved as a **target**; no deployed backup system has demonstrated it yet.
 
@@ -41,7 +41,7 @@ The [historical recovered record](history/2026-11-30-recovered-planning-record.m
 
 ## Consolidation boundary
 
-The local project folder had no Git metadata at consolidation time. Files have been saved inside the requested project folder; no remote push, Git initialization, commit, deployment or paid service provisioning has been performed. The source repository referenced during research is [maijamalhoon/Hisaab](https://github.com/maijamalhoon/Hisaab).
+At the original documentation consolidation, the project had no Git metadata and no publication had occurred. The user subsequently authorized GitHub organization/publication. The repository now preserves both the prior remote history and local work, with source, canonical Markdown documentation and a [0.1.0 Android prerelease](https://github.com/maijamalhoon/Hisaab/releases/tag/v0.1.0-alpha) published at [maijamalhoon/Hisaab](https://github.com/maijamalhoon/Hisaab). No hosted financial service or paid infrastructure has been provisioned.
 
 The prototype's SHA-256 before and after consolidation must remain `66E8D232C131036DC66EED7FDF2D9A1F5CBB4C27715D5C38BBD24A29FCA32955`. The earlier audit used a different snapshot, explicitly documented in that review.
 

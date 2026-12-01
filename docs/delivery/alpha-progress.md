@@ -19,8 +19,8 @@ Implementation in app/ uses the pre-existing domain/schema scaffolding rather th
 | Recording | Income/expense/transfer/new lending/borrowing/repayment; editable allocation and explicit reviewed excess splits |
 | History and corrections | Account/person/activity views; reviewed linked reversal route |
 | Privacy | Persisted hide-amounts setting, private chart masking; no app-PIN/biometric UI connected yet |
-| Local correctness | 23 current desktop tests pass; analyzer clean; native Android 8.1/API-27 x86_64 encrypted loan/repayment/reopen scenario passes |
-| Distribution | Personal test APK built at artifacts/Hisaab-Alpha-0.1.0-debug.apk; no public release/store publication |
+| Local correctness | 26 desktop tests pass for 0.1.1; analyzer clean. Earlier 0.1.0 native Android 8.1/API-27 x86_64 encrypted loan/repayment/reopen scenario passed |
+| Distribution | Development APKs and source distributed through GitHub prereleases; no hosted service or store publication |
 
 The welcome and settings state that this alpha saves on the device and cloud sign-in/backup are not connected. Demo records use a separate memory database, never enter the personal vault, and disappear on exit. No pretend successful authentication, cloud backup or synchronization is shown.
 
@@ -29,14 +29,24 @@ The application does not use the pre-existing custom crypto vault_service.dart o
 ## Current build and evidence
 
 - [Install and test guide](alpha-testing.md).
-- [Build evidence and source fingerprints](../feasibility/alpha-build-evidence.json).
-- The APK is a universal development build including ARMv7, ARM64 and x86_64, approximately 222 MB. Its size/performance is not a production release measurement. It is development-signed under the separate .alpha application ID; production signing remains unconfigured.
+- [Original 0.1.0 build evidence and source fingerprints](../feasibility/alpha-build-evidence.json); [0.1.1 usability build evidence](../feasibility/alpha-0.1.1-build-evidence.json). Evidence is version-specific; preserve earlier results rather than replacing their hashes with new source.
+- The universal development APK includes ARMv7, ARM64 and x86_64: approximately 222 MB for 0.1.0 and 178 MB for 0.1.1. These sizes/performance are not production release measurements. It is development-signed under the separate .alpha application ID; production signing remains unconfigured. The 0.1.1 package has version code 2, the same application ID and certificate as 0.1.0, and no database-schema/key-identifier change. Physical upgrade retention is still untested.
 - The continuation chat independently ran the native scenario on Android 8.1/API 27, confirming platform-protected storage round-trip, encrypted reopen, expected linked balances/outbox and wrong-key rejection. The previous owner also recorded an API-36 run. Neither is a physical Redmi 6/MIUI or hardware-backed biometric test.
 - Two active chats were found sharing this checkout. The user selected the continuation chat; the original owner confirmed it stopped. Shared completed work and source changes are preserved. No further parallel edits/builds should be started in the original chat.
 - The original Hisaab.html hash remains unchanged. Completed PostgreSQL and software-vault experiments were reused.
 - Final APK verification: Android development signature verifies, installation succeeds on API 27, and the normal application's welcome screen renders. [Native screenshot](../assets/alpha-ui/android-api27-welcome.png). The debug launch initially exceeded Android's synchronous wait window before rendering; no startup benchmark is claimed. Physical Redmi 6 testing remains pending.
 
 ## Continue toward the complete agreed alpha
+
+### First usability iteration: 0.1.1
+
+The owner installed 0.1.0 on a **Samsung S22** and reported that records survived closing and reopening the application. They also found the flow complicated and the UI/UX unfinished. Treat this as useful physical-device feedback, not a security, performance or comprehensive persistence test. Redmi 6 validation is still pending.
+
+The first refinement removes the generic Record money menu and transaction-type dropdown. The + action opens grouped Spent / Earned / Moved and lending/borrowing/payment choices directly, followed by the relevant form. First-account creation returns to that chosen intent. Account/person creation remains available in the chooser.
+
+Short destination fades, action press feedback and save progress make state changes visible. Touch feedback is optional and saved locally. Motion respects the device's reduced-animation setting. Amounts remain exact and change only after a completed financial write; animation does not invent intermediate balances.
+
+This is a focused usability improvement, not completion of the visual design. Further work includes task-based review of first use, people/debt discovery, allocation comprehension, account creation and correction paths; stronger visual hierarchy and distinctive, purposeful motion should be judged through those real workflows. Preserve the complete approved scope while iterating. Do not add a fresh planning/approval cycle for routine refinements.
 
 1. Finish this vertical flow, native build, screen review, restart and accessibility checks. Provide a clearly labelled personal alpha build and installation instructions.
 2. Add the remaining local workflows: one-time bills, budgets/category settings/refunds, manual investment values, opening obligations, editing/archive/search, reminders, insights, export/restore and migration review. Preserve every agreed financial rule.

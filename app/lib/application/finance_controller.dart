@@ -22,6 +22,7 @@ class FinanceController extends ChangeNotifier {
   LedgerState state;
   bool saving = false;
   bool hideAmounts = false;
+  bool hapticsEnabled = true;
   static const vaultId = 'alpha-local-v1';
   static const ownerId = 'local-device-profile';
 
@@ -87,6 +88,7 @@ class FinanceController extends ChangeNotifier {
     );
     final meta = await db.select(db.vaultMetaTable).getSingle();
     result.hideAmounts = meta.hideAmounts;
+    result.hapticsEnabled = meta.hapticsEnabled;
     return result;
   }
 
@@ -355,6 +357,15 @@ class FinanceController extends ChangeNotifier {
       [next ? 1 : 0],
     );
     hideAmounts = next;
+    notifyListeners();
+  }
+
+  Future<void> setHaptics(bool enabled) async {
+    await database.customStatement(
+      'UPDATE vault_meta_table SET haptics_enabled = ?',
+      [enabled ? 1 : 0],
+    );
+    hapticsEnabled = enabled;
     notifyListeners();
   }
 

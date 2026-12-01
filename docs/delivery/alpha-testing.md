@@ -1,17 +1,25 @@
 # Personal alpha installation and test guide
 
-This guide is for the first **local working checkpoint**, not the complete product or a public release. APK/build verification is recorded in [alpha progress](alpha-progress.md).
+This guide is for a **local working alpha**, not the complete product or a production release. APK/build verification is recorded in [alpha progress](alpha-progress.md).
 
-The application is called **Hisaab Alpha**, version 0.1.0. The debug application ID is `app.hisaab.hisaab.alpha`, separate from a future production installation. It requires Android 7.0/API 24 or later. Actual Redmi 6 testing is still required; desktop and emulator results cannot establish MIUI behaviour or phone performance.
+The application is called **Hisaab Alpha**, version 0.1.1. The debug application ID is `app.hisaab.hisaab.alpha`, separate from a future production installation. It requires Android 7.0/API 24 or later. The owner reported save/reopen success for 0.1.0 on Samsung S22; 0.1.1 needs a fresh phone walkthrough. Actual Redmi 6 testing is still required; desktop and emulator results cannot establish MIUI behaviour or phone performance.
 
 ## Install
 
-1. Copy `artifacts/Hisaab-Alpha-0.1.0-debug.apk` from the project folder to the phone, for example through USB file transfer.
+1. Download `Hisaab-Alpha-0.1.1-debug.apk` from the [GitHub prerelease](https://github.com/maijamalhoon/Hisaab/releases/tag/v0.1.1-alpha), or copy it from the project's `artifacts/` folder to the phone.
 2. Open the APK in the phone's file manager. If Android requests installation permission, grant it only to the app used to open this APK and follow the device's normal prompts. Do not broadly disable device protection.
 3. Open **Hisaab Alpha**. Start with **Explore a demo**. These records are fictional, live separately in memory, and disappear when the demo closes.
 4. Leave the demo and choose **Start on this device** to test your own empty space. Select one currency before creating financial records.
 
 Use synthetic/test data for now. Cloud sign-in, synchronization, account recovery and cloud backup are not connected. This alpha should not be your only financial record.
+
+For an existing alpha, install **over** the old version. Do not uninstall or clear its storage to update. The application identity, database path/key identifier and database schema are unchanged in 0.1.1. Check the saved account balances and history immediately after updating, then close/reopen again; signed-upgrade retention on a physical S22 is not yet verified.
+
+## Try the simpler recording flow
+
+Tap **+ → Spent**, enter an amount, choose the account/category and review/record. The extra Record money menu and transaction-type dropdown are gone. Earned, Moved and the four lending/payment actions use the same direct chooser. Account/person setup is available at its bottom; the form also allows changing the action without losing the amount draft.
+
+Try the action press feedback and Home/People/Money transitions. Use **Your space → Touch feedback** to switch gentle haptics off; the setting should survive reopening. Motion should follow the phone's reduced-animation preference. Evaluate whether choices are understandable without explanation, especially lending versus repayment; passing automated checks does not establish that the flow is intuitive.
 
 ## Core test: account → person → loan → payment
 

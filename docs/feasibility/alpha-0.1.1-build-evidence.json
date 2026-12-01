@@ -1,0 +1,87 @@
+{
+  "date": "2026-12-01",
+  "timezone": "Asia/Karachi",
+  "artifact": "artifacts/Hisaab-Alpha-0.1.1-debug.apk",
+  "bytes": 177831335,
+  "sha256": "a2ac0491851d29403f26bcd9aecc03a33e8e21c8a7b3705d82be336562282fed",
+  "applicationId": "app.hisaab.hisaab.alpha",
+  "versionName": "0.1.1-alpha",
+  "versionCode": 2,
+  "minSdk": 24,
+  "abis": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86_64"
+  ],
+  "buildMode": "debug",
+  "signing": {
+    "schemeV2Verified": true,
+    "certificateSha256": "85e8d7d4622606280f36b0b09592a51b0210648f1b0b0460b22fde06f8dda24e",
+    "matchesPreviousAlpha": true,
+    "productionSigning": false
+  },
+  "flutter": "3.50.1",
+  "dart": "3.14.0",
+  "desktopTests": 26,
+  "visualRenderTests": 1,
+  "analyzer": "No issues found",
+  "commands": [
+    "flutter test --concurrency=1 --reporter expanded",
+    "flutter analyze",
+    "flutter test tool/capture_ui_test.dart --reporter expanded",
+    "flutter build apk --debug --target lib/main.dart",
+    "aapt2 dump badging",
+    "apksigner verify --verbose --print-certs"
+  ],
+  "changes": [
+    "direct money-action chooser and contextual form",
+    "first-account setup preserves selected intent",
+    "reduced-motion-aware destination/action/save feedback",
+    "persisted optional haptics"
+  ],
+  "storageCompatibility": {
+    "databaseSchemaChanged": false,
+    "databaseFilenameChanged": false,
+    "keyStorageIdentifierChanged": false,
+    "applicationIdChanged": false,
+    "signedUpgradeOnPhysicalPhone": "not yet tested"
+  },
+  "historicalNativeEvidence": "alpha-build-evidence.json (0.1.0 API-27 native scenario, not rerun for 0.1.1)",
+  "ownerDeviceReport": {
+    "device": "Samsung S22",
+    "version": "0.1.0",
+    "result": "Owner reported successful save, close and reopen; UX complicated and unfinished",
+    "scope": "user-reported smoke test"
+  },
+  "limitations": [
+    "No native runtime test of this new APK yet",
+    "S22 update and usability review pending",
+    "Redmi 6 performance untested",
+    "No cloud authentication/sync/backup/recovery connected",
+    "No iOS build or native haptics validation",
+    "Debug size/performance is not production evidence",
+    "Full approved product and design work remain incomplete"
+  ],
+  "sourceSha256": {
+    "app/lib/application/finance_controller.dart": "cb4ce2bf25dc11c00b7545fa6c54dea1d7a513fe33f7dd1f9188531189424c41",
+    "app/lib/data/local_database.dart": "e17bf753fbb9f460678a4ee6022fd5657cc6044125c28edf324334ed7b2619dc",
+    "app/lib/data/local_database.g.dart": "fea50c0e247ae8b68889a6bc68e22e10122eeebe15f8e9cb9d999d6344ea581a",
+    "app/lib/domain/ledger_engine.dart": "dddecacc93465265f3b4550e0877b061d344efb4b7c40e4c9969b3d278377331",
+    "app/lib/domain/models.dart": "12f6533f81394b9bea5e9e0770474e7e0cce89bd096da6faa4976d0d6afa2318",
+    "app/lib/domain/money.dart": "351e6871e884a5c263152579f9118dc1fa88916fde845a82bb6efabe1c16568b",
+    "app/lib/hisaab_app.dart": "371377d409fa683afbbc45c7772a55cf7664a6436cf0a89ad5d39d9f871f7483",
+    "app/lib/main.dart": "e8febdcc7a34e2908d1a5b7b6e0880e4e2630616eab12957949a52f3eb1f56b8",
+    "app/lib/security/vault_service.dart": "9eb98f78f845fe913aa6a73f2638f1a6dae74f763028e0c011b868db16d1572a",
+    "app/lib/sync/sync_service.dart": "22a2d654ebb9366c5a3fca7467e010b55e9eabf0fbc9e632c9561847a912675d",
+    "app/lib/ui/design.dart": "e5341beae0379157252f9e5a42ae9da1b352ba36460521f4d2150257b61aee86",
+    "app/lib/ui/detail_pages.dart": "cbc562ee4f97d07456112be592b39e45dc362209269bec1815dd36ad34236f05",
+    "app/lib/ui/forms.dart": "6c27d9d7f8f471b50da33ea996b0a55237984c861125dabc24ca8c769c2c18cb",
+    "app/lib/ui/interaction_feedback.dart": "d9a3d9150e06dc05f1828f7300c3c8e27d4696b6a0da3c33fbba2f9fd0491c6d",
+    "app/lib/ui/money_actions.dart": "b8be12b9270a3d90528d5ac822118c94ee7dadb5825a5b12773a1bbc0344d2e8",
+    "app/lib/ui/save_button.dart": "6f6cf3f19007964a8ecb77dd6f5d4e06f38ea6d3b6d79b6435189a95cbff403f",
+    "app/lib/ui/shell.dart": "058969aeb74dcf08fb77261f4a52b513f95ddc2f82832bc5d7a6b279499fb00b",
+    "app/pubspec.yaml": "a31f212d1875a4e35bb774001a7df906c83fc8fdf4f80fffcfc531e519c1bea0",
+    "app/pubspec.lock": "745467a09674da822bcf24ab69d2fd9c2da1f8960758d549c9a030a59a86cb87",
+    "app/android/app/build.gradle.kts": "fa77840793db6d995b5306f4ce38b428bf5dd40426022d0c6ee160029cea0ea5"
+  }
+}

@@ -80,6 +80,29 @@ void main() {
     },
   );
 
+  test(
+    'touch feedback preference survives encrypted database reopen',
+    () async {
+      final controller = await FinanceController.attach(open());
+      expect(controller.hapticsEnabled, isTrue);
+      await controller.setHaptics(false);
+      await controller.close();
+      controller.dispose();
+      final reopened = await FinanceController.attach(open());
+      try {
+        expect(reopened.hapticsEnabled, isFalse);
+        expect(reopened.state.entries, isEmpty);
+        expect(
+          await reopened.database.select(reopened.database.outboxTable).get(),
+          isEmpty,
+        );
+      } finally {
+        await reopened.close();
+        reopened.dispose();
+      }
+    },
+  );
+
   test('account-person-loan-partial-receipt persists exact linked state after reopening', () async {
     final controller = await FinanceController.attach(open());
     final date = FinanceController.today();

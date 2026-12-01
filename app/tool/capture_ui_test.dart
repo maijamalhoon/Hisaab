@@ -55,6 +55,12 @@ void main() {
       ),
     );
     await capture('home');
+    await tester.tap(find.byTooltip('Add a record'));
+    await capture('money-actions');
+    await tester.tap(find.text('Spent'));
+    await capture('spent-form');
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('People').last);
     await capture('people');
     await tester.tap(find.text('Money').last);
