@@ -1,6 +1,6 @@
 # Zero-budget Android pilot plan
 
-Status: updated recommendation and feasibility constraints, 2026-11-30. Current requirements: [scope](../product/scope.md). No deployment or distribution has occurred.
+Status: recommendation and feasibility constraints, updated 2026-12-01. Current requirements: [scope](../product/scope.md). Local debug alpha prereleases have been distributed; no hosted financial service has been deployed. The [implementation review](repository-review-2026-12-01.md) adds verified defects and an initial database-sizing sample.
 
 ## Delivery
 
@@ -52,5 +52,5 @@ Increase capacity on the same architecture when funding/need arises. Portable Po
 
 ## Immediate engineering continuation
 
-Continue the unfinished native local-store/build experiment from existing toolchain setup. Do not rerun successful SQL or cryptography checks solely due to migration. Next resolve hosted OTP/recovery feasibility and the native device evidence. No additional product approval cycle is needed for these already-authorized experiments.
+The local alpha build and selected emulator persistence checks now have version-specific evidence in [alpha progress](alpha-progress.md). Continue from the [implementation review's priorities](repository-review-2026-12-01.md#efficient-completion-order): repair enabled financial flows, prove a compatible secure command/sync boundary, and resolve hosted OTP/recovery feasibility and physical-device evidence. Preserve completed experiments; rerun only for relevant changes or newly identified concerns. No additional product approval cycle is needed.
 

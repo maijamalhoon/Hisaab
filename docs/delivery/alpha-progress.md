@@ -8,6 +8,8 @@ Account → person → new loan → partial repayment → linked Home/account/pe
 
 Implementation in app/ uses the pre-existing domain/schema scaffolding rather than starting over. The existing HTML prototype is unchanged. Local records use encrypted SQLite with random key material in platform-protected storage; the alpha has no connected cloud identity or synchronization yet.
 
+**Independent review, 2026-12-01:** the existing 26 tests pass on Linux with the matching toolchain, but nine additional audit specifications reproduce unresolved defects. Current-flow findings include reversal dependencies, negative-cash reversals and inline-person selection. Dormant sync/backend components have additional correctness and integration failures. See the [review and ordered continuation](repository-review-2026-12-01.md) before treating the earlier checkpoint evidence as comprehensive acceptance. No fixes are claimed by that review.
+
 | Work | Current state |
 | --- | --- |
 | Existing domain rules | Initial baseline: 11 tests passed, covering the existing financial and budget fixture groups |
