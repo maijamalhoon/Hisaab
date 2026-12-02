@@ -530,6 +530,7 @@ class PortableBackup {
         name: profile['name'] as String,
         color: profile['color'] as String,
         photo: profile['photo'] as String?,
+        avatarSeed: profile['avatarSeed'] as int? ?? 0,
       );
       if (profile['revision'] is! int || (profile['revision'] as int) < 1) {
         throw const BackupProblem('Invalid profile revision.');

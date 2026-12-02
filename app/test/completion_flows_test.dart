@@ -12,65 +12,8 @@ import 'package:hisaab/domain/ledger_codec.dart';
 import 'package:hisaab/domain/ledger_commands.dart';
 import 'package:hisaab/domain/ledger_engine.dart';
 import 'package:hisaab/domain/models.dart';
-import 'package:hisaab/sync/canonical_sync.dart';
 
-class Server implements CanonicalTransport {
-  LedgerState state = LedgerState.withDefaults();
-  final receipts = <String, ({String payload, Map<String, dynamic> result})>{};
-  int cursor = 0, epoch = 1;
-  bool losePull = false, failAfterReview = false;
-  bool loseResponse = false;
-  @override
-  Future<Map<String, dynamic>> call(Map<String, dynamic> request) async {
-    if (request['action'] == 'pull') {
-      if (losePull) {
-        losePull = false;
-        throw StateError('Pull failed');
-      }
-      return {
-        'status': 'active',
-        'state': LedgerCodec.encode(state),
-        'cursor': '$cursor',
-        'epoch': epoch,
-      };
-    }
-    final op = request['op'] as String,
-        encoded = jsonEncode({
-          'kind': request['kind'],
-          'payload': request['payload'],
-        });
-    final previous = receipts[op];
-    if (previous != null) {
-      if (previous.payload != encoded) {
-        throw StateError('Operation identity reused');
-      }
-      return previous.result;
-    }
-    Map<String, dynamic> response;
-    try {
-      state = LedgerCommands.apply(
-        state,
-        op,
-        request['kind'] as String,
-        request['payload'] as Map<String, dynamic>,
-      ).state;
-      cursor++;
-      response = {'status': 'accepted'};
-    } on DomainValidationException catch (e) {
-      response = {'status': 'review', 'reason': e.message};
-      if (failAfterReview) {
-        failAfterReview = false;
-        losePull = true;
-      }
-    }
-    receipts[op] = (payload: encoded, result: response);
-    if (loseResponse) {
-      loseResponse = false;
-      throw StateError('Response lost after commit');
-    }
-    return response;
-  }
-}
+import 'support/fake_canonical_server.dart';
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -199,7 +142,9 @@ void main() {
     );
   });
   test('two offline devices retain independent movements; lost acknowledgment deduplicates', () async {
-    final a = await device(), b = await device(), server = Server();
+    final a = await device(),
+        b = await device(),
+        server = FakeCanonicalServer();
     a.connectSync(server, automatic: false);
     b.connectSync(server, automatic: false);
     await a.addAccount(
@@ -248,7 +193,9 @@ void main() {
   test(
     'stale edits retain intent for review and preserve server state',
     () async {
-      final a = await device(), b = await device(), server = Server();
+      final a = await device(),
+          b = await device(),
+          server = FakeCanonicalServer();
       a.connectSync(server, automatic: false);
       b.connectSync(server, automatic: false);
       await a.addAccount(
@@ -362,7 +309,7 @@ void main() {
     final a = await device(),
         b = await device(),
         target = await device(),
-        server = Server();
+        server = FakeCanonicalServer();
     a.connectSync(server, automatic: false);
     b.connectSync(server, automatic: false);
     await a.setProfile(name: 'Owner', color: '#69D8BD', photo: photo);
@@ -390,7 +337,7 @@ void main() {
   test(
     'recovered epoch preserves device copy until explicit reconciliation',
     () async {
-      final c = await device(), server = Server();
+      final c = await device(), server = FakeCanonicalServer();
       c.connectSync(server, automatic: false);
       await c.addAccount(
         'Bank',
@@ -447,7 +394,9 @@ void main() {
   test(
     'review status is visible even when the following canonical pull fails',
     () async {
-      final a = await device(), b = await device(), server = Server();
+      final a = await device(),
+          b = await device(),
+          server = FakeCanonicalServer();
       a.connectSync(server, automatic: false);
       b.connectSync(server, automatic: false);
       await a.addAccount(
@@ -489,7 +438,7 @@ void main() {
     final a = await device(),
         b = await device(),
         target = await device(),
-        server = Server();
+        server = FakeCanonicalServer();
     a.connectSync(server, automatic: false);
     b.connectSync(server, automatic: false);
     await a.addAccount(
@@ -532,7 +481,9 @@ void main() {
   test(
     'offline currency intent is reviewed without relabeling money',
     () async {
-      final a = await device(), b = await device(), server = Server();
+      final a = await device(),
+          b = await device(),
+          server = FakeCanonicalServer();
       a.connectSync(server, automatic: false);
       b.connectSync(server, automatic: false);
       await a.addAccount(
@@ -598,4 +549,31 @@ void main() {
     );
     expect(state.accounts, isEmpty);
   });
+  test(
+    'illustrated choices survive command sync and portable restore',
+    () async {
+      final a = await device(),
+          b = await device(),
+          target = await device(),
+          server = FakeCanonicalServer();
+      a.connectSync(server, automatic: false);
+      b.connectSync(server, automatic: false);
+      final person = await a.addPerson(
+        'A',
+        'Friend',
+        avatarSeed: 3,
+        avatarColorHex: '#EFA5CE',
+      );
+      await a.setProfile(name: 'Me', color: '#A798FF', avatarSeed: 6);
+      await a.sync!.run();
+      await b.sync!.run();
+      expect(b.state.people[person]!.avatarSeed, 3);
+      expect(b.profileAvatarSeed, 6);
+      final snapshot = await b.portableBackup.snapshot();
+      await target.restoreBackup(await target.portableBackup.preview(snapshot));
+      expect(target.state.people[person]!.avatarSeed, 3);
+      expect(target.profileAvatarSeed, 6);
+      expect(target.state.people[person]!.photoPath, isNull);
+    },
+  );
 }

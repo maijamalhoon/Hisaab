@@ -21,6 +21,17 @@ void main() {
         await c.close();
         c.dispose();
       });
+      Future<void> tapVisible(Finder finder) async {
+        if (find.byType(SnackBar).evaluate().isNotEmpty) {
+          await tester.drag(find.byType(SnackBar), const Offset(0, 180));
+          await tester.pumpAndSettle();
+        }
+        await tester.ensureVisible(finder);
+        await tester.pumpAndSettle();
+        await tester.tap(finder);
+        await tester.pumpAndSettle();
+      }
+
       final date = FinanceController.today();
       final month = date.substring(0, 7);
       await c.addAccount('Bank', AccountKind.bank, BigInt.from(100000), date);
@@ -42,11 +53,13 @@ void main() {
           home: BudgetsPage(controller: c),
         ),
       );
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Set limit').first);
-      await tester.tap(find.text('Set limit').first);
+      await tester.pumpAndSettle();
+      await tapVisible(find.text('Set limit').first);
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('budget-limit')), '100');
-      await tester.tap(find.widgetWithText(FilledButton, 'Save limit'));
+      await tapVisible(find.widgetWithText(FilledButton, 'Save limit'));
       await tester.pumpAndSettle();
       expect(
         c.state.effectiveBudgetLimitForMonth('cat_food', month),
@@ -57,13 +70,13 @@ void main() {
         BigInt.from(6000),
       );
       await tester.ensureVisible(find.text('Edit limit').first);
-      await tester.tap(find.text('Edit limit').first);
+      await tapVisible(find.text('Edit limit').first);
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('budget-limit')), '50');
       await tester.ensureVisible(find.byType(SwitchListTile));
-      await tester.tap(find.byType(SwitchListTile));
+      await tapVisible(find.byType(SwitchListTile));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Save limit'));
+      await tapVisible(find.widgetWithText(FilledButton, 'Save limit'));
       await tester.pumpAndSettle();
       expect(
         c.state.effectiveBudgetLimitForMonth('cat_food', month),
@@ -75,7 +88,7 @@ void main() {
         -250,
         scrollable: find.byType(Scrollable).first,
       );
-      await tester.tap(find.byTooltip('Next month'));
+      await tapVisible(find.byTooltip('Next month'));
       await tester.pumpAndSettle();
       final next = DateTime(DateTime.now().year, DateTime.now().month + 1);
       final nextMonth =
@@ -90,13 +103,13 @@ void main() {
         250,
         scrollable: find.byType(Scrollable).first,
       );
-      await tester.tap(find.text('New category'));
+      await tapVisible(find.text('New category'));
       await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const Key('category-name')),
         'Transport',
       );
-      await tester.tap(find.widgetWithText(FilledButton, 'Add category'));
+      await tapVisible(find.widgetWithText(FilledButton, 'Add category'));
       await tester.pumpAndSettle();
       final saved = await c.database.loadLedgerState(
         vaultId: FinanceController.vaultId,

@@ -206,7 +206,7 @@ class _EmailAccessPageState extends State<EmailAccessPage> {
                 const SizedBox(height: 28),
                 const Align(
                   alignment: Alignment.centerLeft,
-                  child: BrandMark(size: 56),
+                  child: HisaabArrival(child: BrandMark(size: 56)),
                 ),
                 const SizedBox(height: 36),
                 Text(

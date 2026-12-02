@@ -132,7 +132,7 @@ class _ObligationFormState extends State<_ObligationForm> {
                   'Remaining · ${MoneyCodec.format(_remaining - amount, spec: CurrencySpec.byCode(c.state.currencyCode))}',
                 ),
               ],
-              Text('Date · $_date'),
+              Text('Date · ${friendlyDate(context, _date)}'),
               if (!_payment && _dueDate != null) Text('Due · $_dueDate'),
               const SizedBox(height: 12),
               Text(
@@ -194,9 +194,7 @@ class _ObligationFormState extends State<_ObligationForm> {
       }
       unawaited(touchFeedback(enabled: c.hapticsEnabled, saved: true));
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Saved on this device')));
+        showSaved(context);
         Navigator.pop(context);
       }
     } catch (error) {

@@ -251,8 +251,19 @@ class BillsPage extends StatelessWidget {
             ),
             const SizedBox(height: 20),
             if (bills.isEmpty)
-              const Text(
-                'Keep one-time unpaid bills here. Adding a bill does not move money.',
+              const Surface(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    HisaabEmblem(Icons.event_note_rounded),
+                    SizedBox(height: 16),
+                    Text('Nothing waiting.'),
+                    SizedBox(height: 8),
+                    Text(
+                      'Keep one-time unpaid bills here. Adding a bill does not move money.',
+                    ),
+                  ],
+                ),
               ),
             for (final bill in bills)
               Padding(
@@ -464,7 +475,18 @@ class _ActivityPageState extends State<ActivityPage> {
             if (entries.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(24),
-                child: Text('No entries to show.'),
+                child: Column(
+                  children: [
+                    HisaabEmblem(Icons.receipt_long_outlined),
+                    SizedBox(height: 16),
+                    Text('Your story starts here.'),
+                    SizedBox(height: 8),
+                    Text(
+                      'New entries will appear here. Archived entries are available above.',
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
               ),
             for (final entry in entries)
               EntryRow(controller: controller, entry: entry),
@@ -526,19 +548,47 @@ class EntryRow extends StatelessWidget {
         MediaQuery.textScalerOf(context).scale(14) > 20;
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(vertical: 6),
-      leading: Container(
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(15),
-        ),
-        child: Icon(
-          entry.kind == LedgerEntryKind.reversal
-              ? Icons.undo_rounded
-              : Icons.swap_vert_rounded,
-          size: 21,
-        ),
-      ),
+      leading: person != null
+          ? PersonAvatar(person, size: 43)
+          : Container(
+              width: 43,
+              height: 43,
+              decoration: BoxDecoration(
+                color: switch (entry.kind) {
+                  LedgerEntryKind.income ||
+                  LedgerEntryKind.refund => HisaabColors.mint,
+                  LedgerEntryKind.expense ||
+                  LedgerEntryKind.billPayment => HisaabColors.mango,
+                  _ => Theme.of(context).colorScheme.primaryContainer,
+                },
+                borderRadius: BorderRadius.circular(15),
+              ),
+              child: Icon(
+                switch (entry.kind) {
+                  LedgerEntryKind.income ||
+                  LedgerEntryKind.refund => Icons.south_west_rounded,
+                  LedgerEntryKind.expense ||
+                  LedgerEntryKind.billPayment => Icons.north_east_rounded,
+                  LedgerEntryKind.transfer => Icons.swap_horiz_rounded,
+                  LedgerEntryKind.openingAccount =>
+                    Icons.account_balance_wallet_outlined,
+                  LedgerEntryKind.billCreated => Icons.event_note_rounded,
+                  LedgerEntryKind.reversal => Icons.undo_rounded,
+                  LedgerEntryKind.investmentValuation =>
+                    Icons.trending_up_rounded,
+                  LedgerEntryKind.balanceCorrection => Icons.tune_rounded,
+                  _ => Icons.receipt_long_outlined,
+                },
+                size: 21,
+                color:
+                    entry.kind == LedgerEntryKind.income ||
+                        entry.kind == LedgerEntryKind.refund ||
+                        entry.kind == LedgerEntryKind.expense ||
+                        entry.kind == LedgerEntryKind.billPayment
+                    ? HisaabColors.ink
+                    : Theme.of(context).colorScheme.onPrimaryContainer,
+              ),
+            ),
       title: Text(
         person?.name ?? (entry.note.isEmpty ? _label : entry.note),
         maxLines: 2,
@@ -546,12 +596,13 @@ class EntryRow extends StatelessWidget {
         style: const TextStyle(fontWeight: FontWeight.w600),
       ),
       subtitle: Text(
-        '$_label${entry.isReversed ? ' · Reversed' : ''}\n${entry.effectiveDate}'
-        '${controller.sync == null
-            ? ''
-            : entry.syncStatus == SyncItemStatus.accepted
-            ? ' / Synced'
-            : ' / Pending'}'
+        '$_label${entry.isReversed ? ' · Reversed' : ''}\n${friendlyDate(context, entry.effectiveDate)}'
+        ' / ${switch (entry.syncStatus) {
+          SyncItemStatus.needsReview => 'Conflict',
+          SyncItemStatus.accepted => 'Synced',
+          SyncItemStatus.failed => 'Retry needed',
+          _ => controller.sync == null ? 'Local' : 'Pending',
+        }}'
         '${compact ? '\n${money(controller, entry.amountMinor)}' : ''}',
       ),
       trailing: compact

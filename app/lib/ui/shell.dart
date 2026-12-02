@@ -97,18 +97,30 @@ class _HisaabShellState extends State<HisaabShell> with WidgetsBindingObserver {
   int _peopleFilter = 0;
   int? _holding;
   final _scroll = ScrollController();
+  final _searchField = TextEditingController();
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     DeviceReminderDelivery.tapped.removeListener(_reminderTap);
     c.deviceLock?.removeListener(_reminderTap);
     _scroll.dispose();
+    _searchField.dispose();
     super.dispose();
   }
 
+  final _tabOffsets = <int, double>{};
   void _selectTab(int index) {
+    if (index == _tab) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (_scroll.hasClients) _tabOffsets[_tab] = _scroll.offset;
     setState(() => _tab = index);
-    if (_scroll.hasClients) _scroll.jumpTo(0);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _tab == index && _scroll.hasClients) {
+        _scroll.jumpTo(
+          (_tabOffsets[index] ?? 0).clamp(0, _scroll.position.maxScrollExtent),
+        );
+      }
+    });
   }
 
   FinanceController get c => widget.controller;
@@ -368,7 +380,7 @@ class _HisaabShellState extends State<HisaabShell> with WidgetsBindingObserver {
                   builder: (context) => AlertDialog(
                     title: const Text('Sign out?'),
                     content: const Text(
-                      'Device records stay on this phone. Online sync is not connected yet. Sign in to this same account to reopen them.',
+                      'Device records stay on this phone. Pending changes need this device to sync. Sign in to this same account to reopen them.',
                     ),
                     actions: [
                       TextButton(
@@ -408,7 +420,9 @@ class _HisaabShellState extends State<HisaabShell> with WidgetsBindingObserver {
           bottom: false,
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 680),
+              constraints: const BoxConstraints(
+                maxWidth: HisaabLayout.readingWidth,
+              ),
               child: CustomScrollView(
                 controller: _scroll,
                 slivers: [
@@ -554,15 +568,21 @@ class _HisaabShellState extends State<HisaabShell> with WidgetsBindingObserver {
         ),
         bottomNavigationBar: SafeArea(
           top: false,
-          minimum: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+          minimum: const EdgeInsets.fromLTRB(12, 4, 12, 4),
           child: Center(
             heightFactor: 1,
             child: Container(
-              constraints: const BoxConstraints(maxWidth: 480),
-              padding: const EdgeInsets.all(8),
+              constraints: const BoxConstraints(
+                maxWidth: HisaabLayout.readingWidth,
+              ),
+              padding: const EdgeInsets.only(top: 6),
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surfaceContainerHigh,
-                borderRadius: BorderRadius.circular(32),
+                color: Theme.of(context).colorScheme.surface,
+                border: Border(
+                  top: BorderSide(
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
+                ),
               ),
               child: Row(
                 children: [
@@ -574,31 +594,38 @@ class _HisaabShellState extends State<HisaabShell> with WidgetsBindingObserver {
                           onPressed: () => _selectTab(i),
                           style: TextButton.styleFrom(
                             backgroundColor: _tab == i
-                                ? Theme.of(context).colorScheme.surface
+                                ? Theme.of(context)
+                                      .colorScheme
+                                      .secondaryContainer
                                 : Colors.transparent,
                             foregroundColor: Theme.of(context)
                                 .colorScheme
                                 .onSurface,
                             padding: const EdgeInsets.symmetric(vertical: 12),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(24),
+                              borderRadius: BorderRadius.circular(12),
                             ),
                           ),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(
-                                [
-                                  Icons.home_outlined,
-                                  Icons.people_outline_rounded,
-                                  Icons.wallet_outlined,
-                                ][i],
-                                size: 23,
+                              AnimatedScale(
+                                scale: _tab == i ? 1.12 : 1,
+                                duration: HisaabMotion.duration(context, 200),
+                                curve: Curves.easeOutCubic,
+                                child: Icon(
+                                  [
+                                    Icons.home_outlined,
+                                    Icons.people_outline_rounded,
+                                    Icons.wallet_outlined,
+                                  ][i],
+                                  size: 23,
+                                ),
                               ),
                               const SizedBox(height: 4),
                               Text(
                                 ['Home', 'People', 'Money'][i],
-                                style: const TextStyle(fontSize: 11),
+                                style: const TextStyle(fontSize: 12),
                               ),
                             ],
                           ),
@@ -953,43 +980,76 @@ class _HisaabShellState extends State<HisaabShell> with WidgetsBindingObserver {
         _ => true,
       };
     }).toList()..sort((a, b) => a.name.compareTo(b.name));
+    final noPeople = c.state.people.isEmpty;
+    final archivedOnly =
+        !noPeople && c.state.people.values.every((p) => p.archived);
     return [
-      TextField(
-        decoration: const InputDecoration(
-          hintText: 'Find someone',
-          prefixIcon: Icon(Icons.search_rounded),
+      if (!noPeople) ...[
+        TextField(
+          controller: _searchField,
+          decoration: const InputDecoration(
+            hintText: 'Find someone',
+            prefixIcon: Icon(Icons.search_rounded),
+          ),
+          onChanged: (v) => setState(() => _search = v),
         ),
-        onChanged: (v) => setState(() => _search = v),
-      ),
-      const SizedBox(height: 14),
-      Wrap(
-        spacing: 8,
-        runSpacing: 6,
-        children: [
-          for (var i = 0; i < 4; i++)
-            ChoiceChip(
-              label: Text(['All', 'Owed to me', 'I owe', 'Settled'][i]),
-              selected: _peopleFilter == i,
-              onSelected: (_) => setState(() => _peopleFilter = i),
-            ),
-        ],
-      ),
+        const SizedBox(height: 14),
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          children: [
+            for (var i = 0; i < 4; i++)
+              ChoiceChip(
+                label: Text(['All', 'Owed to me', 'I owe', 'Settled'][i]),
+                selected: _peopleFilter == i,
+                onSelected: (_) => setState(() => _peopleFilter = i),
+              ),
+          ],
+        ),
+      ],
       SectionTitle(
         'Your people',
-        action: 'Add person',
+        action: noPeople ? null : 'Add person',
         onAction: () => personForm(context, c),
       ),
       if (people.isEmpty)
         EmptyState(
           icon: Icons.people_outline_rounded,
-          title: c.state.people.isEmpty
-              ? 'Money has a human side.'
+          title: noPeople
+              ? 'Add your first person'
+              : archivedOnly
+              ? 'Your people are archived'
               : 'No matches here.',
-          body: c.state.people.isEmpty
-              ? 'Keep a clear record with someone you know.'
+          body: noPeople
+              ? 'Track what you owe each other. No invitation is sent.'
+              : archivedOnly
+              ? 'Restore a person to record new activity.'
               : 'Try another name or filter.',
-          action: 'Add person',
-          onAction: () => personForm(context, c),
+          action: noPeople
+              ? 'Add person'
+              : archivedOnly
+              ? 'Manage records'
+              : 'Clear filters',
+          onAction: () {
+            if (noPeople) {
+              personForm(context, c);
+              return;
+            }
+            if (archivedOnly) {
+              Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => ManageRecordsPage(controller: c),
+                ),
+              );
+              return;
+            }
+            setState(() {
+              _searchField.clear();
+              _search = '';
+              _peopleFilter = 0;
+            });
+          },
         ),
       for (final p in people)
         Padding(

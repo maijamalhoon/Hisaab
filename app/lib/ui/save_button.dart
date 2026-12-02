@@ -18,17 +18,20 @@ class SaveButton extends StatelessWidget {
           ? Duration.zero
           : const Duration(milliseconds: 160),
       child: busy
-          ? const Row(
-              key: ValueKey('saving'),
+          ? Row(
+              key: const ValueKey('saving'),
               mainAxisAlignment: MainAxisAlignment.center,
               mainAxisSize: MainAxisSize.min,
               children: [
-                SizedBox.square(
-                  dimension: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-                SizedBox(width: 10),
-                Text('Saving…'),
+                if (MediaQuery.disableAnimationsOf(context))
+                  const Icon(Icons.hourglass_top_rounded, size: 18)
+                else
+                  const SizedBox.square(
+                    dimension: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                const SizedBox(width: 10),
+                const Text('Saving…'),
               ],
             )
           : Text(label, key: ValueKey(label)),

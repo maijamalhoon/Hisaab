@@ -211,6 +211,16 @@ try {
         avatarSeed: 1,
         _expected: {},
       });
+      apply("profile-avatar", "upsert_profile", {
+        name: "Me",
+        color: "#A798FF",
+        avatarSeed: 6,
+        _expected: { profile: 0 },
+      });
+      assert(
+        s.profile.avatarSeed === 6,
+        "profile illustration preserved in compiled engine",
+      );
       apply("split", "recoverable", {
         accountId: "a",
         personId: "p",

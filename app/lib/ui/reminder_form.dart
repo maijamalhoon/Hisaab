@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../application/finance_controller.dart';
+import 'design.dart';
 
 Future<void> reminderForm(
   BuildContext context,
@@ -88,7 +89,10 @@ class _ReminderFormState extends State<_ReminderForm> {
           details: _details,
         );
       }
-      if (mounted) Navigator.pop(context);
+      if (mounted) {
+        showSaved(context, cancel ? 'Reminder removed' : 'Reminder updated');
+        Navigator.pop(context);
+      }
     } catch (_) {
       if (mounted) {
         setState(
@@ -109,7 +113,10 @@ class _ReminderFormState extends State<_ReminderForm> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Icon(Icons.notifications_active_outlined, size: 42),
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: HisaabEmblem(Icons.notifications_active_outlined),
+          ),
           const SizedBox(height: 16),
           Text(
             'A little nudge.',

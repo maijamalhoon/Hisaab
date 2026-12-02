@@ -12,6 +12,7 @@ import '../domain/ledger_engine.dart';
 import '../domain/models.dart';
 import '../domain/money.dart';
 import 'design.dart';
+import 'avatar_catalog.dart';
 import 'money_actions.dart';
 import 'save_button.dart';
 import 'interaction_feedback.dart';
@@ -42,7 +43,7 @@ Future<String?> personForm(
   builder: (_) => _PersonForm(controller),
 );
 
-Future<void> entryForm(
+Future<bool?> entryForm(
   BuildContext context,
   FinanceController controller, {
   MovementKind kind = MovementKind.expense,
@@ -51,7 +52,7 @@ Future<void> entryForm(
   String? obligationId,
   LedgerEntry? correction,
   LedgerEntry? draft,
-}) => showModalBottomSheet<void>(
+}) => showModalBottomSheet<bool>(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
@@ -127,7 +128,7 @@ class _FormLayout extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
+            constraints: const BoxConstraints(maxWidth: HisaabLayout.formWidth),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -202,7 +203,10 @@ class _AccountFormState extends State<_AccountForm> {
         _date,
         operationId: _operationId,
       );
-      if (mounted) Navigator.pop(context);
+      if (mounted) {
+        showSaved(context);
+        Navigator.pop(context);
+      }
     } catch (e) {
       if (mounted) setState(() => _error = _message(e));
     } finally {
@@ -287,6 +291,10 @@ class _PersonFormState extends State<_PersonForm> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _relationship = TextEditingController();
+  late int _avatarSeed = _operationId.hashCode.abs() % 8;
+  String _avatarColor = '#A798FF';
+  String? _photo;
+  bool _avatarChanged = false;
   bool _busy = false;
   String? _error;
   @override
@@ -307,8 +315,14 @@ class _PersonFormState extends State<_PersonForm> {
         _name.text,
         _relationship.text,
         operationId: _operationId,
+        avatarSeed: _avatarSeed,
+        avatarColorHex: _avatarColor,
+        photo: _photo,
       );
-      if (mounted) Navigator.pop(context, personId);
+      if (mounted) {
+        showSaved(context, 'Person added');
+        Navigator.pop(context, personId);
+      }
     } catch (e) {
       if (mounted) setState(() => _error = _message(e));
     } finally {
@@ -319,9 +333,43 @@ class _PersonFormState extends State<_PersonForm> {
   @override
   Widget build(BuildContext context) => _FormLayout(
     title: 'Add someone',
-    dirty: () => _name.text.isNotEmpty || _relationship.text.isNotEmpty,
+    dirty: () =>
+        _name.text.isNotEmpty ||
+        _relationship.text.isNotEmpty ||
+        _photo != null ||
+        _avatarChanged,
     busy: _busy,
     children: [
+      AvatarEditor(
+        seed: _avatarSeed,
+        color: _avatarColor,
+        photo: _photo,
+        busy: _busy,
+        onAvatar: (value) => setState(() {
+          _avatarSeed = value;
+          _photo = null;
+          _avatarChanged = true;
+        }),
+        onColor: (value) => setState(() {
+          _avatarColor = value;
+          _avatarChanged = true;
+        }),
+        onRemove: () => setState(() => _photo = null),
+        onPhoto: () async {
+          try {
+            final value = await _pickPrivatePhoto();
+            if (mounted && value != null) setState(() => _photo = value);
+          } catch (_) {
+            if (mounted) {
+              setState(
+                () =>
+                    _error = 'Choose an image under 3 MB, or keep your avatar.',
+              );
+            }
+          }
+        },
+      ),
+      const SizedBox(height: 16),
       Form(
         key: _form,
         child: Column(
@@ -548,7 +596,7 @@ class _EntryFormState extends State<_EntryForm> {
                 Text(
                   'Category: ${controller.state.categories[_category]?.name ?? 'Uncategorized'}',
                 ),
-              Text('Date · $_date'),
+              Text('Date · ${friendlyDate(context, _date)}'),
               if (_kind == MovementKind.recoverable) ...[
                 const SizedBox(height: 12),
                 Text('Your expense: ${_format(amount - recoverable)}'),
@@ -619,10 +667,8 @@ class _EntryFormState extends State<_EntryForm> {
       );
       unawaited(touchFeedback(enabled: controller.hapticsEnabled, saved: true));
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Saved on this device')));
-        Navigator.pop(context);
+        showSaved(context);
+        Navigator.pop(context, true);
       }
     } catch (e) {
       if (mounted) setState(() => _error = _message(e));
@@ -729,6 +775,9 @@ class _EntryFormState extends State<_EntryForm> {
           .toList();
       final people = widget.controller.state.people.values
           .where((p) => !p.archived)
+          .toList();
+      final categories = widget.controller.state.categories.values
+          .where((c) => !c.archived)
           .toList();
       var changedSelection = false;
       if (_account != null && !accounts.any((a) => a.id == _account)) {
@@ -888,9 +937,7 @@ class _EntryFormState extends State<_EntryForm> {
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
                     ),
-                    decoration: const InputDecoration(
-                      labelText: 'Amount owed back to you',
-                    ),
+                    decoration: const InputDecoration(labelText: 'Owed back'),
                     onChanged: (_) => setState(() {}),
                     validator: (v) {
                       final error = _amountError(v);
@@ -909,6 +956,20 @@ class _EntryFormState extends State<_EntryForm> {
                     key: const Key('entry-category'),
                     initialValue: _category,
                     isExpanded: true,
+                    itemHeight: null,
+                    selectedItemBuilder: (context) => [
+                      const Text(
+                        'Uncategorized',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      for (final c in categories)
+                        Text(
+                          c.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                    ],
                     validator: (v) => _kind == MovementKind.refund && v == null
                         ? 'Choose the refunded category.'
                         : null,
@@ -918,10 +979,7 @@ class _EntryFormState extends State<_EntryForm> {
                         value: null,
                         child: Text('Uncategorized'),
                       ),
-                      for (final c
-                          in widget.controller.state.categories.values.where(
-                            (c) => !c.archived,
-                          ))
+                      for (final c in categories)
                         DropdownMenuItem(value: c.id, child: Text(c.name)),
                     ],
                     onChanged: (v) => setState(() => _category = v),
@@ -944,7 +1002,11 @@ class _EntryFormState extends State<_EntryForm> {
                           ],
                         ),
                         if (_allocations.isEmpty)
-                          const Text('No eligible debt selected.'),
+                          Text(
+                            _parsedAmount <= BigInt.zero
+                                ? 'Enter an amount to preview the split.'
+                                : 'No eligible debt selected.',
+                          ),
                         for (final a in _allocations)
                           Padding(
                             padding: const EdgeInsets.symmetric(vertical: 4),
@@ -1032,7 +1094,7 @@ class _DateField extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TextButton.icon(
     icon: const Icon(Icons.calendar_today_outlined, size: 18),
-    label: Text(date),
+    label: Text(friendlyDate(context, date)),
     onPressed: () async {
       final selected = await showDatePicker(
         context: context,

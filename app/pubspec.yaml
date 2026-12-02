@@ -44,6 +44,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/fonts/OFL.txt
+    - assets/avatars/people-v1.png
   fonts:
     - family: Bricolage
       fonts:

@@ -68,7 +68,7 @@ class _AccountAdjustmentFormState extends State<_AccountAdjustmentForm> {
               Text(
                 'Change · ${MoneyCodec.format(amount - account.balanceMinor, spec: spec, showPlus: true)}',
               ),
-              Text('Date · $_date'),
+              Text('Date · ${friendlyDate(context, _date)}'),
               const SizedBox(height: 12),
               Text(
                 widget.valuation
@@ -115,7 +115,10 @@ class _AccountAdjustmentFormState extends State<_AccountAdjustmentForm> {
         );
       }
       unawaited(touchFeedback(enabled: c.hapticsEnabled, saved: true));
-      if (mounted) Navigator.pop(context);
+      if (mounted) {
+        showSaved(context);
+        Navigator.pop(context);
+      }
     } catch (error) {
       if (mounted) setState(() => _error = _message(error));
     } finally {

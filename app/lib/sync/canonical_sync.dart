@@ -168,6 +168,8 @@ class CanonicalSync extends ChangeNotifier {
   Future<void> run() => _active ??= _run().whenComplete(() => _active = null);
   Future<void> _run() async {
     if (_closed || busy || _paused) return;
+    _timer?.cancel();
+    _timer = null;
     busy = true;
     error = null;
     notifyListeners();

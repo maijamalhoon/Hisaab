@@ -48,19 +48,18 @@ class BudgetOverview extends StatelessWidget {
                 ),
                 if (!controller.hideAmounts) ...[
                   const SizedBox(height: 8),
-                  LinearProgressIndicator(
+                  HisaabProgress(
                     value:
                         MoneyCodec.ratioBasisPoints(
                           budget.spentMinor,
                           budget.limitMinor!,
                         ).clamp(0, 10000) /
                         10000,
-                    minHeight: 6,
-                    borderRadius: BorderRadius.circular(8),
+                    height: 6,
                     color: budget.isOverBudget
                         ? Theme.of(context).colorScheme.error
                         : null,
-                    semanticsLabel: '${budget.category.name} monthly progress',
+                    label: '${budget.category.name} monthly progress',
                   ),
                 ],
                 if (budget.isOverBudget)
@@ -188,7 +187,10 @@ class _BudgetsPageState extends State<BudgetsPage> {
                               limit: MoneyCodec.parseMinorUnits(text.text),
                               futureMonths: future,
                             );
-                            if (context.mounted) Navigator.pop(context);
+                            if (context.mounted) {
+                              showSaved(context);
+                              Navigator.pop(context);
+                            }
                           } catch (_) {
                             if (context.mounted) {
                               update(() {
@@ -275,7 +277,10 @@ class _BudgetsPageState extends State<BudgetsPage> {
                               operationId: operationId,
                               name: text.text,
                             );
-                            if (context.mounted) Navigator.pop(context);
+                            if (context.mounted) {
+                              showSaved(context);
+                              Navigator.pop(context);
+                            }
                           } catch (_) {
                             if (context.mounted) {
                               update(() {
@@ -405,7 +410,25 @@ class _BudgetCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(category.name, style: Theme.of(context).textTheme.titleLarge),
+          Row(
+            children: [
+              HisaabEmblem(
+                category.id == 'cat_food'
+                    ? Icons.restaurant_rounded
+                    : category.id == 'cat_shopping'
+                    ? Icons.shopping_bag_outlined
+                    : Icons.category_outlined,
+                size: 42,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  category.name,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 12),
           Text(
             '${money(controller, spent)} spent',
@@ -416,12 +439,10 @@ class _BudgetCard extends StatelessWidget {
             Text('Limit · ${money(controller, limit)}'),
             const SizedBox(height: 12),
             if (!controller.hideAmounts)
-              LinearProgressIndicator(
+              HisaabProgress(
                 value: progress,
                 color: color,
-                minHeight: 8,
-                borderRadius: BorderRadius.circular(8),
-                semanticsLabel: '${category.name} spending progress',
+                label: '${category.name} spending progress',
               ),
             const SizedBox(height: 8),
             Text(

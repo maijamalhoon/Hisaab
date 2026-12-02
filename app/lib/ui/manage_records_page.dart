@@ -16,12 +16,21 @@ class ManageRecordsPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
-          const Text(
-            'Archived records keep their balances and history. Restore them here to record new activity.',
+          SectionTitle(
+            'Accounts',
+            action: 'Add account',
+            onAction: () => accountForm(context, controller),
           ),
-          const SectionTitle('Accounts'),
+          if (controller.state.accounts.isEmpty)
+            const Text('Start with the account you use most.'),
           for (final a in controller.state.accounts.values)
             ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: CircleAvatar(
+                backgroundColor: accountColor(a.kind),
+                foregroundColor: HisaabColors.ink,
+                child: Icon(accountIcon(a.kind)),
+              ),
               title: Text(a.name),
               subtitle: Text(a.archived ? 'Archived' : 'Active'),
               onTap: () => Navigator.push(
@@ -37,9 +46,18 @@ class ManageRecordsPage extends StatelessWidget {
                 onPressed: () => editRecordForm(context, controller, a),
               ),
             ),
-          const SectionTitle('People'),
+          SectionTitle(
+            'People',
+            action: 'Add person',
+            onAction: () => personForm(context, controller),
+          ),
+          if (controller.state.people.isEmpty)
+            const Text(
+              'Keep track together, privately. No invitations are sent.',
+            ),
           for (final p in controller.state.people.values)
             ListTile(
+              contentPadding: EdgeInsets.zero,
               leading: PersonAvatar(p),
               title: Text(p.name),
               subtitle: Text(p.archived ? 'Archived' : 'Active'),
@@ -63,6 +81,14 @@ class ManageRecordsPage extends StatelessWidget {
           ),
           for (final c in controller.state.categories.values)
             ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: CircleAvatar(
+                child: Icon(
+                  c.id == 'cat_food'
+                      ? Icons.restaurant_rounded
+                      : Icons.category_outlined,
+                ),
+              ),
               title: Text(c.name),
               subtitle: Text(c.archived ? 'Archived' : 'Active'),
               trailing: const Icon(Icons.edit_outlined),

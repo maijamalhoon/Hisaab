@@ -1,7 +1,12 @@
-import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+
+import 'motion.dart';
+import 'layout_tokens.dart';
+export 'layout_tokens.dart';
+import 'avatar_catalog.dart';
+export 'motion.dart';
 
 import '../application/finance_controller.dart';
 import '../domain/models.dart';
@@ -33,6 +38,13 @@ ThemeData hisaabTheme(Brightness brightness) {
     useMaterial3: true,
     colorScheme: scheme,
     scaffoldBackgroundColor: scheme.surface,
+    pageTransitionsTheme: PageTransitionsTheme(
+      builders: {
+        ...const PageTransitionsTheme().builders,
+        TargetPlatform.windows: const HisaabPageTransitions(),
+        TargetPlatform.linux: const HisaabPageTransitions(),
+      },
+    ),
     fontFamily: 'Bricolage',
     appBarTheme: AppBarTheme(
       backgroundColor: scheme.surface,
@@ -70,15 +82,15 @@ ThemeData hisaabTheme(Brightness brightness) {
       filled: true,
       fillColor: dark ? const Color(0xFF282236) : const Color(0xFFEEEBE7),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(HisaabLayout.controlRadius),
         borderSide: BorderSide.none,
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(HisaabLayout.controlRadius),
         borderSide: BorderSide.none,
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(HisaabLayout.controlRadius),
         borderSide: BorderSide(color: scheme.primary, width: 2),
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
@@ -91,7 +103,9 @@ ThemeData hisaabTheme(Brightness brightness) {
           fontSize: 16,
           fontWeight: FontWeight.w600,
         ),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(HisaabLayout.controlRadius),
+        ),
       ),
     ),
     snackBarTheme: SnackBarThemeData(
@@ -118,7 +132,7 @@ class Surface extends StatelessWidget {
     super.key,
     required this.child,
     this.color,
-    this.padding = const EdgeInsets.all(22),
+    this.padding = const EdgeInsets.all(HisaabLayout.pageInset),
   });
   final Widget child;
   final Color? color;
@@ -127,11 +141,8 @@ class Surface extends StatelessWidget {
   Widget build(BuildContext context) => Material(
     color: color ?? Theme.of(context).colorScheme.surfaceContainerLow,
     clipBehavior: Clip.antiAlias,
-    borderRadius: const BorderRadius.only(
-      topLeft: Radius.circular(28),
-      topRight: Radius.circular(28),
-      bottomLeft: Radius.circular(12),
-      bottomRight: Radius.circular(28),
+    borderRadius: const BorderRadius.all(
+      Radius.circular(HisaabLayout.cardRadius),
     ),
     child: SizedBox(
       width: double.infinity,
@@ -172,38 +183,11 @@ class PersonAvatar extends StatelessWidget {
   final Person person;
   final double size;
   @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    alignment: Alignment.center,
-    decoration: BoxDecoration(
-      color: Color(
-        int.parse(person.avatarColorHex.replaceFirst('#', 'FF'), radix: 16),
-      ),
-      borderRadius: BorderRadius.circular(size * .36),
-    ),
-    child: person.photoPath?.startsWith('data:image;base64,') == true
-        ? ClipRRect(
-            borderRadius: BorderRadius.circular(size * .36),
-            child: Image.memory(
-              base64Decode(person.photoPath!.split(',').last),
-              width: size,
-              height: size,
-              cacheWidth: (size * 2).round(),
-              cacheHeight: (size * 2).round(),
-              fit: BoxFit.cover,
-              gaplessPlayback: true,
-              errorBuilder: (_, _, _) => const Icon(Icons.person_rounded),
-            ),
-          )
-        : Text(
-            person.name.characters.first.toUpperCase(),
-            style: TextStyle(
-              fontWeight: FontWeight.w700,
-              fontSize: size * .4,
-              color: HisaabColors.ink,
-            ),
-          ),
+  Widget build(BuildContext context) => AvatarPortrait(
+    seed: person.avatarSeed,
+    colorHex: person.avatarColorHex,
+    photo: person.photoPath,
+    size: size,
   );
 }
 
@@ -246,7 +230,7 @@ class EmptyState extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 34, color: Theme.of(context).colorScheme.primary),
+        HisaabEmblem(icon),
         const SizedBox(height: 18),
         Text(title, style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 8),
@@ -373,4 +357,29 @@ void showFailure(BuildContext context, Object error) {
     _ => 'Could not save. Your draft is here. Please try again.',
   };
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+}
+
+void showSaved(BuildContext context, [String message = 'Saved']) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 2),
+        showCloseIcon: true,
+        content: Row(
+          children: [
+            const HisaabEmblem(Icons.check_rounded, size: 30, animate: true),
+            const SizedBox(width: 12),
+            Expanded(child: Text(message)),
+          ],
+        ),
+      ),
+    );
+}
+
+String friendlyDate(BuildContext context, String value) {
+  final date = DateTime.tryParse(value);
+  return date == null
+      ? value
+      : '${MaterialLocalizations.of(context).formatMediumDate(date)}, ${date.year}';
 }

@@ -57,8 +57,7 @@ class _BackupPageState extends State<BackupPage> {
 
   void _saved(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+    showSaved(context, message);
   }
 
   Future<void> _create() => _run(() async {
@@ -298,15 +297,7 @@ class _BackupPageState extends State<BackupPage> {
                     children: [
                       const Align(
                         alignment: Alignment.centerLeft,
-                        child: CircleAvatar(
-                          backgroundColor: HisaabColors.mint,
-                          radius: 32,
-                          child: Icon(
-                            Icons.shield_rounded,
-                            size: 34,
-                            color: HisaabColors.ink,
-                          ),
-                        ),
+                        child: HisaabEmblem(Icons.shield_rounded, size: 64),
                       ),
                       const SizedBox(height: 20),
                       Text(

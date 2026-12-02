@@ -54,6 +54,7 @@ class FinanceController extends ChangeNotifier {
   String profileName = '';
   String profileColor = '#A798FF';
   String? profilePhoto;
+  int get profileAvatarSeed => state.profile['avatarSeed'] as int? ?? 0;
   bool budgetAlertsEnabled = false;
   String? reminderWarning;
   PaymentReminders? reminders;
@@ -221,8 +222,8 @@ class FinanceController extends ChangeNotifier {
       BigInt.from(3000000),
       date,
     );
-    await controller.addPerson('Ahsaan', 'Brother');
-    await controller.addPerson('Sara', 'Friend');
+    await controller.addPerson('Ahsaan', 'Brother', avatarSeed: 0);
+    await controller.addPerson('Sara', 'Friend', avatarSeed: 1);
     final bank = controller.state.accounts.values.first.id;
     final people = controller.state.people.values.toList();
     await controller.record(
@@ -327,6 +328,9 @@ class FinanceController extends ChangeNotifier {
     String name,
     String relationship, {
     String? operationId,
+    int? avatarSeed,
+    String? avatarColorHex,
+    String? photo,
   }) async {
     final id = operationId ?? newId();
     final personId = 'person_$id';
@@ -339,15 +343,17 @@ class FinanceController extends ChangeNotifier {
       id: personId,
       name: name.trim(),
       relationship: relationship.trim(),
-      avatarColorHex: colors[seed % colors.length],
-      avatarSeed: seed,
+      avatarColorHex: avatarColorHex ?? colors[seed % colors.length],
+      avatarSeed: avatarSeed ?? seed,
+      photoPath: photo,
     );
     await _apply('upsert_person', {
       'id': personId,
       'name': person.name,
       'relationship': person.relationship,
       'avatarColorHex': person.avatarColorHex,
-      'avatarSeed': seed,
+      'avatarSeed': person.avatarSeed,
+      'photo': person.photoPath,
     }, operationId: id);
     return personId;
   }
@@ -466,11 +472,13 @@ class FinanceController extends ChangeNotifier {
     required String name,
     required String color,
     String? photo,
+    int avatarSeed = 0,
   }) async {
     await _apply('upsert_profile', {
       'name': name.trim(),
       'color': color,
       'photo': photo,
+      'avatarSeed': avatarSeed,
     });
     profileName = name.trim();
     profileColor = color;

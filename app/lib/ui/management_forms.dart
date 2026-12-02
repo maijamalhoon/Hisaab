@@ -27,6 +27,7 @@ class _EditRecordFormState extends State<_EditRecordForm> {
   late final TextEditingController _relationship;
   late bool _archived;
   late String _color;
+  late int _avatarSeed;
   String? _photo;
   bool _busy = false;
   String? _error;
@@ -52,6 +53,7 @@ class _EditRecordFormState extends State<_EditRecordForm> {
       _ => false,
     };
     _color = _person?.avatarColorHex ?? '#A798FF';
+    _avatarSeed = _person?.avatarSeed ?? 0;
     _photo = _person?.photoPath;
   }
 
@@ -92,6 +94,7 @@ class _EditRecordFormState extends State<_EditRecordForm> {
             name: _name.text,
             relationship: _relationship.text,
             avatarColorHex: _color,
+            avatarSeed: _avatarSeed,
             photoPath: _photo,
             clearPhoto: _photo == null,
             archived: _archived,
@@ -104,6 +107,7 @@ class _EditRecordFormState extends State<_EditRecordForm> {
         );
       }
       if (mounted) {
+        showSaved(context, 'Changes saved');
         Navigator.pop(context);
       }
     } catch (e) {
@@ -129,59 +133,18 @@ class _EditRecordFormState extends State<_EditRecordForm> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (_person != null) ...[
-              Center(
-                child: PersonAvatar(
-                  _person!.copyWith(
-                    avatarColorHex: _color,
-                    photoPath: _photo,
-                    clearPhoto: _photo == null,
-                  ),
-                  size: 80,
-                ),
-              ),
-              Wrap(
-                alignment: WrapAlignment.center,
-                children: [
-                  TextButton(
-                    onPressed: _busy ? null : _pickPhoto,
-                    child: const Text('Choose photo'),
-                  ),
-                  if (_photo != null)
-                    TextButton(
-                      onPressed: _busy
-                          ? null
-                          : () => setState(() => _photo = null),
-                      child: const Text('Remove photo'),
-                    ),
-                ],
-              ),
-              Wrap(
-                spacing: 8,
-                alignment: WrapAlignment.center,
-                children: [
-                  for (final color in [
-                    '#A798FF',
-                    '#69D8BD',
-                    '#FFB66F',
-                    '#EFA5CE',
-                    '#8AC7F8',
-                  ])
-                    ChoiceChip(
-                      label: Semantics(
-                        label: 'Avatar color $color',
-                        child: Icon(
-                          Icons.circle,
-                          color: Color(
-                            int.parse(color.replaceFirst('#', 'FF'), radix: 16),
-                          ),
-                        ),
-                      ),
-                      selected: _color == color,
-                      onSelected: _busy
-                          ? null
-                          : (_) => setState(() => _color = color),
-                    ),
-                ],
+              AvatarEditor(
+                seed: _avatarSeed,
+                color: _color,
+                photo: _photo,
+                busy: _busy,
+                onAvatar: (value) => setState(() {
+                  _avatarSeed = value;
+                  _photo = null;
+                }),
+                onColor: (value) => setState(() => _color = value),
+                onRemove: () => setState(() => _photo = null),
+                onPhoto: _pickPhoto,
               ),
               const SizedBox(height: 16),
             ],
@@ -203,9 +166,12 @@ class _EditRecordFormState extends State<_EditRecordForm> {
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Archived'),
-              subtitle: const Text(
-                'Hide from new entries. Balances, open debts and history stay.',
-              ),
+              subtitle: Text(switch (widget.record) {
+                SpendingCategory _ => 'Hide from new entries. Past spending and budget history stay.',
+                Account _ =>
+                  'Hide from new entries. Its balance and history stay.',
+                _ => 'Hide from new entries. Open debts and history stay.',
+              }),
               value: _archived,
               onChanged: _busy ? null : (v) => setState(() => _archived = v),
             ),
@@ -273,6 +239,7 @@ class _ProfileForm extends StatefulWidget {
 class _ProfileFormState extends State<_ProfileForm> {
   late final _name = TextEditingController(text: widget.controller.profileName);
   late String _color = widget.controller.profileColor;
+  late int _avatarSeed = widget.controller.profileAvatarSeed;
   late String? _photo = widget.controller.profilePhoto;
   bool _busy = false;
   String? _error;
@@ -288,72 +255,30 @@ class _ProfileFormState extends State<_ProfileForm> {
     dirty: () => true,
     busy: _busy,
     children: [
-      Center(
-        child: PersonAvatar(
-          Person(
-            id: 'profile',
-            name: _name.text.trim().isEmpty ? 'You' : _name.text,
-            avatarColorHex: _color,
-            avatarSeed: 0,
-            photoPath: _photo,
-          ),
-          size: 80,
-        ),
-      ),
-      Wrap(
-        alignment: WrapAlignment.center,
-        children: [
-          TextButton(
-            onPressed: _busy
-                ? null
-                : () async {
-                    try {
-                      final photo = await _pickPrivatePhoto();
-                      if (mounted && photo != null) {
-                        setState(() => _photo = photo);
-                      }
-                    } catch (_) {
-                      if (mounted) {
-                        setState(
-                          () => _error = 'Choose an image under 3 MB, or keep your avatar.',
-                        );
-                      }
-                    }
-                  },
-            child: const Text('Choose photo'),
-          ),
-          if (_photo != null)
-            TextButton(
-              onPressed: _busy ? null : () => setState(() => _photo = null),
-              child: const Text('Remove photo'),
-            ),
-        ],
-      ),
-      Wrap(
-        spacing: 8,
-        alignment: WrapAlignment.center,
-        children: [
-          for (final color in [
-            '#A798FF',
-            '#69D8BD',
-            '#FFB66F',
-            '#EFA5CE',
-            '#8AC7F8',
-          ])
-            ChoiceChip(
-              label: Semantics(
-                label: 'Avatar color $color',
-                child: Icon(
-                  Icons.circle,
-                  color: Color(
-                    int.parse(color.replaceFirst('#', 'FF'), radix: 16),
-                  ),
-                ),
-              ),
-              selected: color == _color,
-              onSelected: _busy ? null : (_) => setState(() => _color = color),
-            ),
-        ],
+      AvatarEditor(
+        seed: _avatarSeed,
+        color: _color,
+        photo: _photo,
+        busy: _busy,
+        onAvatar: (value) => setState(() {
+          _avatarSeed = value;
+          _photo = null;
+        }),
+        onColor: (value) => setState(() => _color = value),
+        onRemove: () => setState(() => _photo = null),
+        onPhoto: () async {
+          try {
+            final value = await _pickPrivatePhoto();
+            if (mounted && value != null) setState(() => _photo = value);
+          } catch (_) {
+            if (mounted) {
+              setState(
+                () =>
+                    _error = 'Choose an image under 3 MB, or keep your avatar.',
+              );
+            }
+          }
+        },
       ),
       const SizedBox(height: 16),
       TextField(
@@ -380,8 +305,12 @@ class _ProfileFormState extends State<_ProfileForm> {
               name: _name.text,
               color: _color,
               photo: _photo,
+              avatarSeed: _avatarSeed,
             );
-            if (context.mounted) Navigator.pop(context);
+            if (context.mounted) {
+              showSaved(context, 'Profile saved');
+              Navigator.pop(context);
+            }
           } catch (e) {
             if (mounted) setState(() => _error = _message(e));
           } finally {

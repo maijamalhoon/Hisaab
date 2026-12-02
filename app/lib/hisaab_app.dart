@@ -277,11 +277,6 @@ class _HisaabAppState extends State<HisaabApp> {
                         'What you have. What you owe. What comes next.',
                       ),
                       const SizedBox(height: 32),
-                      const Surface(
-                        color: Color(0xFFDDD5FB),
-                        child: _WelcomeIllustration(),
-                      ),
-                      const SizedBox(height: 32),
                       DropdownButtonFormField<String>(
                         initialValue: _currency,
                         decoration: const InputDecoration(
@@ -354,79 +349,5 @@ class _HisaabAppState extends State<HisaabApp> {
         },
       ),
     ),
-  );
-}
-
-class _WelcomeIllustration extends StatelessWidget {
-  const _WelcomeIllustration();
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      const Text(
-        'A LITTLE MORE CLARITY',
-        style: TextStyle(
-          color: HisaabColors.ink,
-          fontSize: 11,
-          letterSpacing: 1.4,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-      const SizedBox(height: 24),
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Expanded(
-            child: Container(
-              height: 80,
-              decoration: BoxDecoration(
-                color: HisaabColors.violet,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: const Icon(
-                Icons.wallet_outlined,
-                size: 32,
-                color: Colors.white,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Container(
-              height: 120,
-              decoration: BoxDecoration(
-                color: HisaabColors.mint,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: const Icon(
-                Icons.south_west_rounded,
-                size: 36,
-                color: HisaabColors.ink,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Container(
-              height: 100,
-              decoration: BoxDecoration(
-                color: HisaabColors.mango,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: const Icon(
-                Icons.north_east_rounded,
-                size: 36,
-                color: HisaabColors.ink,
-              ),
-            ),
-          ),
-        ],
-      ),
-      const SizedBox(height: 18),
-      const Text(
-        'All the pieces, together.',
-        style: TextStyle(color: HisaabColors.ink, fontWeight: FontWeight.w600),
-      ),
-    ],
   );
 }

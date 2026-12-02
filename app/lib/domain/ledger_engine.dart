@@ -295,8 +295,11 @@ class LedgerState {
     required String name,
     required String color,
     String? photo,
+    int avatarSeed = 0,
   }) {
-    if (name.trim().length > 80 ||
+    if (avatarSeed < 0 ||
+        avatarSeed > 1000000 ||
+        name.trim().length > 80 ||
         !RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(color)) {
       throw const DomainValidationException(
         'invalid_profile',
@@ -309,6 +312,7 @@ class LedgerState {
         'name': name.trim(),
         'color': color,
         'photo': photo,
+        'avatarSeed': avatarSeed,
         'revision': ((profile['revision'] as int?) ?? 0) + 1,
       },
     );

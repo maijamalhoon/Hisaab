@@ -23,16 +23,20 @@ class SyncPage extends StatelessWidget {
             Text(
               sync.busy
                   ? 'Syncing...'
+                  : sync.reviewCount > 0
+                  ? sync.reviewCount == 1
+                        ? 'Review a change'
+                        : 'Review your changes'
                   : sync.error != null
                   ? 'Device changes are safe'
                   : sync.lastSuccess == null
                   ? 'Ready to sync'
                   : 'Up to date',
-              style: Theme.of(context).textTheme.headlineSmall,
+              style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 12),
             Text(
-              '${sync.pendingCount} pending uploads. ${sync.reviewCount} changes need review.',
+              '${sync.pendingCount} pending ${sync.pendingCount == 1 ? 'upload' : 'uploads'}. ${sync.reviewCount} ${sync.reviewCount == 1 ? 'change needs' : 'changes need'} review.',
             ),
             if (sync.error != null)
               Semantics(liveRegion: true, child: Text(sync.error!)),
@@ -69,10 +73,6 @@ class SyncPage extends StatelessWidget {
                 },
                 child: const Text('Review service recovery'),
               ),
-            const SectionTitle('Needs review'),
-            const Text(
-              'Conflicting changes stay below. A successful sync reconciles balances with online records.',
-            ),
             FutureBuilder(
               future: sync.listReviews(),
               builder: (context, snapshot) {
@@ -87,8 +87,8 @@ class SyncPage extends StatelessWidget {
                 final reviews = snapshot.data!;
                 if (reviews.isEmpty) {
                   return const Padding(
-                    padding: EdgeInsets.all(20),
-                    child: Text('Nothing to review.'),
+                    padding: EdgeInsets.symmetric(vertical: 20),
+                    child: Text('All clear. Nothing to review.'),
                   );
                 }
                 return Column(
@@ -211,7 +211,7 @@ class SyncPage extends StatelessWidget {
                                     );
                                     return;
                                   }
-                                  await entryForm(
+                                  final recorded = await entryForm(
                                     context,
                                     controller,
                                     kind: kind,
@@ -237,11 +237,27 @@ class SyncPage extends StatelessWidget {
                                             ),
                                     ),
                                   );
+                                  if (recorded == true) {
+                                    try {
+                                      await sync.dismiss(row.operationId);
+                                    } catch (_) {
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(context)
+                                            .showSnackBar(
+                                              const SnackBar(
+                                                content: Text(
+                                                  'Replacement saved. Dismiss the original review when storage is available.',
+                                                ),
+                                              ),
+                                            );
+                                      }
+                                    }
+                                  }
                                 },
                                 child: const Text('Record a revised entry'),
                               ),
                               const Text(
-                                'Revised entries receive a new operation identity. Dismiss this review after keeping or replacing your intended change.',
+                                'Your original change stays here until you keep the online version or record a replacement.',
                               ),
                             ],
                           ),
@@ -251,9 +267,17 @@ class SyncPage extends StatelessWidget {
                 );
               },
             ),
-            const SectionTitle('Record states'),
-            const Text(
-              'Local: saved on this device. Pending: waiting for online acceptance. Synced: accepted online. Conflict: preserved for your review.',
+            const ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              title: Text('What do these states mean?'),
+              children: [
+                Padding(
+                  padding: EdgeInsets.only(bottom: 16),
+                  child: Text(
+                    'Local: saved on this device. Pending: waiting for online acceptance. Synced: accepted online. Conflict: preserved for your review.',
+                  ),
+                ),
+              ],
             ),
           ],
         ),

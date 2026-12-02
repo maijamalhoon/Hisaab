@@ -135,6 +135,7 @@ class LedgerCommands {
             name: text('name'),
             color: text('color'),
             photo: optional('photo'),
+            avatarSeed: p['avatarSeed'] as int? ?? 0,
           ),
         );
       case 'set_currency':
