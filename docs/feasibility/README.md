@@ -8,6 +8,8 @@ Updated 2026-12-02. Scope approval is separate from observed results. Repository
 
 See [current delivery evidence and limitations](../delivery/alpha-progress.md): 148 normal tests/clean analysis, [8 native PostgreSQL groups](canonical-sync-results.json) and [4 actual Deno HTTP groups](edge-http-results.json). The server engine is generated from the same Dart financial interpreter. Hosted identity/provider/recovery, physical-device acceptance, native UX/accessibility/performance and pilot capacity remain open. Version-specific screen inventories and viewport evidence are recorded in the current progress. Results below remain version-specific historical evidence.
 
+The [visual-first follow-up](visual-first-checkpoint.json) records the 52-state/six-viewport matrix and exact final source hashes. It is separate from the earlier production-signed artifact metadata.
+
 ## Historical 0.1.3 source
 
 The [account/reminder/backup checkpoint](account-reminders-backup-checkpoint.json) records 77 desktop tests, clean analysis, the Android test artifact and explicit native/provider/sync limitations. The protected Supabase foundation is separately covered by [13 PostgreSQL contract checks](core-contract-results.json) and live grant/RLS inspection recorded in [progress](../delivery/alpha-progress.md).

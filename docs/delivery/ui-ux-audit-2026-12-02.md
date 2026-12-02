@@ -61,6 +61,8 @@ Bills distinguish Closed · includes write-off from Paid. Change future category
 
 The owner's subsequent visual-first instruction removes explanatory paragraphs across welcome/auth, home/empty states, settings, people/profile, financial forms/reviews, budgets, reminders, sync, lock and data/backup screens. A shared icon/value row presents financial and recovery/deletion facts. Shared-expense review shows account/person identity plus separate own-cost/receivable amounts; write-off review shows remaining debt, zero cash change and signed net-worth change. Navigation labels, meaningful data, concise validation and explicit choices remain. Existing behavior tests assert these visual facts and unchanged financial effects rather than removed prose.
 
+[The latest evidence](../feasibility/visual-first-checkpoint.json) records all 52 states across six viewport/text configurations, source fingerprints, the 148-test suite and final shell/responsive checks. [Shared-cost review](../assets/ux/shared-review.png), [write-off review](../assets/ux/write-off-review.png) and [bill category chooser](../assets/ux/bill-future-category.png) show the concise visual treatment. The older signed-APK checkpoint is not relabelled as this source.
+
 From `app/`, run the normal analysis/tests, then:
 
 ```shell

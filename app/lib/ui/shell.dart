@@ -524,7 +524,7 @@ class _HisaabShellState extends State<HisaabShell> with WidgetsBindingObserver {
                                     c.saving
                                         ? 'Saving…'
                                         : c.isDemo
-                                        ? 'Changes stay in this demo'
+                                        ? 'Demo'
                                         : 'On this device',
                                     style: Theme.of(context)
                                         .textTheme
