@@ -1,0 +1,37 @@
+{
+  "checkedAt": "2026-12-02T11:42:39.111264+00:00",
+  "sourceBaseCommit": "3bcb60904b3ec376b867a639cb40bc58fa66c9c7",
+  "runtime": "Node 24.21.0 on Windows",
+  "operationsTests": {
+    "passed": 9,
+    "failed": 0,
+    "transport": "Actual AWS S3 SDK against a synthetic localhost HTTP server; production adapter requires HTTPS"
+  },
+  "postgresContractGroups": 8,
+  "policy": {
+    "intervalMinutes": 15,
+    "warningAtMinutes": 45,
+    "failureBeyondMinutes": 60,
+    "archiveRetentionDaysFromCapture": 29
+  },
+  "sourceSha256NormalizedLf": {
+    "supabase/operations/build-sync-engine.mjs": "bbca209d112cc3d4c0350306fe86caecb7b87a14076c2c442d22d72b7e36d52e",
+    "supabase/operations/recovery_archive.mjs": "797106c4c65780059f041e8d7767b8adaeca5a6e35f802d507adab8e0ba1c54d",
+    "supabase/operations/recovery_worker.mjs": "bab120e3387eaffd36b51a182751d122a9bdd4fc02676b1f24f3f0f6ab81c1a6",
+    "supabase/operations/s3_archive_store.mjs": "134183889b716f71e1544dfd6e362c342a7807bab55dc34ea88f3c9486dc4569",
+    "supabase/operations/service_backup.mjs": "0159386b039a072707ad8a18201b84b2f6ea185e242dd42ff4acd3749eedead9",
+    "supabase/operations/test/recovery_archive.test.mjs": "f8d982328a02cfdbb51ff6cceba058a0e984e06324d435e72755cb052f9a4d6f",
+    "supabase/operations/test/s3_archive_store.test.mjs": "e1607f366a58980cfb0c07c58b094d20afffb467554e51c737de028c89475e41",
+    "supabase/operations/package.json": "ed078091c8ae3954e9881f3a43c43edba4beaaa3fa3524b08ae329c6bd3fe2d7",
+    "supabase/operations/package-lock.json": "109f16c1f5940cfddd9b91d046407cdbac969e4fcc97fecb8cc3d0f5e8bddd13",
+    "experiments/backend/canonical-sync-test.mjs": "e2e2473bb45fa85f3f97a51d4136ede898d5fa86870205d8386ece4b559e0bc1",
+    ".github/workflows/flutter-checks.yml": "f4eaa09f91f453a976e1db8133be7a94f513220c394734e068535674ec158902"
+  },
+  "limitations": [
+    "No external bucket/runtime/independent alert delivery provisioned.",
+    "No achieved hourly RPO or 30-day all-copy deletion guarantee.",
+    "Identity recovery and independent current revocation journal remain open.",
+    "Storage compatibility, provider lifecycle, runtime availability, quota/egress and clean-target hosted recovery require actual deployment evidence.",
+    "Full snapshots query raw database data before compression; sparse fixture compression does not establish pilot capacity."
+  ]
+}

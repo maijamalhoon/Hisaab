@@ -28,6 +28,8 @@ For financial/codec changes, regenerate the server engine from the repository ro
 
 ```shell
 node supabase/operations/build-sync-engine.mjs
+npm ci --ignore-scripts --prefix supabase/operations
+npm test --prefix supabase/operations
 npm ci --ignore-scripts --prefix experiments/backend
 node experiments/backend/canonical-sync-test.mjs
 ```

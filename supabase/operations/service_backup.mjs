@@ -1,13 +1,13 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import fs from "node:fs/promises";
-import { createRequire } from "node:module";
+import { gunzipSync, gzipSync } from "node:zlib";
+import pg from "pg";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-const require = createRequire(
-  new URL("../../experiments/backend/package.json", import.meta.url),
-);
-const { Client } = require("pg");
-const magic = Buffer.from("HISAAB-SERVICE-v1\n");
+const { Client } = pg;
+const magic = Buffer.from("HISAAB-SERVICE-v2\n");
+const legacyMagic = Buffer.from("HISAAB-SERVICE-v1\n");
+export const maxArchiveBytes = 512 * 1024 * 1024;
 const keyBytes = (key) => {
   if (!/^[a-fA-F0-9]{64}$/.test(key ?? "")) {
     throw Error("A separate 256-bit backup key is required.");
@@ -18,29 +18,39 @@ export function seal(value, key) {
   const nonce = randomBytes(12),
     cipher = createCipheriv("aes-256-gcm", keyBytes(key), nonce);
   cipher.setAAD(magic);
+  const raw = Buffer.from(JSON.stringify(value), "utf8");
+  if (raw.length > maxArchiveBytes) {
+    throw Error("Snapshot exceeds archive limit.");
+  }
   const encrypted = Buffer.concat([
-    cipher.update(JSON.stringify(value), "utf8"),
+    cipher.update(gzipSync(raw)),
     cipher.final(),
   ]);
-  return Buffer.concat([magic, nonce, cipher.getAuthTag(), encrypted]);
+  const archive = Buffer.concat([magic, nonce, cipher.getAuthTag(), encrypted]);
+  if (archive.length > maxArchiveBytes) throw Error("Archive exceeds limit.");
+  return archive;
 }
 export function open(bytes, key) {
+  const header = bytes.subarray(0, magic.length);
   if (
-    bytes.length > 512 * 1024 * 1024 ||
-    !bytes.subarray(0, magic.length).equals(magic)
+    bytes.length < magic.length + 28 || bytes.length > maxArchiveBytes ||
+    (!header.equals(magic) && !header.equals(legacyMagic))
   ) throw Error("Unsupported backup.");
   const decipher = createDecipheriv(
     "aes-256-gcm",
     keyBytes(key),
     bytes.subarray(magic.length, magic.length + 12),
   );
-  decipher.setAAD(magic);
+  decipher.setAAD(header);
   decipher.setAuthTag(bytes.subarray(magic.length + 12, magic.length + 28));
+  const plain = Buffer.concat([
+    decipher.update(bytes.subarray(magic.length + 28)),
+    decipher.final(),
+  ]);
   return JSON.parse(
-    Buffer.concat([
-      decipher.update(bytes.subarray(magic.length + 28)),
-      decipher.final(),
-    ]).toString("utf8"),
+    (header.equals(magic)
+      ? gunzipSync(plain, { maxOutputLength: maxArchiveBytes })
+      : plain).toString("utf8"),
   );
 }
 export async function capture(db) {
@@ -64,7 +74,11 @@ export async function capture(db) {
   }
 }
 export function checkpointAge(snapshot, now = Date.now()) {
-  if (snapshot.format !== "hisaab-service-snapshot" || snapshot.version !== 1) {
+  if (
+    snapshot?.format !== "hisaab-service-snapshot" || snapshot.version !== 1 ||
+    !Array.isArray(snapshot.spaces) || !Array.isArray(snapshot.receipts) ||
+    !Array.isArray(snapshot.revocations)
+  ) {
     throw Error("Unsupported service snapshot.");
   }
   const age = now - Date.parse(snapshot.createdAt);
@@ -76,12 +90,23 @@ export function checkpointAge(snapshot, now = Date.now()) {
 export async function restore(
   db,
   snapshot,
-  { currentRevocations, allowStale = false } = {},
+  { currentRevocations, allowStale = false, restoreEpoch } = {},
 ) {
   if (!Array.isArray(currentRevocations)) {
     throw Error("Supply current independent revocations before restoring.");
   }
-  if (!allowStale && checkpointAge(snapshot) > 3600000) {
+  const age = checkpointAge(snapshot);
+  if (
+    !Number.isInteger(restoreEpoch) || restoreEpoch < 2 ||
+    restoreEpoch > 2147483647 ||
+    snapshot.spaces.some((r) =>
+      !Number.isInteger(r.restore_epoch) || r.restore_epoch < 1 ||
+      r.restore_epoch >= restoreEpoch
+    )
+  ) {
+    throw Error("Allocate a fresh independent restore epoch before restoring.");
+  }
+  if (!allowStale && age > 3600000) {
     throw Error(
       "This checkpoint exceeds the one-hour RPO target. Review before using allowStale.",
     );
@@ -92,8 +117,10 @@ export async function restore(
   await db.query("BEGIN");
   try {
     if (
-      (await db.query("SELECT count(*)::int n FROM hisaab.sync_spaces")).rows[0]
-        .n !== 0
+      (await db.query(
+        "SELECT (SELECT count(*) FROM hisaab.sync_spaces) + (SELECT count(*) FROM hisaab.sync_receipts) AS n",
+      )).rows[0]
+        .n !== "0"
     ) throw Error("Restore requires an empty target.");
     // Identity UUIDs must already be restored by the identity provider. Never
     // recreate sessions or silently assign old money to a new identity.
@@ -113,7 +140,7 @@ export async function restore(
           r.owner_id,
           r.state,
           r.cursor,
-          Number(r.restore_epoch) + 1,
+          restoreEpoch,
           r.updated_at,
         ],
       );
@@ -145,6 +172,7 @@ export async function restore(
         !revoked.has(r.owner_id)
       ).length,
       checkpoint: snapshot.createdAt,
+      restoreEpoch,
       requiresFreshSignIn: true,
     };
   } catch (e) {
@@ -201,10 +229,14 @@ if (
         }
         const snapshot = open(await fs.readFile(file), key),
           revocations = open(await fs.readFile(revocationsFile), key);
+        if (checkpointAge(revocations) > 3600000) {
+          throw Error("Stale revocation source.");
+        }
         console.log(
           JSON.stringify(
             await restore(db, snapshot, {
               currentRevocations: revocations.revocations,
+              restoreEpoch: Number(process.env.HISAAB_RESTORE_EPOCH),
             }),
           ),
         );

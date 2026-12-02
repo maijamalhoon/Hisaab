@@ -484,10 +484,52 @@ try {
         purge_due_at: new Date(Date.now() + 30 * 86400000).toISOString(),
         purged_at: null,
       }];
+      const rejectsRestore = async (candidate, options) => {
+        let failed = false;
+        try {
+          await restore(db, candidate, options);
+        } catch {
+          failed = true;
+        }
+        assert(failed, "unsafe restore rejected");
+      };
+      await rejectsRestore(decoded, {
+        currentRevocations: revocations,
+        restoreEpoch: 7,
+      });
       await db.query("TRUNCATE hisaab.sync_spaces CASCADE");
+      await rejectsRestore(decoded, { currentRevocations: revocations });
+      await rejectsRestore(decoded, {
+        currentRevocations: revocations,
+        restoreEpoch: 1,
+      });
+      await rejectsRestore({
+        ...decoded,
+        createdAt: new Date(Date.now() + 120000).toISOString(),
+      }, {
+        currentRevocations: revocations,
+        restoreEpoch: 7,
+        allowStale: true,
+      });
+      await rejectsRestore({
+        ...decoded,
+        createdAt: new Date(Date.now() - 3600001).toISOString(),
+      }, { currentRevocations: revocations, restoreEpoch: 7 });
+      const missingIdentity = structuredClone(decoded);
+      missingIdentity.spaces.at(-1).owner_id = randomUUID();
+      await rejectsRestore(missingIdentity, {
+        currentRevocations: revocations,
+        restoreEpoch: 7,
+      });
+      assert(
+        (await db.query("SELECT count(*)::int n FROM hisaab.sync_spaces"))
+          .rows[0].n === 0,
+        "failed identity restore rolls back earlier inserts",
+      );
       const begin = performance.now(),
         result = await restore(db, decoded, {
           currentRevocations: revocations,
+          restoreEpoch: 7,
         });
       assert(result.restoredUsers === 50, "revoked owner excluded");
       const actual = (await db.query(
@@ -500,7 +542,7 @@ try {
           "exact projection",
         );
         assert(
-          Number(row.restore_epoch) === Number(old.restore_epoch) + 1,
+          Number(row.restore_epoch) === 7,
           "epoch",
         );
       }
@@ -512,6 +554,21 @@ try {
       results.push({
         restoreDurationMs: Math.round(performance.now() - begin),
         checkpoint: snapshot.createdAt,
+        archiveBytes: encrypted.length,
+        rawSnapshotBytes: Buffer.byteLength(JSON.stringify(snapshot)),
+        estimatedThirtyDayUploadBytesAt15Minutes: encrypted.length * 96 * 30,
+        estimatedThirtyDayDatabasePayloadBytesAt15Minutes:
+          Buffer.byteLength(JSON.stringify(snapshot)) * 96 * 30,
+        capacityLimitation:
+          "Synthetic sparse data; excludes SQL/protocol overhead, storage readback, normal sync, photos at pilot scale and retries. Compression occurs after the database query.",
+        recoveryNegativeControls: [
+          "occupied target",
+          "missing/stale epoch",
+          "future/stale checkpoint",
+          "unmapped identity rollback",
+          "tamper",
+          "wrong key",
+        ],
         limitation:
           "Local synthetic recovery; off-site scheduler/retention and hosted identity restoration require a deployed drill.",
       });

@@ -10,6 +10,8 @@ See [current delivery evidence and limitations](../delivery/alpha-progress.md): 
 
 The [visual-first follow-up](visual-first-checkpoint.json) records the 52-state/six-viewport matrix and exact final source hashes. It is separate from the earlier production-signed artifact metadata.
 
+Recovery operations add nine Node tests for authenticated compressed archives, publish/readback failures, checkpoint health, conditional concurrency, retention and restore generations. The real S3 SDK talks to a synthetic local storage service; no external archive is provisioned. [Runbook and limitations](../../supabase/operations/README.md). PostgreSQL recovery evidence also records raw/compressed fixture size and denial/rollback controls; sparse synthetic records do not establish pilot capacity or hosted RPO.
+
 ## Historical 0.1.3 source
 
 The [account/reminder/backup checkpoint](account-reminders-backup-checkpoint.json) records 77 desktop tests, clean analysis, the Android test artifact and explicit native/provider/sync limitations. The protected Supabase foundation is separately covered by [13 PostgreSQL contract checks](core-contract-results.json) and live grant/RLS inspection recorded in [progress](../delivery/alpha-progress.md).

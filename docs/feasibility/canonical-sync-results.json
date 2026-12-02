@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-02T10:49:18.520Z",
+  "checkedAt": "2026-12-02T11:42:05.532Z",
   "results": [
     {
       "name": "anonymous and direct financial mutation denied",
@@ -18,7 +18,7 @@
       "status": "PASS"
     },
     {
-      "pilotRoundTripMs": 447,
+      "pilotRoundTripMs": 452,
       "limitation": "Local sequential PostgreSQL, not hosted concurrent capacity proof"
     },
     {
@@ -34,8 +34,21 @@
       "status": "PASS"
     },
     {
-      "restoreDurationMs": 144,
-      "checkpoint": "2026-12-02T10:49:18.328Z",
+      "restoreDurationMs": 128,
+      "checkpoint": "2026-12-02T11:42:05.260Z",
+      "archiveBytes": 3802,
+      "rawSnapshotBytes": 59486,
+      "estimatedThirtyDayUploadBytesAt15Minutes": 10949760,
+      "estimatedThirtyDayDatabasePayloadBytesAt15Minutes": 171319680,
+      "capacityLimitation": "Synthetic sparse data; excludes SQL/protocol overhead, storage readback, normal sync, photos at pilot scale and retries. Compression occurs after the database query.",
+      "recoveryNegativeControls": [
+        "occupied target",
+        "missing/stale epoch",
+        "future/stale checkpoint",
+        "unmapped identity rollback",
+        "tamper",
+        "wrong key"
+      ],
       "limitation": "Local synthetic recovery; off-site scheduler/retention and hosted identity restoration require a deployed drill."
     },
     {
