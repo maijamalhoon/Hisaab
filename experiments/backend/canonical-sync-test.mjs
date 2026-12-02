@@ -11,6 +11,7 @@ import {
   restore,
   seal,
 } from "../../supabase/operations/service_backup.mjs";
+import { reconcileDeletions } from "../../supabase/operations/recovery_worker.mjs";
 const root = path.dirname(fileURLToPath(import.meta.url));
 globalThis.self = globalThis;
 await import("../../supabase/functions/finance-sync/engine.js");
@@ -116,6 +117,12 @@ try {
     other,
   ]);
   await check("anonymous and direct financial mutation denied", async () => {
+    assert(
+      !(await db.query(
+        "SELECT has_any_column_privilege('authenticated','hisaab.profiles','UPDATE') AS allowed",
+      )).rows[0].allowed,
+      "legacy column grants removed",
+    );
     await db.query("SET ROLE anon");
     await denied("SELECT public.hisaab_sync_read()");
     await db.query("RESET ROLE");
@@ -130,19 +137,43 @@ try {
       { status: "accepted" },
     ]);
     await denied("UPDATE hisaab.sync_spaces SET state=$1", [seed]);
+    await denied("SELECT * FROM hisaab.profiles");
+    await denied("UPDATE hisaab.profiles SET display_name='bypass'");
+    await denied("SELECT * FROM hisaab.deletion_register");
+    await denied("SELECT hisaab.actor()");
     await db.query("RESET ROLE");
   });
   await check("live own-session read and cross-account isolation", async () => {
     await claims(owner, session);
     await db.query("SET ROLE authenticated");
+    await denied("SELECT public.hisaab_sync_read()");
+    await denied("SELECT public.hisaab_service_sync_read($1,$2)", [
+      owner,
+      session,
+    ]);
+    await db.query("RESET ROLE");
+    await db.query("SET ROLE service_role");
     const a =
-      (await db.query("SELECT public.hisaab_sync_read() AS r")).rows[0].r;
+      (await db.query("SELECT public.hisaab_service_sync_read($1,$2) AS r", [
+        owner,
+        session,
+      ])).rows[0].r;
     assert(a.cursor === "0", "initial cursor");
     await db.query("RESET ROLE");
     await claims(other, otherSession);
     await db.query("SET ROLE authenticated");
+    await denied("SELECT public.hisaab_sync_read()");
+    await db.query("RESET ROLE");
+    await db.query("SET ROLE service_role");
     const b =
-      (await db.query("SELECT public.hisaab_sync_read() AS r")).rows[0].r;
+      (await db.query("SELECT public.hisaab_service_sync_read($1,$2) AS r", [
+        other,
+        otherSession,
+      ])).rows[0].r;
+    await denied("SELECT public.hisaab_service_sync_read($1,$2)", [
+      owner,
+      otherSession,
+    ]);
     assert(b.state === null, "other state");
     await db.query("RESET ROLE");
   });
@@ -363,7 +394,13 @@ try {
         ]);
         await claims(u, sid);
         await db.query("SET ROLE authenticated");
-        await db.query("SELECT public.hisaab_sync_read()");
+        await denied("SELECT public.hisaab_sync_read()");
+        await db.query("RESET ROLE");
+        await db.query("SET ROLE service_role");
+        await db.query("SELECT public.hisaab_service_sync_read($1,$2)", [
+          u,
+          sid,
+        ]);
         await db.query("RESET ROLE");
         const state = engine({
           state: seed,
@@ -391,8 +428,58 @@ try {
     async () => {
       await claims(owner, session);
       await db.query("SET ROLE authenticated");
-      const deletion =
-        (await db.query("SELECT public.hisaab_delete_account() r")).rows[0].r;
+      await denied("SELECT public.hisaab_delete_account()");
+      await denied("SELECT public.hisaab_finalize_account_deletion($1,now())", [
+        owner,
+      ]);
+      await db.query("RESET ROLE");
+      await db.query("SET ROLE service_role");
+      const revokedAt = new Date().toISOString();
+      const independentSource = {
+        format: "hisaab-service-snapshot",
+        version: 1,
+        createdAt: revokedAt,
+        spaces: [],
+        receipts: [],
+        revocations: [{ owner_id: owner, revoked_at: revokedAt }],
+      };
+      let failed = false;
+      try {
+        await reconcileDeletions(db, {
+          ...independentSource,
+          revocations: [
+            ...independentSource.revocations,
+            {
+              owner_id: other,
+              revoked_at: new Date(Date.now() + 3600000).toISOString(),
+            },
+          ],
+        });
+      } catch {
+        failed = true;
+      }
+      assert(failed, "invalid journal finalization rejected atomically");
+      await db.query("RESET ROLE");
+      assert(
+        (await db.query(
+          "SELECT count(*)::int n FROM hisaab.sync_spaces WHERE owner_id=$1",
+          [owner],
+        )).rows[0].n === 1,
+        "failed reconciliation preserves earlier owner until retry",
+      );
+      await db.query("SET ROLE service_role");
+      await reconcileDeletions(db, independentSource);
+      const deletion = (await db.query(
+        "SELECT public.hisaab_finalize_account_deletion($1,$2) r",
+        [owner, revokedAt],
+      )).rows[0].r;
+      const retry = (await db.query(
+        "SELECT public.hisaab_finalize_account_deletion($1,$2) r",
+        [owner, revokedAt],
+      )).rows[0].r;
+      assert(deletion.purgeDue === retry.purgeDue, "idempotent deadline");
+      await db.query("RESET ROLE");
+      await db.query("SET ROLE authenticated");
       assert(deletion.status === "deleting", "deletion request");
       await denied("SELECT public.hisaab_sync_read()");
       await db.query("RESET ROLE");
@@ -441,16 +528,26 @@ try {
     "expired, mismatched and revoked sessions fail even with a valid user ID",
     async () => {
       await claims(other, session);
-      await db.query("SET ROLE authenticated");
-      await denied("SELECT public.hisaab_sync_read()");
+      await db.query("SET ROLE service_role");
+      await denied("SELECT public.hisaab_service_sync_read($1,$2)", [
+        other,
+        session,
+      ]);
+      await denied("SELECT public.hisaab_service_sync_read($1,$2)", [
+        owner,
+        session,
+      ]);
       await db.query("RESET ROLE");
       await db.query(
         "UPDATE auth.sessions SET not_after=now()-interval '1 second' WHERE id=$1",
         [otherSession],
       );
       await claims(other, otherSession);
-      await db.query("SET ROLE authenticated");
-      await denied("SELECT public.hisaab_sync_read()");
+      await db.query("SET ROLE service_role");
+      await denied("SELECT public.hisaab_service_sync_read($1,$2)", [
+        other,
+        otherSession,
+      ]);
       await db.query("RESET ROLE");
     },
   );

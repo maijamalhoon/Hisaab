@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-02T11:42:05.532Z",
+  "checkedAt": "2026-12-02T12:20:46.352Z",
   "results": [
     {
       "name": "anonymous and direct financial mutation denied",
@@ -18,7 +18,7 @@
       "status": "PASS"
     },
     {
-      "pilotRoundTripMs": 452,
+      "pilotRoundTripMs": 1318,
       "limitation": "Local sequential PostgreSQL, not hosted concurrent capacity proof"
     },
     {
@@ -34,8 +34,8 @@
       "status": "PASS"
     },
     {
-      "restoreDurationMs": 128,
-      "checkpoint": "2026-12-02T11:42:05.260Z",
+      "restoreDurationMs": 222,
+      "checkpoint": "2026-12-02T12:20:45.541Z",
       "archiveBytes": 3802,
       "rawSnapshotBytes": 59486,
       "estimatedThirtyDayUploadBytesAt15Minutes": 10949760,

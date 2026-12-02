@@ -1,6 +1,6 @@
 # Service recovery operator runbook
 
-The source now includes an encrypted archive publisher, S3 adapter, retrying worker, independent health command and nonrepeating restore-generation registry. **No external bucket, always-on worker, independent alert delivery or hosted restore drill is provisioned. The one-hour RPO is not achieved yet.** Identity-provider recovery and an independently current deletion register remain required before real-user rollout.
+The source now includes an encrypted archive publisher, S3 adapter, retrying worker, independent health command and nonrepeating restore-generation registry. **No external bucket, always-on worker, independent alert delivery or hosted restore drill is provisioned. The one-hour RPO is not achieved yet.** Identity-provider recovery and hosted acceptance of the independent deletion journal remain required before real-user rollout.
 
 ## Install and protect configuration
 
@@ -17,17 +17,38 @@ Protected environment variables:
 
 | Variable | Purpose |
 | --- | --- |
-| `HISAAB_OPERATIONS_DB_URL` | TLS database connection, limited to reading the canonical recovery tables; restore needs a separately authorized connection |
+| `HISAAB_OPERATIONS_DB_URL` | TLS database connection, limited to reading canonical recovery tables and executing the narrow deletion finalizer; restore needs a separately authorized connection |
 | `HISAAB_SERVICE_BACKUP_KEY` | Independent 256-bit key, 64 hex characters; preserve a protected offline copy |
 | `HISAAB_RECOVERY_ID` | Stable 3–63 character lowercase project identity; binds archive objects and control records |
 | `HISAAB_ARCHIVE_BUCKET` | Dedicated private, never-versioned S3 bucket with no unrelated content |
 | `HISAAB_ARCHIVE_REGION` | Actual provider region |
 | `HISAAB_ARCHIVE_ENDPOINT` | Optional HTTPS endpoint for a separately verified compatible S3 service |
 | `HISAAB_ARCHIVE_ACCESS_KEY_ID`, `HISAAB_ARCHIVE_SECRET_ACCESS_KEY` | Scoped archive credentials |
+| `HISAAB_REVOCATION_KEY` | Separate stable 256-bit journal key, 64 hex characters; never replace with a new key to recover access |
+| `HISAAB_JOURNAL_BUCKET`, `HISAAB_JOURNAL_REGION`, optional `HISAAB_JOURNAL_ENDPOINT` | Dedicated private, never-versioned independent journal destination; HTTPS required |
+| `HISAAB_JOURNAL_ACCESS_KEY_ID`, `HISAAB_JOURNAL_SECRET_ACCESS_KEY` | Journal-specific scoped credentials; never embed in the mobile app |
 
 The writer needs Get/Put/Delete/List on its `hisaab/<recovery-id>/` prefix and GetBucketVersioning. The independent monitor needs read and versioning-inspection permissions, not the database URL or write/delete permission. The restore-generation object needs conditional-write access only during recovery. Never delete or roll back that registry. Restrict bucket/versioning configuration changes separately from routine credentials.
 
 The adapter rejects versioning-enabled **and versioning-suspended** buckets. Normal deletes on those buckets can leave old object versions. An endpoint with an unsupported versioning query fails closed; do not silently override it. Compatibility, provider retention and private access must be checked on the actual chosen service. This source does not select, purchase or provision storage. [S3 versioning](https://docs.aws.amazon.com/AmazonS3/latest/userguide/Versioning.html), [conditional writes](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html).
+
+## Provision the independent revocation journal
+
+Deploy the reviewed `20261202114456_independent_deletion_journal.sql` migration with the matching Edge function. Legacy client-callable canonical read/deletion RPC grants and obsolete direct profile/register/actor access are removed; verified owner/session reads and deletion finalization are service-only. Never turn the app's sync readiness flag on before the journal gate is working.
+
+Set the stable project identity and journal variables above in protected Edge secrets and worker configuration. Preserve the journal independently of database snapshots. The Edge identity has Get/conditional Put on `hisaab/<id>/revocations/`, Get on `hisaab/<id>/revocation-journal.hisaab-service`, GetBucketVersioning, and prefix-scoped ListBucket permission where needed for genuine missing-object responses. It needs no Delete permission. The operator identity additionally needs List for verified exports and Put on the identity marker for initial provisioning. The backup worker only needs journal reads/list/versioning inspection. Do not apply archive expiry to the minimal revocation register or its marker.
+
+For a **new, reviewed empty journal** only:
+
+```shell
+node supabase/operations/recovery_worker.mjs initialize-journal
+```
+
+This conditionally creates and authenticates a project-bound identity marker. Requests never initialize storage automatically. Missing/corrupt markers, wrong keys, access denial and outages fail closed. A new bucket/project prefix must not replace an existing register: confirm the intended destination and preserve every existing revoke before infrastructure changes. Journal key/project identity are stable; rotation requires an explicit reviewed migration, not changing an environment variable.
+
+Deletion first authenticates the owner and live session, writes an opaque HMAC-named encrypted minimal tombstone, and authenticates readback. Only then can SQL finalize the request, revoke sessions and remove active copies. Lost responses/retries keep the original deadline. The journal is checked without negative caching before every financial read/write; ordinary access failures do not disclose records. A verified deleted status includes the authenticated owner ID and deadline, allowing connected apps to clear their own records/photos/outbox/reminders and block old backup restoration. A verified secure marker is written before native cancellation; a deleted SQL vault also blocks restart when a secure-marker write was interrupted. Reopening/closing retries key, database and SQLite sidecar removal after the handle is closed. Expired/unverifiable sessions retain their sealed device copy; offline devices and user exports cannot be recalled remotely.
+
+If SQL fails after the journal write, access is already revoked. Subsequent requests retry finalization. Before each periodic backup, the worker also exports/authenticates the current journal and atomically retries the narrow finalizer for all tombstones, so completion does not depend on a device staying connected. The database worker role must have only the necessary canonical SELECT grants and EXECUTE on `public.hisaab_finalize_account_deletion(uuid,timestamptz)` plus its private implementation/schema access; do not give it general financial mutation rights. A failed journal read or finalization blocks checkpoint publication and triggers the normal retry/health path. Hosted supervisor, credentials and outage recovery still require a drill.
 
 ## Publish and independently monitor
 
@@ -52,7 +73,7 @@ Full snapshots include canonical finance/profile data, inline selected photos, r
 
 Archive expiry is **29 days from the original capture**, not upload time. Each successful publication removes expired objects under its snapshot prefix and checks their absence. Unknown object names fail the sweep. Use a provider lifecycle deadline of at most 29 days as an independent fallback; separately verify physical-copy/version/replication retention. The worker cannot enforce retention after it stops or loses credentials. The monitor alerts on stale sweeps, but cannot itself delete.
 
-Latest-marker and restore-generation records contain no financial records; snapshots, operator downloads and any provider-held copies still need inventory and expiry evidence. Deletion-aware 30-day retention is **not proved** by a synthetic clock test. A separately current revocation journal must survive deletion after a checkpoint; periodic snapshot tombstones do not establish that guarantee. The current account-deletion SQL immediately revokes sessions/removes active data, but its independent revocation integration and all-copy purge drill remain open.
+Latest-marker and restore-generation records contain no financial records; snapshots, operator downloads and any provider-held copies still need inventory and expiry evidence. Deletion-aware 30-day retention is **not proved** by a synthetic clock test. A separately current revocation journal must survive deletion after a checkpoint; periodic snapshot tombstones do not establish that guarantee. The journal-first handler and periodic finalization retry are implemented locally. Hosted journal durability, provider retention and the all-copy purge drill remain open.
 
 ## Recover into an empty service
 
@@ -66,7 +87,13 @@ node supabase/operations/recovery_worker.mjs allocate-epoch
 ```
 
 3. `allocate-epoch` conditionally advances an authenticated counter outside database snapshots and returns a fresh integer. Put that value in protected `HISAAB_RESTORE_EPOCH` for this attempt. Do not reuse it, guess `old + 1`, or restore the registry from an old backup. An interrupted attempt burns its number; allocate again before another attempt. Lost archive responses can also burn numbers safely. Preserve the registry during infrastructure changes.
-4. Obtain the **latest independently retained revocation source**, not just the finance checkpoint's tombstones. The local revocation archive must authenticate and be within one hour; even that age check is not proof it contains every immediate deletion. Complete the independent journal integration before accepting real-user recovery.
+4. Export the **current independent journal**, not just the finance checkpoint's tombstones, while writes remain stopped:
+
+```shell
+node supabase/operations/recovery_worker.mjs download-revocations <new-private-current-revocations.hisaab-service>
+```
+
+The command authenticates the identity marker and every tombstone/key association, then writes an exclusively created private file encrypted with the service backup key. Missing/wrong configuration fails closed. Restore requires a current export within one hour; re-export immediately before enabling the recovered service. Retain the same independent journal and gate on the new deployment so deletions after the export cannot be resurrected.
 5. With a separately authorized target connection and key in protected configuration:
 
 ```shell
@@ -84,8 +111,8 @@ Restore requires empty canonical spaces **and receipts**, valid checkpoint/epoch
 
 ## Verification and rollout
 
-`npm test --prefix supabase/operations` exercises compression/v1 compatibility, tamper/wrong-key rejection, capture-age warnings, failed/corrupt/slow upload, concurrent publication, retention deletion verification, nonrepeating epochs and worker retry behavior. It also runs the actual S3 SDK against a synthetic local HTTP service for signed requests, conditional operations and paginated cleanup; production endpoints require HTTPS. This is not a hosted object-store acceptance test.
+`npm test --prefix supabase/operations` exercises compression/v1 compatibility, tamper/wrong-key rejection, capture-age warnings, failed/corrupt/slow upload, concurrent publication, retention deletion verification, nonrepeating epochs and worker retry behavior. Journal tests additionally cover encryption, stable deadlines, concurrent revokes, missing/corrupt identity markers, wrong key/project, substitutions and storage outage denial. It also runs the actual S3 SDK against a synthetic local HTTP service for signed requests, conditional operations and paginated cleanup; production endpoints require HTTPS. This is not a hosted object-store acceptance test.
 
 `node experiments/backend/canonical-sync-test.mjs` checks real PostgreSQL exact restoration, occupied-target/stale-time/epoch denial, unmapped-identity rollback, sessions and tombstones. `edge-http-test.mjs` exercises the Deno handler with synthetic local identity adapters. CI installs the independent operations lockfile and runs these checks with pinned Node.
 
-Hosted rollout still needs a zero-cost independent destination/runtime/monitor choice, least-privilege grants, tested lifecycle/alerts, identity recovery and current-revocation integration. `schedule-purge.sql` remains an unapplied hosted Cron proposal for the SQL 30-day purge worker. No dashboard configuration or deployment is performed by this source change.
+Hosted rollout still needs a zero-cost independent destination/runtime/monitor choice, least-privilege grants, tested lifecycle/alerts, identity recovery and hosted current-revocation/rollback acceptance. `schedule-purge.sql` remains an unapplied hosted Cron proposal for the SQL 30-day purge worker. No dashboard configuration or deployment is performed by this source change.

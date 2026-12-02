@@ -11,6 +11,11 @@ import '../domain/models.dart';
 
 part 'local_database.g.dart';
 
+class DeletedVaultException extends StateError {
+  DeletedVaultException()
+    : super('This account was deleted. Sign out to continue.');
+}
+
 class VaultMetaTable extends Table {
   TextColumn get vaultId => text()();
   TextColumn get ownerId => text()();
@@ -268,6 +273,9 @@ class HisaabDatabase extends _$HisaabDatabase {
       final existingMeta = await (select(
         vaultMetaTable,
       )..where((t) => t.vaultId.equals(vaultId))).getSingleOrNull();
+      if (existingMeta?.vaultStatus == 'deleted') {
+        throw DeletedVaultException();
+      }
       if (existingMeta == null) {
         await into(vaultMetaTable).insert(
           VaultMetaTableCompanion.insert(

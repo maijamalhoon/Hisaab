@@ -10,28 +10,52 @@ import {
   runBackup,
 } from "./recovery_archive.mjs";
 import { S3ArchiveStore } from "./s3_archive_store.mjs";
-import { seal } from "./service_backup.mjs";
+import { checkpointAge, seal } from "./service_backup.mjs";
+import { RevocationJournal } from "../functions/_shared/revocation_journal.mjs";
 
-function storeFromEnvironment(signal) {
+function storeFromEnvironment(signal, purpose = "ARCHIVE") {
   return new S3ArchiveStore({
-    bucket: process.env.HISAAB_ARCHIVE_BUCKET,
-    endpoint: process.env.HISAAB_ARCHIVE_ENDPOINT || undefined,
-    region: process.env.HISAAB_ARCHIVE_REGION,
-    accessKeyId: process.env.HISAAB_ARCHIVE_ACCESS_KEY_ID,
-    secretAccessKey: process.env.HISAAB_ARCHIVE_SECRET_ACCESS_KEY,
+    bucket: process.env[`HISAAB_${purpose}_BUCKET`],
+    endpoint: process.env[`HISAAB_${purpose}_ENDPOINT`] || undefined,
+    region: process.env[`HISAAB_${purpose}_REGION`],
+    accessKeyId: process.env[`HISAAB_${purpose}_ACCESS_KEY_ID`],
+    secretAccessKey: process.env[`HISAAB_${purpose}_SECRET_ACCESS_KEY`],
     signal,
   });
+}
+
+// Finish requests that were durably journaled before a database outage or a
+// lost response. The periodic worker makes completion independent of a device.
+export async function reconcileDeletions(db, source) {
+  if (checkpointAge(source) > 3600000) throw Error("Stale journal export");
+  await db.query("BEGIN");
+  try {
+    for (const record of source.revocations) {
+      await db.query("SELECT public.hisaab_finalize_account_deletion($1,$2)", [
+        record.owner_id,
+        record.revoked_at,
+      ]);
+    }
+    await db.query("COMMIT");
+  } catch (error) {
+    await db.query("ROLLBACK");
+    throw error;
+  }
 }
 
 export async function execute(
   command,
   { output, signal, storeFactory = storeFromEnvironment } = {},
 ) {
+  const operationSignal = AbortSignal.any([
+    signal ?? new AbortController().signal,
+    AbortSignal.timeout(120000),
+  ]);
   const store = storeFactory(
-    AbortSignal.any([
-      signal ?? new AbortController().signal,
-      AbortSignal.timeout(120000),
-    ]),
+    operationSignal,
+    ["download-revocations", "initialize-journal"].includes(command)
+      ? "JOURNAL"
+      : "ARCHIVE",
   );
   const options = {
     store,
@@ -40,6 +64,28 @@ export async function execute(
   };
   let db;
   try {
+    if (["download-revocations", "initialize-journal"].includes(command)) {
+      const journal = new RevocationJournal({
+        store,
+        key: process.env.HISAAB_REVOCATION_KEY,
+        recoveryId: options.recoveryId,
+      });
+      if (command === "initialize-journal") {
+        await journal.initialize();
+        return { status: "healthy", event: "journal-initialized" };
+      }
+      if (!output) throw Error("Private output required");
+      const snapshot = await journal.export();
+      await fs.writeFile(output, seal(snapshot, options.key), {
+        flag: "wx",
+        mode: 0o600,
+      });
+      return {
+        status: "healthy",
+        checkpoint: snapshot.createdAt,
+        revocations: snapshot.revocations.length,
+      };
+    }
     if (["health", "verify", "download", "allocate-epoch"].includes(command)) {
       const { snapshot, ...result } = await inspectArchive({
         ...options,
@@ -77,6 +123,17 @@ export async function execute(
       application_name: "hisaab-recovery",
     });
     await db.connect();
+    const journalStore = storeFactory(operationSignal, "JOURNAL");
+    try {
+      const source = await new RevocationJournal({
+        store: journalStore,
+        key: process.env.HISAAB_REVOCATION_KEY,
+        recoveryId: options.recoveryId,
+      }).export();
+      await reconcileDeletions(db, source);
+    } finally {
+      journalStore.close();
+    }
     return await runBackup({ ...options, db });
   } finally {
     await db?.end();

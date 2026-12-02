@@ -54,6 +54,8 @@ The device commits a projection and outbox intent together. The server verifies 
 
 The historical `vault_service.dart` envelope experiment and `sync_service.dart` group scaffold are not the active application path. Keep their historical evidence distinct from the new production path; never enable them as a shortcut.
 
+[ADR 0002](0002-independent-revocations.md) defines the independent journal gate, restricted legacy grants and deletion/recovery boundary around this interpreter.
+
 ## Storage and versioning
 
 Protocol version 1 serializes the complete financial state. PostgreSQL serializes concurrent writes per owner using a cursor and compare-and-swap; it does not accept client projections. Unchanged-cursor polls omit the snapshot, and background polling pauses. The earlier relational scaffold remains protected and is not a parallel source of financial truth.

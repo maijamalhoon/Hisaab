@@ -46,6 +46,28 @@ class FakeAccess implements AccountAccess {
 }
 
 void main() {
+  testWidgets(
+    'deleted vault reopening offers sign out without recreating records',
+    (tester) async {
+      final api = FakeAccess()..current = 'deleted-owner';
+      addTearDown(api.events.close);
+      await tester.pumpWidget(
+        AccountGate(
+          access: api,
+          openVault: ({authenticatedOwnerId}) async =>
+              throw DeletedVaultException(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Account deleted'), findsOneWidget);
+      expect(find.text('Try again'), findsNothing);
+      await tester.tap(find.text('Sign out'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('auth-email')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
   test(
     'OTP completion submits once; resend and invalid email are bounded',
     () async {

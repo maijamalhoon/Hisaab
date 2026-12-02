@@ -2,13 +2,14 @@
 // Auth/PostgREST HTTP adapters use synthetic identities; this does not verify
 // hosted JWT signatures, real email delivery or provider configuration.
 import EmbeddedPostgres from "embedded-postgres";
+import { RevocationJournal } from "../../supabase/functions/_shared/revocation_journal.mjs";
 import pg from "pg";
 import fs from "node:fs/promises";
 import path from "node:path";
 import http from "node:http";
 import net from "node:net";
 import { spawn } from "node:child_process";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 const root = path.dirname(fileURLToPath(import.meta.url)),
   repo = path.resolve(root, "../..");
@@ -36,6 +37,8 @@ const cluster = new EmbeddedPostgres({
 });
 let admin, pool, adapter, worker, started = false;
 const tokens = new Map(), owner = randomUUID(), session = randomUUID();
+const journalObjects = new Map();
+let journalDown = false, journalWriteFail = false, finalizeFailOnce = false;
 const token =
   Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString(
     "base64url",
@@ -101,6 +104,44 @@ try {
   ]);
   pool = new pg.Pool({ ...config, max: 8 });
   adapter = http.createServer(async (req, res) => {
+    const parsed = new URL(req.url, "http://localhost");
+    if (parsed.pathname.startsWith("/journal-bucket")) {
+      const fail = (code, status = 503) => {
+        res.writeHead(status, { "Content-Type": "application/xml" });
+        res.end(`<Error><Code>${code}</Code></Error>`);
+      };
+      if (journalDown) return fail("ServiceUnavailable");
+      if (parsed.searchParams.has("versioning")) {
+        res.end(
+          '<VersioningConfiguration xmlns="http://s3.amazonaws.com/doc/2006-03-01/"/>',
+        );
+        return;
+      }
+      const key = decodeURIComponent(
+        parsed.pathname.slice("/journal-bucket/".length),
+      );
+      if (req.method === "PUT") {
+        if (journalWriteFail) return fail("ServiceUnavailable");
+        if (journalObjects.has(key)) return fail("PreconditionFailed", 412);
+        const chunks = [];
+        for await (const chunk of req) chunks.push(chunk);
+        const bytes = Buffer.concat(chunks);
+        journalObjects.set(key, bytes);
+        res.writeHead(200, {
+          ETag: '"' + createHash("md5").update(bytes).digest("hex") + '"',
+        });
+        res.end();
+        return;
+      }
+      const bytes = journalObjects.get(key);
+      if (!bytes) return fail("NoSuchKey", 404);
+      res.writeHead(200, {
+        "Content-Length": bytes.length,
+        ETag: '"synthetic"',
+      });
+      res.end(bytes);
+      return;
+    }
     const answer = (status, data) => {
       res.writeHead(status, { "Content-Type": "application/json" });
       res.end(JSON.stringify(data));
@@ -136,11 +177,16 @@ try {
         await client.query("SET LOCAL ROLE authenticated");
       } else throw Object.assign(Error("Unauthorized"), { code: "42501" });
       let result;
-      if (req.url === "/rest/v1/rpc/hisaab_sync_read") {
-        result = await client.query("SELECT public.hisaab_sync_read($1,$2) r", [
-          body.p_after ?? null,
-          body.p_epoch ?? null,
-        ]);
+      if (req.url === "/rest/v1/rpc/hisaab_service_sync_read") {
+        result = await client.query(
+          "SELECT public.hisaab_service_sync_read($1,$2,$3,$4) r",
+          [
+            body.p_owner,
+            body.p_session,
+            body.p_after ?? null,
+            body.p_epoch ?? null,
+          ],
+        );
       } else if (req.url === "/rest/v1/rpc/hisaab_sync_commit") {
         result = await client.query(
           "SELECT public.hisaab_sync_commit($1,$2,$3,$4,$5,$6,$7) r",
@@ -154,8 +200,15 @@ try {
             body.p_result,
           ],
         );
-      } else if (req.url === "/rest/v1/rpc/hisaab_delete_account") {
-        result = await client.query("SELECT public.hisaab_delete_account() r");
+      } else if (req.url === "/rest/v1/rpc/hisaab_finalize_account_deletion") {
+        if (finalizeFailOnce) {
+          finalizeFailOnce = false;
+          throw Error("Interrupted finalize");
+        }
+        result = await client.query(
+          "SELECT public.hisaab_finalize_account_deletion($1,$2) r",
+          [body.p_owner, body.p_revoked_at],
+        );
       } else throw Error("Unexpected RPC path");
       await client.query("COMMIT");
       answer(200, result.rows[0].r);
@@ -173,6 +226,22 @@ try {
   });
   await new Promise((resolve) => adapter.listen(0, "127.0.0.1", resolve));
   const port = adapter.address().port;
+  const provisionedJournal = new RevocationJournal({
+    key: "9a".repeat(32),
+    recoveryId: "test-service",
+    store: {
+      async assertUnversioned() {},
+      async get(k) {
+        const bytes = journalObjects.get(k);
+        return bytes ? { bytes } : null;
+      },
+      async put(k, bytes) {
+        journalObjects.set(k, bytes);
+      },
+      async *list() {},
+    },
+  });
+  await provisionedJournal.initialize();
   const deno = process.env.DENO_BIN ?? "deno";
   worker = spawn(deno, [
     "run",
@@ -191,6 +260,13 @@ try {
       SUPABASE_URL: `http://127.0.0.1:${port}`,
       SUPABASE_SERVICE_ROLE_KEY: "synthetic-service",
       SUPABASE_ANON_KEY: "synthetic-anon",
+      HISAAB_RECOVERY_ID: "test-service",
+      HISAAB_REVOCATION_KEY: "9a".repeat(32),
+      HISAAB_JOURNAL_BUCKET: "journal-bucket",
+      HISAAB_JOURNAL_REGION: "us-east-1",
+      HISAAB_JOURNAL_ENDPOINT: `http://127.0.0.1:${port}`,
+      HISAAB_JOURNAL_ACCESS_KEY_ID: "synthetic-id",
+      HISAAB_JOURNAL_SECRET_ACCESS_KEY: "synthetic-secret",
     },
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -219,10 +295,22 @@ try {
   await check(
     "actual Deno bootstrap, command receipt and duplicate acknowledgment",
     async () => {
+      const marker = journalObjects.get(provisionedJournal.marker);
+      journalObjects.delete(provisionedJournal.marker);
+      assert(
+        (await request({ action: "pull" })).status === 503,
+        "missing journal identity fails closed",
+      );
+      journalObjects.set(provisionedJournal.marker, new Uint8Array([1, 2, 3]));
+      assert(
+        (await request({ action: "pull" })).status === 503,
+        "corrupt journal identity fails closed",
+      );
+      journalObjects.set(provisionedJournal.marker, marker);
       const before = await request({ action: "pull" });
       assert(
         before.status === 200 && before.body.state.currency === "PKR",
-        "bootstrap",
+        "bootstrap " + JSON.stringify(before),
       );
       const payload = {
         id: "bank",
@@ -340,10 +428,69 @@ try {
         (await request({ action: "pull" }, null)).status === 401,
         "anonymous denied",
       );
+      const savedSpace = (await admin.query(
+        "SELECT * FROM hisaab.sync_spaces WHERE owner_id=$1",
+        [owner],
+      )).rows[0];
+      journalDown = true;
+      assert(
+        (await request({ action: "pull" })).status === 503,
+        "journal unavailable denies read",
+      );
+      const before = (await admin.query(
+        "SELECT cursor FROM hisaab.sync_spaces WHERE owner_id=$1",
+        [owner],
+      )).rows[0].cursor;
+      assert(
+        (await submit("outage-write", "income", {
+          accountId: "bank",
+          amountMinor: "100",
+          date: "2026-12-02",
+        })).status === 503,
+        "journal unavailable denies write",
+      );
+      assert(
+        (await admin.query(
+          "SELECT cursor FROM hisaab.sync_spaces WHERE owner_id=$1",
+          [owner],
+        )).rows[0].cursor === before,
+        "outage posts no money",
+      );
+      journalDown = false;
+      journalWriteFail = true;
+      assert(
+        (await request({ action: "delete" })).status === 503,
+        "failed journal write does not acknowledge deletion",
+      );
+      assert(
+        (await request({ action: "pull" })).status === 200,
+        "failed uncommitted deletion remains accessible",
+      );
+      journalWriteFail = false;
+      finalizeFailOnce = true;
+      assert(
+        (await request({ action: "delete" })).status === 503,
+        "interrupted finalization requires retry",
+      );
+      assert(
+        (await request({ action: "pull" })).body.status === "deleted",
+        "durable journal revokes before database retry",
+      );
+      const status = await request({ action: "pull" });
+      assert(
+        status.body.ownerId === owner &&
+          Date.parse(status.body.purgeDue) > Date.now(),
+        "deletion confirmation belongs to authenticated owner",
+      );
       const deleted = await request({ action: "delete" });
       assert(deleted.body.status === "deleting", "delete");
       assert(
-        (await request({ action: "pull" })).status === 401,
+        (await request({ action: "delete" })).body.purgeDue ===
+          deleted.body.purgeDue,
+        "lost deletion response has stable deadline",
+      );
+      assert(
+        (await request({ action: "pull" })).body.status === "deleted",
         "revoked access",
       );
       assert(
@@ -351,6 +498,39 @@ try {
           .rows[0].n === 0,
         "active financial copy cleared",
       );
+      // Simulate a database snapshot rollback including a fresh session. The
+      // independent journal still prevents access and new financial commands.
+      await admin.query(
+        "DELETE FROM hisaab.deletion_register WHERE owner_id=$1",
+        [owner],
+      );
+      await admin.query("INSERT INTO auth.sessions VALUES($1,$2,null)", [
+        session,
+        owner,
+      ]);
+      await admin.query(
+        "INSERT INTO hisaab.sync_spaces(owner_id,state,cursor,restore_epoch,updated_at) VALUES($1,$2,$3,$4,$5)",
+        [
+          owner,
+          savedSpace.state,
+          savedSpace.cursor,
+          savedSpace.restore_epoch,
+          savedSpace.updated_at,
+        ],
+      );
+      assert(
+        (await request({ action: "pull" })).body.status === "deleted",
+        "rollback cannot resurrect deleted owner",
+      );
+      assert(
+        (await submit("resurrected-write", "income", {
+          accountId: "bank",
+          amountMinor: "100",
+          date: "2026-12-02",
+        })).body.status === "deleted",
+        "rollback cannot accept old owner writes",
+      );
+      await request({ action: "delete" });
     },
   );
   await fs.writeFile(

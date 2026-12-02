@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.99.2";
 import "./engine.js";
+import { journal } from "./journal_store.ts";
 
 declare global {
   var hisaabApply: (request: string) => string;
@@ -48,10 +49,6 @@ Deno.serve(
           error: "A live session is required.",
         });
       }
-      const user = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, {
-        global: { headers: { Authorization: authorization } },
-        auth: { persistSession: false, autoRefreshToken: false },
-      });
       // Bound the stream before allocating the full request body.
       const reader = request.body?.getReader();
       if (!reader) return reply(400, { error: "Missing request." });
@@ -74,11 +71,54 @@ Deno.serve(
         offset += chunk.length;
       }
       const body = JSON.parse(new TextDecoder().decode(bytes));
+      let revocation;
+      let registry;
+      try {
+        registry = journal();
+        revocation = await registry.get(identity.user.id);
+      } catch {
+        return reply(503, { error: "Account status unavailable. Retry." });
+      }
+      if (revocation && body.action !== "delete") {
+        // Best-effort immediate completion; the independent worker retries
+        // durable journal entries even if this device disconnects afterwards.
+        await service.rpc("hisaab_finalize_account_deletion", {
+          p_owner: identity.user.id,
+          p_revoked_at: revocation.revoked_at,
+        });
+        return reply(200, {
+          status: "deleted",
+          ownerId: identity.user.id,
+          purgeDue: revocation.purge_due_at,
+        });
+      }
       if (body.action === "delete") {
-        const { data, error } = await user.rpc("hisaab_delete_account");
+        if (!revocation) {
+          const { error: liveError } = await service.rpc(
+            "hisaab_service_sync_read",
+            { p_owner: identity.user.id, p_session: session },
+          );
+          if (liveError) {
+            return reply(401, { error: "A live session is required." });
+          }
+          try {
+            revocation = await registry.revoke(identity.user.id);
+          } catch {
+            return reply(503, {
+              error: "Deletion could not be recorded. Retry.",
+            });
+          }
+        }
+        const { data, error } = await service.rpc(
+          "hisaab_finalize_account_deletion",
+          {
+            p_owner: identity.user.id,
+            p_revoked_at: revocation.revoked_at,
+          },
+        );
         if (error) {
-          return reply(401, {
-            error: "Account access needs attention.",
+          return reply(503, {
+            error: "Deletion pending. Retry.",
           });
         }
         return reply(200, data);
@@ -101,10 +141,15 @@ Deno.serve(
         ...new Uint8Array(await crypto.subtle.digest("SHA-256", encoded)),
       ].map((b) => b.toString(16).padStart(2, "0")).join("");
       for (let attempt = 0; attempt < 8; attempt++) {
-        const { data: space, error } = await user.rpc("hisaab_sync_read", {
-          p_after: body.action === "pull" ? body.after ?? null : null,
-          p_epoch: body.action === "pull" ? body.epoch ?? null : null,
-        });
+        const { data: space, error } = await service.rpc(
+          "hisaab_service_sync_read",
+          {
+            p_owner: identity.user.id,
+            p_session: session,
+            p_after: body.action === "pull" ? body.after ?? null : null,
+            p_epoch: body.action === "pull" ? body.epoch ?? null : null,
+          },
+        );
         if (error || !space) {
           return reply(401, {
             error: "Account access needs attention.",

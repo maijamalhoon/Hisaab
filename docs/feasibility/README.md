@@ -6,11 +6,13 @@ Updated 2026-12-02. Scope approval is separate from observed results. Repository
 
 ## Current 0.2.0 source under review
 
-See [current delivery evidence and limitations](../delivery/alpha-progress.md): 148 normal tests/clean analysis, [8 native PostgreSQL groups](canonical-sync-results.json) and [4 actual Deno HTTP groups](edge-http-results.json). The server engine is generated from the same Dart financial interpreter. Hosted identity/provider/recovery, physical-device acceptance, native UX/accessibility/performance and pilot capacity remain open. Version-specific screen inventories and viewport evidence are recorded in the current progress. Results below remain version-specific historical evidence.
+See [current delivery evidence and limitations](../delivery/alpha-progress.md): 156 distinct normal tests/clean analysis (155 full-suite checks plus final focused account/deletion follow-ups), [8 native PostgreSQL groups](canonical-sync-results.json) and [4 actual Deno HTTP groups](edge-http-results.json). The server engine is generated from the same Dart financial interpreter. Hosted identity/provider/recovery, physical-device acceptance, native UX/accessibility/performance and pilot capacity remain open. Version-specific screen inventories and viewport evidence are recorded in the current progress. Results below remain version-specific historical evidence.
 
 The [visual-first follow-up](visual-first-checkpoint.json) records the 52-state/six-viewport matrix and exact final source hashes. It is separate from the earlier production-signed artifact metadata.
 
-Recovery operations add nine Node tests for authenticated compressed archives, publish/readback failures, checkpoint health, conditional concurrency, retention and restore generations. The real S3 SDK talks to a synthetic local storage service; no external archive is provisioned. [Runbook and limitations](../../supabase/operations/README.md). PostgreSQL recovery evidence also records raw/compressed fixture size and denial/rollback controls; sparse synthetic records do not establish pilot capacity or hosted RPO.
+Recovery operations now have fourteen Node tests for authenticated compressed archives, publish/readback failures, checkpoint health, conditional concurrency, retention and restore generations. The real S3 SDK talks to a synthetic local storage service; no external archive is provisioned. [Runbook and limitations](../../supabase/operations/README.md). PostgreSQL recovery evidence also records raw/compressed fixture size and denial/rollback controls; sparse synthetic records do not establish pilot capacity or hosted RPO.
+
+The [independent deletion journal checkpoint](deletion-journal-checkpoint.json) records configuration identity, journal-first finalization/reconciliation, rollback denial and connected-device cleanup. Hosted journal/identity recovery and native lifecycle proof remain gated. [ADR 0002](../architecture/adr/0002-independent-revocations.md) records this boundary.
 
 ## Historical 0.1.3 source
 

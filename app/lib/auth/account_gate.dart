@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../application/finance_controller.dart';
+import '../data/local_database.dart' show DeletedVaultException;
 import '../hisaab_app.dart';
 import '../ui/design.dart';
 import 'account_access.dart';
@@ -31,6 +32,7 @@ class _AccountGateState extends State<AccountGate> {
   bool _opening = false;
   bool _legacy = false;
   String? _error;
+  bool _deleted = false;
   @override
   void initState() {
     super.initState();
@@ -53,6 +55,7 @@ class _AccountGateState extends State<AccountGate> {
       _opening = owner != null;
       _legacy = false;
       _error = null;
+      _deleted = false;
     });
     // Keep its handle alive until old route descendants have been unmounted.
     await WidgetsBinding.instance.endOfFrame;
@@ -78,11 +81,12 @@ class _AccountGateState extends State<AccountGate> {
         _vault = opened;
         _opening = false;
       });
-    } catch (_) {
+    } catch (e) {
       if (mounted && generation == _generation) {
         setState(() {
           _opening = false;
-          _error = 'Records unavailable · Retry';
+          _deleted = e is DeletedVaultException;
+          _error = _deleted ? 'Account deleted' : 'Records unavailable · Retry';
         });
       }
     }
@@ -141,12 +145,18 @@ class _AccountGateState extends State<AccountGate> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.lock_outline_rounded, size: 48),
-                        Text(_error ?? 'Your records are kept.'),
-                        FilledButton(
-                          onPressed: () => _identity(_owner),
-                          child: const Text('Try again'),
+                        Icon(
+                          _deleted
+                              ? Icons.delete_outline_rounded
+                              : Icons.lock_outline_rounded,
+                          size: 48,
                         ),
+                        Text(_error ?? 'Your records are kept.'),
+                        if (!_deleted)
+                          FilledButton(
+                            onPressed: () => _identity(_owner),
+                            child: const Text('Try again'),
+                          ),
                         TextButton(
                           onPressed: _signOut,
                           child: const Text('Sign out'),

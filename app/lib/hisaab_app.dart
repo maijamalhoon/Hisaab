@@ -142,7 +142,8 @@ class _HisaabAppState extends State<HisaabApp> {
         child: ListenableBuilder(
           listenable: _active?.sync ?? const AlwaysStoppedAnimation<int>(0),
           builder: (context, _) {
-            if (_active?.sync?.requiresSignIn == true) {
+            final deleted = _active?.accountDeleted == true;
+            if (deleted || _active?.sync?.requiresSignIn == true) {
               return Scaffold(
                 body: SafeArea(
                   child: Center(
@@ -151,11 +152,20 @@ class _HisaabAppState extends State<HisaabApp> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.lock_outline_rounded, size: 48),
+                          Icon(
+                            deleted
+                                ? Icons.delete_outline_rounded
+                                : Icons.lock_outline_rounded,
+                            size: 48,
+                          ),
                           const SizedBox(height: 20),
-                          const VisualFact(
-                            icon: Icons.lock_outline_rounded,
-                            label: 'Verify account',
+                          VisualFact(
+                            icon: deleted
+                                ? Icons.delete_outline_rounded
+                                : Icons.lock_outline_rounded,
+                            label: deleted
+                                ? 'Account deleted'
+                                : 'Verify account',
                           ),
                           const SizedBox(height: 16),
                           FilledButton(

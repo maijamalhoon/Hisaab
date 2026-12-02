@@ -63,8 +63,24 @@ class FinanceController extends ChangeNotifier {
   File? _vaultFile;
   String? _keyName;
   bool _eraseOnClose = false;
+  bool accountDeleted = false;
   static const vaultId = 'alpha-local-v1';
   static const ownerId = 'local-device-profile';
+
+  static Future<void> _eraseDeletedVault(
+    File file,
+    String keyName,
+    FlutterSecureStorage store,
+  ) async {
+    await store.delete(key: keyName);
+    if (await store.read(key: keyName) != null) {
+      throw StateError('Deleted account cleanup needs retry.');
+    }
+    for (final path in [file.path, '${file.path}-wal', '${file.path}-shm']) {
+      final remaining = File(path);
+      if (await remaining.exists()) await remaining.delete();
+    }
+  }
 
   static String newId() {
     final random = Random.secure();
@@ -102,7 +118,8 @@ class FinanceController extends ChangeNotifier {
     if (authenticatedOwnerId != null &&
         await store.read(key: 'hisaab.revoked.$authenticatedOwnerId') ==
             'true') {
-      throw StateError('This account was deleted. Sign out to continue.');
+      await _eraseDeletedVault(file, keyName, store);
+      throw DeletedVaultException();
     }
     var key = await store.read(key: keyName);
     if (key == null) {
@@ -151,8 +168,16 @@ class FinanceController extends ChangeNotifier {
         );
       }
       return controller;
-    } catch (_) {
+    } catch (e) {
       await db.close();
+      if (e is DeletedVaultException && authenticatedOwnerId != null) {
+        // Recover an interruption between the SQL tombstone and secure marker.
+        await store.write(
+          key: 'hisaab.revoked.$authenticatedOwnerId',
+          value: 'true',
+        );
+        await _eraseDeletedVault(file, keyName, store);
+      }
       rethrow;
     }
   }
@@ -260,6 +285,7 @@ class FinanceController extends ChangeNotifier {
     String? operationId,
     String? currencyCode,
   }) async {
+    if (accountDeleted) throw StateError('Account deleted.');
     if (sync?.requiresSignIn == true) {
       throw StateError('Verify your account before recording more changes.');
     }
@@ -290,6 +316,7 @@ class FinanceController extends ChangeNotifier {
         payload: payload,
         apply: (current) => LedgerCommands.apply(current, id, kind, payload),
       );
+      if (accountDeleted) throw StateError('Account deleted.');
       state = result.state;
       sync?.schedule();
       try {
@@ -418,7 +445,9 @@ class FinanceController extends ChangeNotifier {
     sync = CanonicalSync(
       db: database,
       vault: activeVaultId,
+      ownerId: activeOwnerId,
       transport: transport,
+      deleted: _clearDeletedAccount,
       changed: () async {
         state = await database.loadLedgerState(vaultId: activeVaultId);
         profileName = state.profile['name'] as String? ?? '';
@@ -442,8 +471,45 @@ class FinanceController extends ChangeNotifier {
     if (result['status'] != 'deleting') {
       throw StateError('Deletion was not confirmed. Your records are kept.');
     }
-    await online.stop();
-    await pauseReminders();
+    await online.pauseAndWait();
+    online.requiresSignIn = true;
+    try {
+      await _clearDeletedAccount();
+      await online.stop();
+    } catch (_) {
+      online.resume();
+      rethrow;
+    }
+  }
+
+  Future<void> _clearDeletedAccount() async {
+    // Hide private routes immediately, including while native cleanup retries.
+    accountDeleted = true;
+    profileName = '';
+    profilePhoto = null;
+    profileColor = '#A798FF';
+    state = LedgerState.withDefaults();
+    deviceLock?.lock();
+    notifyListeners();
+    const store = FlutterSecureStorage(
+      aOptions: AndroidOptions(resetOnError: false),
+    );
+    Object? markerFailure;
+    try {
+      final marker = 'hisaab.revoked.$activeOwnerId';
+      await store.write(key: marker, value: 'true');
+      if (await store.read(key: marker) != 'true') {
+        throw StateError('Deleted account cleanup needs retry.');
+      }
+    } catch (e) {
+      markerFailure = e;
+    }
+    Object? cancellationFailure;
+    try {
+      await pauseReminders();
+    } catch (e) {
+      cancellationFailure = e;
+    }
     await database.transaction(() async {
       for (final table in database.allTables.where(
         (t) => t.actualTableName != 'vault_meta_table',
@@ -459,12 +525,11 @@ class FinanceController extends ChangeNotifier {
     });
     state = LedgerState.withDefaults();
     _eraseOnClose = true;
-    online.requiresSignIn = true;
+    budgetAlertsEnabled = false;
+    reminderWarning = null;
     notifyListeners();
-    const store = FlutterSecureStorage(
-      aOptions: AndroidOptions(resetOnError: false),
-    );
-    await store.write(key: 'hisaab.revoked.$activeOwnerId', value: 'true');
+    if (markerFailure != null) throw markerFailure;
+    if (cancellationFailure != null) throw cancellationFailure;
   }
 
   Future<void> setBudgetAlerts(bool enabled) async {
@@ -526,6 +591,7 @@ class FinanceController extends ChangeNotifier {
       'avatarSeed': avatarSeed,
       if (expectedRevision != null) '_expected': {'profile': expectedRevision},
     });
+    if (accountDeleted) throw StateError('Account deleted.');
     profileName = name.trim();
     profileColor = color;
     profilePhoto = photo;
@@ -815,6 +881,7 @@ class FinanceController extends ChangeNotifier {
       PortableBackup(database, vaultId: activeVaultId, ownerId: activeOwnerId);
 
   Future<void> restoreBackup(BackupPreview preview) async {
+    if (accountDeleted) throw StateError('Account deleted.');
     if (isDemo || saving) throw StateError('Finish the current save first.');
     saving = true;
     notifyListeners();
@@ -824,6 +891,7 @@ class FinanceController extends ChangeNotifier {
         final meta = await database.select(database.vaultMetaTable).getSingle();
         return (ledger, meta);
       });
+      if (accountDeleted) throw StateError('Account deleted.');
       state = restored.$1;
       profileName = state.profile['name'] as String? ?? '';
       profileColor = state.profile['color'] as String? ?? '#A798FF';
@@ -854,9 +922,8 @@ class FinanceController extends ChangeNotifier {
       const store = FlutterSecureStorage(
         aOptions: AndroidOptions(resetOnError: false),
       );
-      await store.delete(key: _keyName!);
       final file = _vaultFile;
-      if (file != null && await file.exists()) await file.delete();
+      if (file != null) await _eraseDeletedVault(file, _keyName!, store);
     }
   }
 }

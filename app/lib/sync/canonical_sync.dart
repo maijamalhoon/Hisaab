@@ -63,12 +63,16 @@ class CanonicalSync extends ChangeNotifier {
     required this.vault,
     required this.transport,
     required this.changed,
+    required this.ownerId,
+    required this.deleted,
   });
   final HisaabDatabase db;
   final String vault;
   final CanonicalTransport transport;
   final Future<void> Function() changed;
-  bool busy = false, _closed = false;
+  final String ownerId;
+  final Future<void> Function() deleted;
+  bool busy = false, _closed = false, _deleted = false;
   String? error;
   bool requiresSignIn = false;
   int? recoveryEpoch;
@@ -83,6 +87,7 @@ class CanonicalSync extends ChangeNotifier {
   }
 
   void resume() {
+    if (_deleted) return;
     _paused = false;
     schedule();
   }
@@ -92,7 +97,7 @@ class CanonicalSync extends ChangeNotifier {
   }
 
   void schedule() {
-    if (_closed || _paused) return;
+    if (_closed || _paused || _deleted) return;
     _timer?.cancel();
     _timer = Timer(const Duration(seconds: 1), run);
   }
@@ -165,9 +170,25 @@ class CanonicalSync extends ChangeNotifier {
   }
 
   Future<void>? _active;
+  Future<bool> _consumeDeletion(Map<String, dynamic> response) async {
+    if (response['status'] != 'deleted') return false;
+    if (response['ownerId'] != ownerId ||
+        response['purgeDue'] is! String ||
+        DateTime.tryParse(response['purgeDue'] as String) == null) {
+      throw StateError('Deletion status could not be verified.');
+    }
+    requiresSignIn = true;
+    // The callback clears this vault without waiting on its own active sync.
+    // A failed cleanup retries; ordinary access failures never enter this path.
+    await deleted();
+    _deleted = true;
+    pause();
+    return true;
+  }
+
   Future<void> run() => _active ??= _run().whenComplete(() => _active = null);
   Future<void> _run() async {
-    if (_closed || busy || _paused) return;
+    if (_closed || busy || _paused || _deleted) return;
     _timer?.cancel();
     _timer = null;
     busy = true;
@@ -182,6 +203,7 @@ class CanonicalSync extends ChangeNotifier {
         'after': needsProjection ? null : metaBefore.lastCursor.toString(),
         'epoch': metaBefore.restoreEpoch,
       });
+      if (_closed || await _consumeDeletion(before)) return;
       if (before['epoch'] != metaBefore.restoreEpoch) {
         throw RestoreReviewRequired(before['epoch'] as int);
       }
@@ -224,6 +246,7 @@ class CanonicalSync extends ChangeNotifier {
           'epoch': metaBefore.restoreEpoch,
         });
         if (_closed) return;
+        if (await _consumeDeletion(result)) return;
         if (result['status'] == 'restore_review') {
           throw RestoreReviewRequired(result['epoch'] as int);
         }
@@ -254,6 +277,7 @@ class CanonicalSync extends ChangeNotifier {
           ? before
           : await transport.call({'action': 'pull'});
       if (_closed) return;
+      if (await _consumeDeletion(canonical)) return;
       if (canonical['unchanged'] == true && pending.isEmpty) {
         requiresSignIn = false;
         recoveryEpoch = null;
@@ -373,6 +397,11 @@ class CanonicalSync extends ChangeNotifier {
   Future<void> stop() async {
     _closed = true;
     _timer?.cancel();
+    await _active;
+  }
+
+  Future<void> pauseAndWait() async {
+    pause();
     await _active;
   }
 }

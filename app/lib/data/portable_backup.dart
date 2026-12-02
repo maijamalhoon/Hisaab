@@ -481,6 +481,10 @@ class PortableBackup {
   /// Restore only into an empty financial space. Existing records are never
   /// silently replaced or merged. Every original operation ID is retained.
   Future<LedgerState> restore(BackupPreview review) => db.transaction(() async {
+    final meta = await db.select(db.vaultMetaTable).getSingle();
+    if (meta.vaultStatus != 'active') {
+      throw const BackupProblem('Account deleted.');
+    }
     final fresh = await preview(jsonEncode(review.document));
     if (fresh.digest != review.digest) {
       throw const BackupProblem(

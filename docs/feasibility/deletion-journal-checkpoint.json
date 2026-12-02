@@ -1,0 +1,63 @@
+{
+  "checkedAt": "2026-12-02T12:28:17.238445+00:00",
+  "sourceBaseCommit": "669ce2c66440fec1591ec55535178bcc76f769a1",
+  "flutter": {
+    "analysis": "clean",
+    "fullSuitePassed": 155,
+    "finalFocusedAccountAccessPassed": 5,
+    "finalFocusedRemoteDeletionPassed": 7,
+    "distinctNormalTestsCovered": 156,
+    "scope": "The full suite preceded the final cleanup/reopen and route-test follow-up; affected account/deletion suites were checked afterwards. CI reruns the complete committed suite.",
+    "connectedDeviceChecks": [
+      "owner-bound deletion at initial pull, submit and final pull",
+      "ordinary session expiry and mismatched response preserve records",
+      "private routes unmount at 320x568 and 200% text; missed taps fatal",
+      "native cancellation failure keeps deletion blocked and retries",
+      "secure marker precedes cancellation",
+      "deleted vault reopen and old backup revival blocked"
+    ]
+  },
+  "operationsTests": {
+    "passed": 14,
+    "failed": 0
+  },
+  "postgresContractGroups": 8,
+  "actualDenoHttpContractGroups": 4,
+  "denoFrozenLockTypecheck": "passed",
+  "controls": [
+    "authenticated journal identity marker; wrong/missing/corrupt configuration fails closed",
+    "immutable encrypted HMAC-named tombstones with original deadlines",
+    "journal readback precedes SQL finalization",
+    "worker reconciliation survives device disconnection and rolls back failed batches",
+    "legacy RPC/table/actor/column grants cannot bypass journal",
+    "restored database/fresh session cannot resurrect a revoked owner"
+  ],
+  "sourceSha256NormalizedLf": {
+    "app/lib/application/finance_controller.dart": "5647bc446328ab448f5a215c8afc1c454f77f53e9f0ba3f603e8739d9ce25f0a",
+    "app/lib/auth/account_gate.dart": "e0707014252ebd18f5aefe2794d907fbfa691b1f66e9ad4f81c682e5319e9761",
+    "app/lib/data/local_database.dart": "2e8186a1916c673672e7eb149931348bddeebe78b312d3a61143b3d89dbfc104",
+    "app/lib/data/portable_backup.dart": "100e31ec1b16ff46efa8708084b3ddc6df49176b1a318a032527b1dd842dc642",
+    "app/lib/hisaab_app.dart": "4718ae7e2ae7afdd419a3fe83cd69d0bf723aa244ea81a051db74b336fa1d01e",
+    "app/lib/sync/canonical_sync.dart": "4bf3764fad0d0c8d7c7374974c2c09cfd8c5c7ede9265db7c9fed173760e8030",
+    "app/test/account_access_test.dart": "91aa5d2a33d29391885a6ffa9b3d1d1ee146eb1e895828a8a4a84cd93bedaed8",
+    "app/test/remote_deletion_test.dart": "b8a26f8b2a6065305aa798e0cbc95a8c001aeaa9a368d0b69451baa11f01b853",
+    "supabase/migrations/20261202114456_independent_deletion_journal.sql": "8f378e11f7a7ddf304e4b4f6ecd8a15d08f8e1d0d109aefb733b760eb88ea2c2",
+    "supabase/functions/_shared/revocation_journal.mjs": "e23d025e25ada50085d9393a1873b3bfce4d17e74aa1bc63a54568a4304895bb",
+    "supabase/functions/finance-sync/index.ts": "26ae96a1b646c6690d17520cb19201f0af250e817496ee7202a0450cbb81b738",
+    "supabase/functions/finance-sync/journal_store.ts": "94da67581309571ad9f62318cbd3fdb841259864fd4aa9ce7a7100ee89e5099e",
+    "supabase/functions/finance-sync/deno.lock": "9f9828eaeac42348c42f5b576bb47113c2aeab9b438862a9b3df3121e75cdd84",
+    "supabase/operations/recovery_worker.mjs": "a308c78b187ac19b94ede1259023fd71a8617824c77d04d5e34e0d1cfee52d10",
+    "supabase/operations/package.json": "0b627e2ae4fe4b8a9d19e38794136244204b4d07dfef467b5744011953138965",
+    "supabase/operations/package-lock.json": "7fd2bc4e2e88c10bc868802480bfdcc058d6f3eec12358e602354a64777297a8",
+    "supabase/operations/test/revocation_journal.test.mjs": "45e1554070db363eb721c02699b2d6197e3dfdad47632f59c053640cdd559f37",
+    "experiments/backend/canonical-sync-test.mjs": "024cbd2aaa2e3b7e793019648fa8298c4b53a648c4e5fb38d10761d39ae51659",
+    "experiments/backend/edge-http-test.mjs": "e693ef257edad5850c79d54c1b156bdc8b042d8fede35f74afb47cb24e936f1b"
+  },
+  "limitations": [
+    "Storage/Auth/PostgREST adapters use synthetic local identities; no hosted provider/JWT acceptance.",
+    "No external journal, backup destination, supervisor, independent monitor or lifecycle provisioned.",
+    "Native key/file/OS notification cleanup and physical multi-device proof remain required.",
+    "Identity recovery and representative 50-user capacity/egress remain open.",
+    "No achieved hourly RPO or 30-day all-copy deletion guarantee; offline devices and user exports cannot be recalled."
+  ]
+}
