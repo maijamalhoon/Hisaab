@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-02T12:20:46.352Z",
+  "checkedAt": "2026-12-02T14:13:06.760Z",
   "results": [
     {
       "name": "anonymous and direct financial mutation denied",
@@ -18,7 +18,7 @@
       "status": "PASS"
     },
     {
-      "pilotRoundTripMs": 1318,
+      "pilotRoundTripMs": 676,
       "limitation": "Local sequential PostgreSQL, not hosted concurrent capacity proof"
     },
     {
@@ -34,11 +34,11 @@
       "status": "PASS"
     },
     {
-      "restoreDurationMs": 222,
-      "checkpoint": "2026-12-02T12:20:45.541Z",
-      "archiveBytes": 3802,
+      "restoreDurationMs": 176,
+      "checkpoint": "2026-12-02T14:13:05.511Z",
+      "archiveBytes": 3804,
       "rawSnapshotBytes": 59486,
-      "estimatedThirtyDayUploadBytesAt15Minutes": 10949760,
+      "estimatedThirtyDayUploadBytesAt15Minutes": 10955520,
       "estimatedThirtyDayDatabasePayloadBytesAt15Minutes": 171319680,
       "capacityLimitation": "Synthetic sparse data; excludes SQL/protocol overhead, storage readback, normal sync, photos at pilot scale and retries. Compression occurs after the database query.",
       "recoveryNegativeControls": [
@@ -53,6 +53,22 @@
     },
     {
       "name": "encrypted independent snapshot restores exact projections and receipts with revocations applied",
+      "status": "PASS"
+    },
+    {
+      "incrementalCapture": {
+        "unchangedProtocolBytes": 3672,
+        "unchangedOwners": 50,
+        "changedOwnerAfterReview": 1,
+        "concurrency": "separate PostgreSQL connection committed after metadata read"
+      }
+    },
+    {
+      "name": "changed-owner backups capture receipt-only review and a consistent concurrent-write snapshot",
+      "status": "PASS"
+    },
+    {
+      "name": "segmented checkpoint restores exact history and receipts with independent revocation and fresh epoch",
       "status": "PASS"
     }
   ],

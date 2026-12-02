@@ -6,6 +6,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { deflateSync } from "node:zlib";
+import { runBackup } from "../../supabase/operations/recovery_archive.mjs";
+import { recoveryMetadataSql } from "../../supabase/operations/incremental_backup.mjs";
+import { MemoryStore } from "../../supabase/operations/test/support/memory_archive_store.mjs";
 import { capture, seal } from "../../supabase/operations/service_backup.mjs";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
@@ -239,6 +242,98 @@ try {
     // omits its snapshot; final pull and a second device each receive one copy.
     const changedSyncBytesPer30Days = averageClientSnapshotBytes * 2 *
       users.length * 2 * 30;
+    const store = new MemoryStore();
+    let storeBytes = 0, heads = 0, time = Date.now();
+    const originalGet = store.get.bind(store),
+      originalPut = store.put.bind(store),
+      originalHead = store.head.bind(store);
+    store.get = async (k) => {
+      const object = await originalGet(k);
+      storeBytes += object?.bytes.length ?? 0;
+      return object;
+    };
+    store.put = async (k, bytes, options) => {
+      storeBytes += bytes.length;
+      return originalPut(k, bytes, options);
+    };
+    store.head = async (k) => {
+      heads++;
+      return originalHead(k);
+    };
+    async function measuredBackup() {
+      const protocol = received, body = storeBytes, head = heads;
+      const result = await runBackup({
+        db,
+        store,
+        key: "7a".repeat(32),
+        recoveryId: "volume-changed",
+        clock: () => time,
+      });
+      return {
+        ...result,
+        protocolBytes: received - protocol,
+        objectStoreBodyBytes: storeBytes - body,
+        headRequests: heads - head,
+      };
+    }
+    const baseline = await measuredBackup();
+    time = Math.max(Date.now(), time + 1);
+    const unchanged = await measuredBackup();
+    if (baseline.changedOwners !== 50 || unchanged.changedOwners !== 0) {
+      throw Error("Incremental fixture capture mismatch");
+    }
+    await db.query(
+      "INSERT INTO hisaab.sync_receipts(owner_id,op_id,payload_hash,result) VALUES($1,$2,$3,$4)",
+      [
+        users[0],
+        "f".repeat(32),
+        "e".repeat(64),
+        { status: "review", reason: "Synthetic review receipt" },
+      ],
+    );
+    time = Math.max(Date.now(), time + 1);
+    const changedOwner = await measuredBackup();
+    if (changedOwner.changedOwners !== 1 || changedOwner.reusedOwners !== 49) {
+      throw Error("Receipt-only change not captured");
+    }
+    const polls = 96 * 30, changes = users.length * 2 * 30, baselines = 5;
+    const projectedIncremental = (field) =>
+      unchanged[field] * polls +
+      Math.max(0, changedOwner[field] - unchanged[field]) * changes +
+      Math.max(0, baseline[field] - unchanged[field]) * baselines;
+    const incrementalBytes = projectedIncremental("protocolBytes");
+    const plan = (await db.query(
+      `EXPLAIN (ANALYZE,BUFFERS,FORMAT JSON) ${recoveryMetadataSql}`,
+    )).rows[0]["QUERY PLAN"][0];
+    const indexes = new Set();
+    function collectIndexes(node) {
+      if (node["Index Name"]) indexes.add(node["Index Name"]);
+      for (const child of node.Plans ?? []) collectIndexes(child);
+    }
+    collectIndexes(plan.Plan);
+    const incremental = {
+      baseline,
+      unchanged,
+      changedOwner,
+      estimate: {
+        days: 30,
+        polls,
+        changedOwnerCaptures: changes,
+        fullOwnerBaselines: baselines,
+        backupEgressGb: gb(incrementalBytes),
+        combinedWithChangedClientSyncGb: gb(
+          incrementalBytes + changedSyncBytesPer30Days,
+        ),
+        objectStoreBodyTrafficGb: gb(
+          projectedIncremental("objectStoreBodyBytes"),
+        ),
+        backupOnlyWithin5Gb: incrementalBytes <= 5e9,
+      },
+      metadataQuery: {
+        executionMs: plan["Execution Time"],
+        indexes: [...indexes],
+      },
+    };
     results.push({
       ...scenario,
       users: users.length,
@@ -248,6 +343,7 @@ try {
       rawSnapshotBytes,
       encryptedArchiveBytes,
       averageClientSnapshotBytes,
+      incremental,
       estimate: {
         backupIntervalMinutes: 15,
         days: 30,
@@ -264,13 +360,21 @@ try {
       },
     });
     console.log(
-      JSON.stringify({ scenario: scenario.name, ...results.at(-1).estimate }),
+      JSON.stringify({
+        scenario: scenario.name,
+        ...results.at(-1).estimate,
+        incremental: incremental.estimate,
+      }),
     );
   }
   const sourcePaths = [
     "experiments/backend/pilot-capacity.mjs",
     "supabase/functions/finance-sync/engine.js",
     "supabase/operations/service_backup.mjs",
+    "supabase/operations/recovery_archive.mjs",
+    "supabase/operations/recovery_format.mjs",
+    "supabase/operations/incremental_backup.mjs",
+    "supabase/operations/test/support/memory_archive_store.mjs",
   ];
   const hashes = {};
   for (const file of sourcePaths) {
@@ -286,7 +390,7 @@ try {
     JSON.stringify(
       {
         checkedAt: new Date().toISOString(),
-        sourceBaseCommit: "577da53940ec3fd01fefae2bbe954c5358c68767",
+        sourceBaseCommit: "1686361b466fc8275e893d5c68e2b02d4dcf6a14",
         runtime: "Node 24.21.0, PostgreSQL 17.12, synthetic local fixture",
         results,
         sourceSha256NormalizedLf: hashes,
@@ -298,6 +402,8 @@ try {
           "Steady-state monthly extrapolation of the current complete dataset; not a prediction of growth or actual user behavior.",
           "Five GB comparison uses the researched Free uncached quota; cache allowance cannot be used as a second private finance quota.",
           "Compression occurs after database download. No external resources were created or billed.",
+          "Incremental projection uses measured baseline, unchanged and one receipt-only owner change; assumes 2880 polls, 3000 uncoalesced changed-owner captures and five complete refreshes in 30 days at fixed dataset size. New financial entries may enlarge later captures.",
+          "Incremental object-store body bytes include actual in-memory adapter Get/Put payloads; exclude HTTP headers, pagination responses, metadata HEAD bytes, journal operations and provider request pricing. This is not a hosted object-store capacity proof.",
         ],
         sources: [
           "https://supabase.com/pricing",

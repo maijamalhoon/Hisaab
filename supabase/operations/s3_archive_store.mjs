@@ -2,6 +2,7 @@ import {
   DeleteObjectCommand,
   GetBucketVersioningCommand,
   GetObjectCommand,
+  HeadObjectCommand,
   ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
@@ -82,6 +83,23 @@ export class S3ArchiveStore {
         ...(absent ? { IfNoneMatch: "*" } : { IfMatch: etag }),
       }),
     );
+  }
+  async head(key) {
+    try {
+      const result = await this.send(
+        new HeadObjectCommand({ Bucket: this.bucket, Key: key }),
+      );
+      if (
+        !result.ETag || !Number.isSafeInteger(result.ContentLength) ||
+        result.ContentLength < 0 || result.ContentLength > maxArchiveBytes
+      ) {
+        throw Error("Invalid archive metadata.");
+      }
+      return { etag: result.ETag, bytes: result.ContentLength };
+    } catch (error) {
+      if (error.$metadata?.httpStatusCode === 404) return null;
+      throw error;
+    }
   }
   async *list(prefix) {
     let token;

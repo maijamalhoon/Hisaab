@@ -10,7 +10,7 @@ import {
   runBackup,
 } from "./recovery_archive.mjs";
 import { S3ArchiveStore } from "./s3_archive_store.mjs";
-import { checkpointAge, seal } from "./service_backup.mjs";
+import { checkpointAge, recoveryPointAge, seal } from "./service_backup.mjs";
 import { RevocationJournal } from "../functions/_shared/revocation_journal.mjs";
 
 function storeFromEnvironment(signal, purpose = "ARCHIVE") {
@@ -41,6 +41,21 @@ export async function reconcileDeletions(db, source) {
     await db.query("ROLLBACK");
     throw error;
   }
+}
+
+export function recoveryInspection(result, snapshot, incidentAt) {
+  if (!incidentAt) return result;
+  const age = recoveryPointAge(snapshot, { incidentAt });
+  if (age > recoveryPolicy.maximumAgeMs) {
+    throw Error("Checkpoint misses incident RPO.");
+  }
+  return {
+    ...result,
+    liveCheckpointStatus: result.status,
+    status: "recovery-ready",
+    incidentAt,
+    recoveryPointAgeSeconds: Math.floor(age / 1000),
+  };
 }
 
 export async function execute(
@@ -87,10 +102,16 @@ export async function execute(
       };
     }
     if (["health", "verify", "download", "allocate-epoch"].includes(command)) {
-      const { snapshot, ...result } = await inspectArchive({
+      const { snapshot, ...observed } = await inspectArchive({
         ...options,
         full: command !== "health",
       });
+      // Incident configuration never makes the live health monitor green.
+      const result = command === "health" ? observed : recoveryInspection(
+        observed,
+        snapshot,
+        process.env.HISAAB_INCIDENT_AT,
+      );
       if (command === "allocate-epoch") {
         if (result.status === "overdue") {
           throw Error("Fresh checkpoint required.");
@@ -111,7 +132,10 @@ export async function execute(
       }
       return result;
     }
-    if (command !== "backup" || !process.env.HISAAB_OPERATIONS_DB_URL) {
+    if (
+      !["backup", "refresh"].includes(command) ||
+      !process.env.HISAAB_OPERATIONS_DB_URL
+    ) {
       throw Error("Invalid recovery command.");
     }
     db = new pg.Client({
@@ -134,7 +158,11 @@ export async function execute(
     } finally {
       journalStore.close();
     }
-    return await runBackup({ ...options, db });
+    return await runBackup({
+      ...options,
+      db,
+      forceRefresh: command === "refresh",
+    });
   } finally {
     await db?.end();
     store.close();
@@ -190,7 +218,7 @@ if (
         signal: controller.signal,
       });
       console.log(JSON.stringify(result));
-      if (result.status !== "healthy") {
+      if (!["healthy", "recovery-ready"].includes(result.status)) {
         process.exitCode = result.status === "warning" ? 2 : 1;
       }
     }

@@ -1,32 +1,34 @@
 # Pilot data-volume assessment
 
-Measured 2026-12-02 against the committed shared engine and real local PostgreSQL 17.12. **The current full-snapshot recovery worker does not establish a sustainable 50-user zero-budget service as records/photos grow.** This is a volume assessment, not hosted load, availability or native performance acceptance.
+Measured 2026-12-02 against the shared engine and real local PostgreSQL 17.12. **Changed-owner recovery substantially reduces repeated database downloads.** It does not establish hosted load, availability, native performance or unconditional zero-budget acceptance for 50 users.
 
-## Measured fixtures and extrapolation
+## Before and after
 
-All three fixtures have 50 synthetic owners. Financial templates come from the real command interpreter. Receipts use 32-character hex IDs and model storage volume, not replay acceptance. Photo cases use unique valid 120px high-entropy PNGs as a stress input; these are not typical camera-photo predictions. Names/history are fictional and never enter the app's real vaults.
+All fixtures have 50 synthetic owners. The financial template uses the real command interpreter. Receipts use 32-character hex IDs and model storage volume, not replay acceptance. Unique valid 120px high-entropy PNGs stress photo bytes; these are not typical camera-photo predictions. Names/history are fictional and never enter real app vaults.
 
-| Fixture | Movements/user | People/user | Photos/user | Canonical storage MB | Full backup GB/30 days | Changed client sync GB/30 days | Retained archives GB |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| light | 30 | 3 | 0 | 0.85 | 3.200 | 0.078 | 0.328 |
-| established | 300 | 10 | 2 | 13.48 | 46.234 | 1.460 | 18.452 |
-| photo-heavy | 1000 | 20 | 11 | 73.61 | 193.751 | 6.552 | 90.494 |
+| Fixture | Movements/user | Photos/user | Full backup GB/30 days | Changed-owner backup GB/30 days | Changed client sync GB/30 days | New combined lower bound GB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| light | 30 | 0 | 3.200 | 0.084 | 0.078 | 0.162 |
+| established | 300 | 2 | 46.234 | 1.056 | 1.460 | 2.516 |
+| photo-heavy | 1000 | 11 | 193.733 | 4.380 | 6.552 | 10.931 |
 
-`Canonical storage` includes spaces, receipts, indexes and TOAST only; it excludes Auth/system/project overhead. PostgreSQL socket bytes are measured around the exact repeatable-read capture, before worker compression/encryption. Backup projection assumes one full capture every 15 minutes for 30 days at the measured dataset size. Retained archive size assumes 29 days of full compressed encrypted captures. Raw snapshots/database clusters are ignored local fixtures; committed evidence contains only aggregate metrics and source hashes.
+PostgreSQL socket bytes are measured around the exact capture transactions, before worker compression/encryption. The report measures a complete owner baseline, an unchanged poll and a receipt-only change to one owner. Unchanged owners transfer only compact metadata; their financial payloads are not downloaded again. EXPLAIN evidence records existing primary-key indexes used by the metadata query. [Exact measurements, source hashes and assumptions](pilot-capacity-results.json).
 
-Client sync projection assumes two separate single-command flushes/day/user across two devices: matching-cursor preflight omits its state, then the final pull and second device each download one changed snapshot. It excludes coalescing, TLS/network overhead, unchanged polls, retries, Auth, journal/object-store operations and regional service billing differences. This is a defined scenario, not a prediction of user behavior. Actual dashboard usage must confirm billing boundaries. [Exact measurements, assumptions and source hashes](pilot-capacity-results.json).
+Monthly changed-owner projection assumes 2,880 polls, 3,000 uncoalesced owner captures (two changes/day/user) and five complete refreshes as a conservative first-month allowance. Actual weekly refresh is needed only when an owner's last retained copy reaches seven days. Measurements hold dataset size fixed; new financial entries can enlarge later snapshots. These are defined scenarios, not predictions of user behavior.
 
-Supabase's currently documented Free allowance is 5 GB uncached egress. Cached egress has a separate allowance; private canonical responses cannot simply claim that as another 5 GB finance budget. Database/shared-pooler downloads count toward egress. Compressing only after capture reduces archive traffic, not the database download. [Pricing](https://supabase.com/pricing), [egress definitions](https://supabase.com/docs/guides/platform/manage-your-usage/egress).
+Client sync assumes two separate single-command flushes/day/user across two devices: matching-cursor preflight omits its state, then final pull and second device each download one changed snapshot. Estimates exclude coalescing, TLS/network headers, unchanged client polls, retries, Auth, independent journal operations and regional service billing differences. The object-store body model separately counts actual in-memory adapter Get/Put payloads; it excludes HTTP/HEAD/list response overhead and provider request pricing. Actual hosted dashboard usage must confirm billing boundaries.
 
-Even the light case leaves unmeasured services/retries inside its remaining allowance. The established fixture exceeds the entire allowance from backup traffic alone. The photo-heavy fixture also exceeds it through the assumed ordinary changed-state downloads. A small physical database therefore does not prove operational capacity.
+Canonical database bytes include only spaces, receipts, indexes and TOAST; Auth/system/project overhead is excluded. Legacy full-archive metrics remain in the JSON as a comparison. Raw snapshots/clusters are ignored local fixtures; committed evidence contains aggregate metrics and source fingerprints only.
 
-## Engineering work before rollout
+## Remaining capacity gates
 
-Use changed-owner or incremental recovery with a verified baseline, complete receipt coverage, authenticated publication/readback, current independent revocations and a fresh restore generation. Detect receipt-only review results as well as accepted-state cursor changes. Refresh referenced objects before retention expiry and prove interrupted/concurrent publication and clean-target restoration. Keep the one-hour RPO target; reducing frequency beyond that bound is not a solution.
+Supabase currently documents 5 GB uncached egress. Cached egress is separate; private canonical responses cannot claim it as a second finance allowance. Database/shared-pooler downloads count toward egress. Compression after capture does not reduce that database download. [Pricing](https://supabase.com/pricing), [egress definitions](https://supabase.com/docs/guides/platform/manage-your-usage/egress).
 
-Measure normal sync separately and review incremental transport/private-photo separation when growing datasets require it. Preserve the single financial interpreter, exact operation identities, offline intent and restore compatibility. Quota monitoring and an enrollment stop must protect existing records; no funding/billing activation or silent data pruning is authorized.
+The light and established scenarios leave modeled room for other traffic; this is not a hosted capacity pass. In the photo-heavy scenario, ordinary changed client snapshots alone exceed the allowance, and the combined model remains above it despite the backup improvement. Larger sync payloads/private-photo separation therefore remain a separate protocol/capacity task. Preserve the single interpreter, operation identities, offline intent and restore compatibility. Monitor quotas and stop new enrollment before existing records are threatened; no billing activation or silent data pruning is authorized.
 
-Independent destination/runtime/monitor selection is still open. In particular, the current strict S3 adapter requires GetBucketVersioning; Cloudflare R2 currently lists that operation as unimplemented. Do not describe R2 as verified compatible or disable the retention check generically. A provider-specific adapter needs documented retention semantics and actual negative-control/restore tests. [R2 compatibility](https://developers.cloudflare.com/r2/api/s3/api/).
+Independent destination/runtime/monitor and provider retention still need deployment proof. The strict S3 adapter requires GetBucketVersioning; Cloudflare R2 currently lists that operation as unimplemented. Do not describe R2 as verified compatible or disable the check generically. A provider-specific adapter needs documented semantics and actual negative-control/restore tests. [R2 compatibility](https://developers.cloudflare.com/r2/api/s3/api/).
+
+Changed-owner correctness, refresh/expiry, publication races, source rollback, exact composed restore and independent revocations are recorded in the [recovery checkpoint](changed-owner-recovery-checkpoint.json) and [ADR 0003](../architecture/adr/0003-changed-owner-recovery.md). An achieved one-hour RPO, identity recovery and 30-day all-copy deletion remain hosted acceptance gates.
 
 ## Reproduce
 
@@ -36,4 +38,4 @@ npm ci --ignore-scripts --prefix experiments/backend
 node experiments/backend/pilot-capacity.mjs
 ```
 
-Use pinned Node 24.21.0 and the reviewed generated engine. This launches only a synthetic local cluster on port 56445 and stops it afterwards; no hosted accounts/resources are created. The separate canonical/HTTP contract suites own financial, authorization and restore correctness. This report does not replace them or the pending hosted/phone gates.
+Use pinned Node 24.21.0 and the reviewed generated engine. This starts only a synthetic local cluster on port 56445 and stops it afterwards; no hosted accounts/resources are created. The separate canonical/HTTP suites own financial, authorization and restore correctness. This assessment does not replace hosted/phone testing.

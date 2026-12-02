@@ -1,0 +1,49 @@
+{
+  "checkedAt": "2026-12-02T14:17:25.750068+00:00",
+  "sourceBaseCommit": "1686361b466fc8275e893d5c68e2b02d4dcf6a14",
+  "operationsTestsPassed": 27,
+  "postgresContractGroupsPassed": 10,
+  "appChanges": "None; the 156-test Flutter/Android baseline is unchanged. CI repeats the full committed suite.",
+  "evidence": [
+    "unchanged publication reuses owner copies without downloading financial payloads",
+    "receipt-only review changes captured",
+    "repeatable-read metadata/payload while separate connection commits; next checkpoint includes that commit",
+    "exact composed state and all accepted/review receipts restored; independent revoke excludes one of 50 owners; fresh epoch and no restored sessions",
+    "weekly refresh, both-prefix expiry sweep, repair without resetting history",
+    "legacy full format migration preserves rollback checks; no downgrade after migration",
+    "missing/replaced components, malformed manifests, missing-owner deletion records, stale epochs/cursors/counts and partial/competing publication fail closed",
+    "delayed restoration uses verified incident RPO; current revocations stay fresh now and live health cannot be turned green by incident configuration",
+    "actual S3 SDK HTTP transport covers owner reuse, signed HEAD, missing objects, conditional writes and permission denial"
+  ],
+  "establishedScenario": {
+    "days": 30,
+    "polls": 2880,
+    "changedOwnerCaptures": 3000,
+    "fullOwnerBaselines": 5,
+    "backupEgressGb": 1.056,
+    "combinedWithChangedClientSyncGb": 2.516,
+    "objectStoreBodyTrafficGb": 0.901,
+    "backupOnlyWithin5Gb": true
+  },
+  "sourceSha256NormalizedLf": {
+    "supabase/operations/recovery_format.mjs": "45a5e59d4a1050fe1becc9b0b7d6a542e5a0dfe4a1bb9ab4be6977d70b875935",
+    "supabase/operations/incremental_backup.mjs": "45c14000ec902c436a761ca88a3d5093254301311fcecbb01b1e4bc54820ac1c",
+    "supabase/operations/recovery_archive.mjs": "15d067ff9a48bb5808b67af11b26373cbf58d556c681a81c9b1308e38d74ced1",
+    "supabase/operations/recovery_worker.mjs": "4a47f31b5ee4e190d0023dc413ca81aceb47dafff069602ee2023cb5b2fd8927",
+    "supabase/operations/s3_archive_store.mjs": "0e960aaeb67f310d06bdd3801d767624aa542b619eabe989aecbcd2bbcdc6286",
+    "supabase/operations/service_backup.mjs": "844bb3c6a82993600366c6fcfa02f9831025b670eb1ce2e2f384362fbc631a71",
+    "supabase/operations/test/incremental_backup.test.mjs": "8d503c2b8ef4384665bc3f335d7412fa41eda8fa7bc0cdd84981744b0e5c886d",
+    "supabase/operations/test/recovery_archive.test.mjs": "0b6b6718533c8894f14b175a67c945a5ff744448551ff2c35ae0e909502265c6",
+    "supabase/operations/test/s3_archive_store.test.mjs": "200074dfbba8b009191c8d03b587e2d98b91e26378b4b693a58f0874bae2cd40",
+    "supabase/operations/test/support/memory_archive_store.mjs": "11e85169a898f7cf7ef3f30527a72d2a0d280629c8c69a388e70131b0b3e723d",
+    "experiments/backend/canonical-sync-test.mjs": "4b9d25841a0c066f2a0a9c422d6d35d9e428910d74bf8b068bab5d5f68fc705c",
+    "experiments/backend/pilot-capacity.mjs": "b60807457eff854cba100e8916e87c5f4f45440b041ff575fc8c6302ce13cfd4"
+  },
+  "limitations": [
+    "Auth/PostgREST/object-store adapters use local synthetic identities; no hosted provider acceptance.",
+    "No independent bucket, runtime, monitor, alert recipient or lifecycle has been provisioned.",
+    "No achieved one-hour RPO, identity recovery or 30-day all-copy deletion guarantee.",
+    "Heavy ordinary sync/photo traffic remains above the defined Free allowance model.",
+    "Native key/device recovery, two phones, accessibility/performance and final UI/UX acceptance remain separate gates."
+  ]
+}

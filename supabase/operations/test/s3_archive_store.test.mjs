@@ -8,6 +8,7 @@ import {
   archiveLocation,
   inspectArchive,
   publishArchive,
+  publishIncremental,
   recoveryPolicy,
 } from "../recovery_archive.mjs";
 
@@ -156,7 +157,60 @@ test("real S3 SDK transport signs bounded private operations, conditional writes
       c.auth?.startsWith("AWS4-HMAC-SHA256 Credential=synthetic-id/")
     ),
   );
+  const owner = "11111111-1111-4111-8111-111111111111", at = Date.now() + 1;
+  const marker = {
+    owner_id: owner,
+    cursor: "0",
+    restore_epoch: 1,
+    receipt_count: "0",
+  };
+  const space = {
+    owner_id: owner,
+    cursor: "0",
+    restore_epoch: 1,
+    state: null,
+    updated_at: new Date(at).toISOString(),
+  };
+  const capture = (time, spaces) => ({
+    format: "hisaab-recovery-delta",
+    version: 1,
+    createdAt: new Date(time).toISOString(),
+    markers: [marker],
+    spaces,
+    receipts: [],
+    revocations: [],
+  });
+  await publishIncremental({
+    store,
+    key,
+    recoveryId,
+    clock: () => at,
+    captureChanges: async () => capture(at, [space]),
+  });
+  const reused = await publishIncremental({
+    store,
+    key,
+    recoveryId,
+    clock: () => at + 1000,
+    captureChanges: async () => capture(at + 1000, []),
+  });
+  assert.equal(reused.reusedOwners, 1);
+  assert.deepEqual(
+    (await inspectArchive({
+      store,
+      key,
+      recoveryId,
+      now: at + 1000,
+      full: true,
+    })).snapshot.spaces,
+    [space],
+  );
   const pointer = await store.get(archiveLocation(recoveryId).head);
+  assert.deepEqual(await store.head(archiveLocation(recoveryId).head), {
+    etag: pointer.etag,
+    bytes: pointer.bytes.length,
+  });
+  assert.equal(await store.head("missing-object"), null);
   await assert.rejects(
     store.put(archiveLocation(recoveryId).head, pointer.bytes, {
       etag: '"stale"',
@@ -174,6 +228,7 @@ test("real S3 SDK transport signs bounded private operations, conditional writes
   }
   deny = true;
   await assert.rejects(store.get("denied-object"));
+  await assert.rejects(store.head("denied-object"));
   assert.throws(() =>
     new S3ArchiveStore({
       bucket: "x",

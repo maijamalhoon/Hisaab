@@ -1,37 +1,28 @@
-import { createHash, randomUUID } from "node:crypto";
-import { capture, checkpointAge, open, seal } from "./service_backup.mjs";
-
-const day = 86400000;
-export const recoveryPolicy = Object.freeze({
-  intervalMs: 15 * 60000,
-  warningAgeMs: 45 * 60000,
-  maximumAgeMs: 60 * 60000,
-  retentionMs: 29 * day,
-});
-const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
-const fail = () => {
-  throw Error("Recovery archive validation failed.");
-};
-const timestamp = (value, now, allowFuture = false) => {
-  const time = typeof value === "string" ? Date.parse(value) : NaN;
-  if (!Number.isFinite(time) || (!allowFuture && time > now + 60000)) fail();
-  return time;
-};
-
-export function archiveLocation(recoveryId) {
-  if (!/^[a-z0-9][a-z0-9-]{2,62}$/.test(recoveryId ?? "")) fail();
-  const prefix = `hisaab/${recoveryId}/`;
-  return {
-    prefix,
-    snapshots: `${prefix}snapshots/`,
-    head: `${prefix}latest.hisaab-service`,
-  };
-}
+import { randomUUID } from "node:crypto";
+import { checkpointAge, open, seal } from "./service_backup.mjs";
+import {
+  archiveLocation,
+  fail,
+  hash,
+  objectTime,
+  recoveryPolicy,
+  timestamp,
+} from "./recovery_format.mjs";
+import {
+  captureChanged,
+  hydrateManifest,
+  needsOwnerCapture,
+  storeOwner,
+  validateManifest,
+  verifyOwnerReference,
+} from "./incremental_backup.mjs";
+export { archiveLocation, recoveryPolicy } from "./recovery_format.mjs";
 
 function validateHead(value, recoveryId, now) {
   const location = archiveLocation(recoveryId);
   if (
-    value?.format !== "hisaab-recovery-head" || value.version !== 1 ||
+    value?.format !== "hisaab-recovery-head" ||
+    ![1, 2].includes(value.version) ||
     value.recoveryId !== recoveryId ||
     !/^[a-f0-9]{64}$/.test(value.sha256 ?? "") ||
     !value.objectKey?.startsWith(location.snapshots) ||
@@ -64,6 +55,24 @@ async function currentHead(store, key, recoveryId, now) {
   };
 }
 
+async function readEnvelope({ store, key, recoveryId, head, now }) {
+  const object = await store.get(head.objectKey);
+  if (!object || hash(object.bytes) !== head.sha256) fail();
+  const value = open(object.bytes, key);
+  if (
+    value?.format !== "hisaab-recovery-archive" ||
+    value.version !== head.version ||
+    value.recoveryId !== recoveryId || value.expiresAt !== head.expiresAt ||
+    timestamp(value.expiresAt, now, true) <= now
+  ) fail();
+  const capturedAt = value.version === 1
+    ? value.snapshot?.createdAt
+    : value.manifest?.createdAt;
+  if (capturedAt !== head.checkpoint) fail();
+  if (value.version === 2) validateManifest(value.manifest, recoveryId, now);
+  return value;
+}
+
 export async function inspectArchive(
   { store, key, recoveryId, now = Date.now(), full = false },
 ) {
@@ -85,19 +94,23 @@ export async function inspectArchive(
     : "healthy";
   let snapshot;
   if (full) {
-    const object = await store.get(value.objectKey);
-    if (!object || hash(object.bytes) !== value.sha256) fail();
-    const envelope = open(object.bytes, key);
-    if (
-      envelope?.format !== "hisaab-recovery-archive" ||
-      envelope.version !== 1 ||
-      envelope.recoveryId !== recoveryId ||
-      envelope.expiresAt !== value.expiresAt ||
-      envelope.snapshot?.createdAt !== value.checkpoint ||
-      timestamp(value.expiresAt, now, true) <= now
-    ) fail();
-    checkpointAge(envelope.snapshot, now);
-    snapshot = envelope.snapshot;
+    const envelope = await readEnvelope({
+      store,
+      key,
+      recoveryId,
+      head: value,
+      now,
+    });
+    snapshot = envelope.version === 1
+      ? envelope.snapshot
+      : await hydrateManifest({
+        store,
+        key,
+        recoveryId,
+        manifest: envelope.manifest,
+        now,
+      });
+    checkpointAge(snapshot, now);
   }
   return {
     status,
@@ -112,19 +125,18 @@ export async function inspectArchive(
 
 // Use a dedicated unversioned private bucket. A delete marker is not erasure.
 export async function pruneArchives({ store, recoveryId, now = Date.now() }) {
-  const { snapshots } = archiveLocation(recoveryId);
+  const { snapshots, owners } = archiveLocation(recoveryId);
   let removed = 0;
-  for await (const object of store.list(snapshots)) {
-    const match = /^(\d{13})-[a-f0-9-]{36}\.hisaab-service$/.exec(
-      object.key.slice(snapshots.length),
-    );
-    if (!object.key.startsWith(snapshots) || !match) fail();
-    if (Number(match[1]) + recoveryPolicy.retentionMs > now) continue;
-    await store.remove(object.key);
-    if (await store.get(object.key)) {
-      throw Error("Archive deletion not verified.");
+  for (const prefix of [snapshots, owners]) {
+    for await (const object of store.list(prefix)) {
+      const capturedAt = objectTime(object.key, prefix);
+      if (capturedAt + recoveryPolicy.retentionMs > now) continue;
+      await store.remove(object.key);
+      if (await store.head(object.key)) {
+        throw Error("Archive deletion not verified.");
+      }
+      removed++;
     }
-    removed++;
   }
   return removed;
 }
@@ -139,6 +151,9 @@ export async function publishArchive(
     throw Error("Capture is too old to publish as healthy.");
   }
   const prior = await currentHead(store, key, recoveryId, startedAt);
+  if (prior?.value.version === 2) {
+    throw Error("Use segmented refresh after archive migration.");
+  }
   if (
     prior &&
     Date.parse(prior.value.checkpoint) >= Date.parse(snapshot.createdAt)
@@ -192,8 +207,185 @@ export async function publishArchive(
   return { ...result, uploadedBytes: bytes.length, expiredRemoved: removed };
 }
 
-export async function runBackup({ db, ...options }) {
-  return publishArchive({ ...options, snapshot: await capture(db) });
+export async function publishIncremental(
+  {
+    store,
+    key,
+    recoveryId,
+    captureChanges,
+    clock = Date.now,
+    forceRefresh = false,
+  },
+) {
+  const start = clock();
+  await store.assertUnversioned();
+  const prior = await currentHead(store, key, recoveryId, start);
+  let previous = null;
+  if (prior) {
+    const envelope = await readEnvelope({
+      store,
+      key,
+      recoveryId,
+      head: prior.value,
+      now: start,
+    });
+    if (envelope.version === 2) previous = envelope.manifest;
+    else {
+      // First segmented publication must also detect a rollback relative to
+      // the legacy full checkpoint. Its owners are all recaptured once.
+      checkpointAge(envelope.snapshot, start);
+      const counts = new Map();
+      for (const receipt of envelope.snapshot.receipts) {
+        counts.set(receipt.owner_id, (counts.get(receipt.owner_id) ?? 0) + 1);
+      }
+      previous = {
+        owners: envelope.snapshot.spaces.map((space) => ({
+          marker: {
+            owner_id: space.owner_id,
+            cursor: String(space.cursor),
+            restore_epoch: space.restore_epoch,
+            receipt_count: String(counts.get(space.owner_id) ?? 0),
+          },
+          capturedAt: new Date(start - recoveryPolicy.ownerRefreshMs)
+            .toISOString(),
+        })),
+      };
+    }
+  }
+  const delta = await captureChanges(previous, start);
+  if (
+    delta?.format !== "hisaab-recovery-delta" || delta.version !== 1 ||
+    !Array.isArray(delta.markers) || !Array.isArray(delta.spaces) ||
+    !Array.isArray(delta.receipts) || !Array.isArray(delta.revocations)
+  ) fail();
+  const capturedAt = timestamp(delta.createdAt, start);
+  if (
+    start - capturedAt >= recoveryPolicy.warningAgeMs ||
+    (prior && Date.parse(prior.value.checkpoint) >= capturedAt)
+  ) fail();
+  const old = new Map(
+    (previous?.owners ?? []).map((ref) => [ref.marker.owner_id, ref]),
+  );
+  const currentOwners = new Set(delta.markers.map((marker) => marker.owner_id));
+  const revokedOwners = new Set(
+    delta.revocations.map((record) => record.owner_id),
+  );
+  for (const ownerId of old.keys()) {
+    if (!currentOwners.has(ownerId) && !revokedOwners.has(ownerId)) {
+      throw Error("An owner disappeared without a deletion record.");
+    }
+  }
+  for (const ownerId of currentOwners) {
+    if (revokedOwners.has(ownerId)) {
+      throw Error("Deleted records must be finalized before capture.");
+    }
+  }
+  const changed = new Map();
+  for (const space of delta.spaces) {
+    if (changed.has(space.owner_id)) fail();
+    changed.set(space.owner_id, space);
+  }
+  const grouped = new Map();
+  for (const receipt of delta.receipts) {
+    if (!changed.has(receipt.owner_id)) fail();
+    if (!grouped.has(receipt.owner_id)) grouped.set(receipt.owner_id, []);
+    grouped.get(receipt.owner_id).push(receipt);
+  }
+  const owners = [], seen = new Set();
+  let uploadedBytes = 0, changedOwners = 0;
+  for (const marker of delta.markers) {
+    if (seen.has(marker.owner_id)) fail();
+    seen.add(marker.owner_id);
+    const previousRef = old.get(marker.owner_id);
+    let ref;
+    if (needsOwnerCapture(marker, previousRef, capturedAt) || forceRefresh) {
+      const space = changed.get(marker.owner_id);
+      if (!space) fail();
+      ref = await storeOwner({
+        store,
+        key,
+        recoveryId,
+        marker,
+        space,
+        receipts: grouped.get(marker.owner_id) ?? [],
+        createdAt: delta.createdAt,
+        now: clock(),
+      });
+      changed.delete(marker.owner_id);
+      uploadedBytes += ref.bytes;
+      changedOwners++;
+    } else {
+      if (changed.has(marker.owner_id)) fail();
+      ref = previousRef;
+    }
+    await verifyOwnerReference({ store, ref, now: clock() });
+    owners.push(ref);
+  }
+  if (changed.size) fail();
+  const manifest = {
+    format: "hisaab-recovery-manifest",
+    version: 1,
+    recoveryId,
+    createdAt: delta.createdAt,
+    owners,
+    revocations: delta.revocations,
+  };
+  validateManifest(manifest, recoveryId, clock());
+  const expiresAt = new Date(capturedAt + recoveryPolicy.retentionMs)
+    .toISOString();
+  const objectKey = `${
+    archiveLocation(recoveryId).snapshots
+  }${capturedAt}-${randomUUID()}.hisaab-service`;
+  const bytes = seal({
+    format: "hisaab-recovery-archive",
+    version: 2,
+    recoveryId,
+    expiresAt,
+    manifest,
+  }, key);
+  await store.put(objectKey, bytes, { absent: true });
+  const remote = await store.get(objectKey);
+  if (!remote || hash(remote.bytes) !== hash(bytes)) fail();
+  validateManifest(open(remote.bytes, key).manifest, recoveryId, clock());
+  const removed = await pruneArchives({ store, recoveryId, now: clock() });
+  if (clock() - capturedAt >= recoveryPolicy.warningAgeMs) {
+    throw Error("Upload missed the freshness margin.");
+  }
+  const verifiedAt = new Date(clock()).toISOString();
+  const head = {
+    format: "hisaab-recovery-head",
+    version: 2,
+    recoveryId,
+    checkpoint: delta.createdAt,
+    expiresAt,
+    verifiedAt,
+    retentionVerifiedAt: verifiedAt,
+    objectKey,
+    sha256: hash(bytes),
+  };
+  await store.put(
+    archiveLocation(recoveryId).head,
+    seal(head, key),
+    prior ? { etag: prior.etag } : { absent: true },
+  );
+  const result = await inspectArchive({ store, key, recoveryId, now: clock() });
+  if (Date.parse(result.checkpoint) < capturedAt) fail();
+  return {
+    ...result,
+    uploadedBytes: uploadedBytes + bytes.length,
+    changedOwners,
+    reusedOwners: owners.length - changedOwners,
+    expiredRemoved: removed,
+  };
+}
+
+export async function runBackup({ db, forceRefresh = false, ...options }) {
+  return publishIncremental({
+    ...options,
+    forceRefresh,
+    captureChanges: (previous, now) =>
+      captureChanged(db, previous, now, { forceRefresh }),
+  });
 }
 
 // This counter lives outside database snapshots. Failed restores burn a number;

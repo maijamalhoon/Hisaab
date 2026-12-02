@@ -87,15 +87,39 @@ export function checkpointAge(snapshot, now = Date.now()) {
   }
   return Math.max(0, age);
 }
+
+// RPO measures data at risk at the incident, not time spent restoring service.
+// The current clock still validates that the checkpoint/incident are plausible.
+export function recoveryPointAge(
+  snapshot,
+  { incidentAt, now = Date.now() } = {},
+) {
+  const age = checkpointAge(snapshot, now);
+  if (incidentAt == null) return age;
+  if (
+    typeof incidentAt !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(incidentAt)
+  ) {
+    throw Error("Supply the verified incident time in UTC.");
+  }
+  const instant = Date.parse(incidentAt);
+  if (
+    !Number.isFinite(instant) || instant > now + 60000 ||
+    new Date(instant).toISOString().slice(0, 19) !== incidentAt.slice(0, 19)
+  ) {
+    throw Error("Invalid incident time.");
+  }
+  return checkpointAge(snapshot, instant);
+}
 export async function restore(
   db,
   snapshot,
-  { currentRevocations, allowStale = false, restoreEpoch } = {},
+  { currentRevocations, allowStale = false, restoreEpoch, incidentAt } = {},
 ) {
   if (!Array.isArray(currentRevocations)) {
     throw Error("Supply current independent revocations before restoring.");
   }
-  const age = checkpointAge(snapshot);
+  const age = recoveryPointAge(snapshot, { incidentAt });
   if (
     !Number.isInteger(restoreEpoch) || restoreEpoch < 2 ||
     restoreEpoch > 2147483647 ||
@@ -191,11 +215,15 @@ if (
   try {
     if (command === "check") {
       const snapshot = open(await fs.readFile(file), key),
-        age = checkpointAge(snapshot);
+        age = recoveryPointAge(snapshot, {
+          incidentAt: process.env.HISAAB_INCIDENT_AT || undefined,
+        });
       console.log(
         JSON.stringify({
           checkpoint: snapshot.createdAt,
-          ageSeconds: Math.round(age / 1000),
+          checkpointAgeSecondsNow: Math.round(checkpointAge(snapshot) / 1000),
+          recoveryPointAgeSeconds: Math.round(age / 1000),
+          incidentAt: process.env.HISAAB_INCIDENT_AT ?? null,
           withinOneHour: age <= 3600000,
         }),
       );
@@ -237,6 +265,7 @@ if (
             await restore(db, snapshot, {
               currentRevocations: revocations.revocations,
               restoreEpoch: Number(process.env.HISAAB_RESTORE_EPOCH),
+              incidentAt: process.env.HISAAB_INCIDENT_AT || undefined,
             }),
           ),
         );

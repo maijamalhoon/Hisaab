@@ -11,6 +11,18 @@ import {
   restore,
   seal,
 } from "../../supabase/operations/service_backup.mjs";
+import {
+  allocateRestoreEpoch,
+  archiveLocation,
+  inspectArchive,
+  runBackup,
+} from "../../supabase/operations/recovery_archive.mjs";
+import {
+  captureChanged,
+  recoveryMetadataSql,
+} from "../../supabase/operations/incremental_backup.mjs";
+import { MemoryStore } from "../../supabase/operations/test/support/memory_archive_store.mjs";
+import { RevocationJournal } from "../../supabase/functions/_shared/revocation_journal.mjs";
 import { reconcileDeletions } from "../../supabase/operations/recovery_worker.mjs";
 const root = path.dirname(fileURLToPath(import.meta.url));
 globalThis.self = globalThis;
@@ -41,7 +53,7 @@ const cluster = new EmbeddedPostgres({
   onLog: (m) => log.push(String(m)),
   onError: (m) => log.push(String(m)),
 });
-let db, started = false;
+let db, started = false, incremental;
 const check = async (name, fn) => {
   await fn();
   results.push({ name, status: "PASS" });
@@ -669,6 +681,253 @@ try {
         limitation:
           "Local synthetic recovery; off-site scheduler/retention and hosted identity restoration require a deployed drill.",
       });
+    },
+  );
+  await check(
+    "changed-owner backups capture receipt-only review and a consistent concurrent-write snapshot",
+    async () => {
+      const store = new MemoryStore(),
+        key = "7a".repeat(32),
+        recoveryId = "pg-changed-backup";
+      let clock = Date.now(), protocolBytes = 0;
+      const countBytes = (bytes) => protocolBytes += bytes.length;
+      db.connection.stream.on("data", countBytes);
+      const backup = () =>
+        runBackup({ db, store, key, recoveryId, clock: () => clock });
+      try {
+        const initial = await backup();
+        assert(initial.changedOwners === 50, "initial 50-owner baseline");
+        clock = Math.max(Date.now(), clock + 1);
+        const start = protocolBytes,
+          unchanged = await backup(),
+          unchangedProtocolBytes = protocolBytes - start;
+        assert(
+          unchanged.changedOwners === 0 && unchanged.reusedOwners === 50,
+          "unchanged owners reused",
+        );
+        const selected = (await db.query(
+          "SELECT * FROM hisaab.sync_spaces ORDER BY owner_id LIMIT 1",
+        )).rows[0];
+        const sid = randomUUID();
+        await db.query("INSERT INTO auth.sessions VALUES($1,$2,null)", [
+          sid,
+          selected.owner_id,
+        ]);
+        await db.query("SET ROLE service_role");
+        const review = await commit(
+          selected.owner_id,
+          sid,
+          "incremental_review",
+          "c".repeat(64),
+          selected.cursor,
+          null,
+          { status: "review", reason: "Synthetic conflict" },
+        );
+        await db.query("RESET ROLE");
+        assert(
+          review.status === "review",
+          "review receipt committed without state change",
+        );
+        clock = Math.max(Date.now(), clock + 1);
+        const reviewed = await backup();
+        assert(reviewed.changedOwners === 1, "receipt-only change captured");
+        const head = open(
+          (await store.get(archiveLocation(recoveryId).head)).bytes,
+          key,
+        );
+        const manifest =
+          open((await store.get(head.objectKey)).bytes, key).manifest;
+        const aged = {
+          ...manifest,
+          owners: manifest.owners.map((ref) => ({
+            ...ref,
+            capturedAt: new Date(clock - 7 * 86400000).toISOString(),
+          })),
+        };
+        const secondary = new pg.Client({
+          host: "127.0.0.1",
+          port: 56443,
+          user: "test_admin",
+          password: "synthetic-only",
+          database: "postgres",
+        });
+        await secondary.connect();
+        try {
+          const updated = engine({
+            state: selected.state,
+            op: "during_capture",
+            kind: "income",
+            payload: {
+              accountId: selected.state.accounts[0].id,
+              amountMinor: "1000",
+              date: "2026-12-02",
+            },
+          });
+          assert(
+            updated.status === "accepted",
+            "concurrent financial command valid",
+          );
+          let concurrent = false;
+          const delta = await captureChanged(
+            {
+              query: async (sql, args) => {
+                const result = await db.query(sql, args);
+                if (sql === recoveryMetadataSql) {
+                  await secondary.query("SET ROLE service_role");
+                  const outcome = (await secondary.query(
+                    "SELECT public.hisaab_sync_commit($1,$2,$3,$4,$5,$6,$7) AS r",
+                    [
+                      selected.owner_id,
+                      sid,
+                      "during_capture",
+                      "d".repeat(64),
+                      selected.cursor,
+                      updated.state,
+                      { status: "accepted" },
+                    ],
+                  )).rows[0].r;
+                  assert(
+                    outcome.status === "accepted",
+                    "second connection committed during capture",
+                  );
+                  concurrent = true;
+                }
+                return result;
+              },
+            },
+            aged,
+            clock,
+          );
+          assert(concurrent, "concurrent transaction exercised");
+          const frozen = delta.spaces.find((row) =>
+            row.owner_id === selected.owner_id
+          );
+          assert(
+            frozen.cursor === selected.cursor &&
+              JSON.stringify(frozen.state) === JSON.stringify(selected.state),
+            "payload stays on metadata transaction snapshot",
+          );
+          assert(
+            delta.receipts.filter((r) => r.owner_id === selected.owner_id)
+              .length === 2,
+            "receipt snapshot consistent",
+          );
+        } finally {
+          await secondary.end();
+        }
+        clock = Math.max(Date.now(), clock + 1);
+        assert(
+          (await backup()).changedOwners === 1,
+          "next checkpoint captures concurrent commit",
+        );
+        const assembled = (await inspectArchive({
+          store,
+          key,
+          recoveryId,
+          full: true,
+          now: clock,
+        })).snapshot;
+        const full = await capture(db);
+        for (const row of full.spaces) {
+          const recovered = assembled.spaces.find((s) =>
+            s.owner_id === row.owner_id
+          );
+          assert(
+            JSON.stringify(recovered.state) === JSON.stringify(row.state),
+            "composed exact projection",
+          );
+        }
+        assert(
+          assembled.receipts.length === full.receipts.length,
+          "complete accepted and review receipts",
+        );
+        const target = assembled.spaces.find((s) =>
+          s.owner_id === selected.owner_id
+        );
+        assert(
+          BigInt(target.cursor) === BigInt(selected.cursor) + 1n,
+          "consistent later cursor",
+        );
+        incremental = { store, key, recoveryId, snapshot: assembled };
+        results.push({
+          incrementalCapture: {
+            unchangedProtocolBytes,
+            unchangedOwners: 50,
+            changedOwnerAfterReview: 1,
+            concurrency:
+              "separate PostgreSQL connection committed after metadata read",
+          },
+        });
+      } finally {
+        db.connection.stream.removeListener("data", countBytes);
+      }
+    },
+  );
+  await check(
+    "segmented checkpoint restores exact history and receipts with independent revocation and fresh epoch",
+    async () => {
+      const { store, key, recoveryId, snapshot } = incremental;
+      const journalStore = new MemoryStore(),
+        journal = new RevocationJournal({
+          store: journalStore,
+          key: "9a".repeat(32),
+          recoveryId,
+        });
+      await journal.initialize();
+      const removed = snapshot.spaces[0].owner_id;
+      await journal.revoke(removed);
+      const latest = await journal.export();
+      const epoch = await allocateRestoreEpoch({
+        store,
+        key,
+        recoveryId,
+        snapshot,
+      });
+      await db.query("TRUNCATE hisaab.sync_spaces CASCADE");
+      const actual = await restore(db, snapshot, {
+        currentRevocations: latest.revocations,
+        restoreEpoch: epoch,
+      });
+      assert(
+        actual.restoredUsers === 49,
+        "independently revoked owner excluded",
+      );
+      const restored = await capture(db);
+      assert(
+        restored.spaces.length === 49 &&
+          !restored.spaces.some((s) => s.owner_id === removed),
+        "deleted owner cannot return",
+      );
+      for (const row of restored.spaces) {
+        const original = snapshot.spaces.find((s) =>
+          s.owner_id === row.owner_id
+        );
+        assert(
+          row.restore_epoch === epoch &&
+            JSON.stringify(original.state) === JSON.stringify(row.state),
+          "exact financial state with fresh epoch",
+        );
+      }
+      const expected = snapshot.receipts.filter((r) => r.owner_id !== removed);
+      assert(
+        restored.receipts.length === expected.length,
+        "every surviving receipt restored",
+      );
+      for (const row of restored.receipts) {
+        const original = expected.find((r) =>
+          r.owner_id === row.owner_id && r.op_id === row.op_id
+        );
+        assert(
+          original?.payload_hash === row.payload_hash &&
+            JSON.stringify(original.result) === JSON.stringify(row.result),
+          "exact operation identity/result",
+        );
+      }
+      assert(
+        (await db.query("SELECT count(*)::int n FROM auth.sessions")).rows[0]
+          .n === 0,
+        "sessions not revived",
+      );
     },
   );
   await fs.writeFile(

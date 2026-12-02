@@ -1,4 +1,5 @@
 import test from "node:test";
+import { MemoryStore } from "./support/memory_archive_store.mjs";
 import assert from "node:assert/strict";
 import { createCipheriv, randomBytes } from "node:crypto";
 import { checkpointAge, open, seal } from "../service_backup.mjs";
@@ -22,39 +23,6 @@ const snapshot = (at = now, extra = {}) => ({
   revocations: [],
   ...extra,
 });
-class MemoryStore {
-  objects = new Map();
-  revision = 0;
-  versioned = false;
-  noDelete = false;
-  async assertUnversioned() {
-    if (this.versioned) throw Error("versioned");
-  }
-  async get(k) {
-    return this.objects.get(k) ?? null;
-  }
-  async put(k, bytes, { absent, etag }) {
-    const old = this.objects.get(k);
-    if (absent ? !!old : old?.etag !== etag) {
-      const error = Error("PreconditionFailed");
-      error.name = "PreconditionFailed";
-      throw error;
-    }
-    this.objects.set(k, {
-      bytes: Buffer.from(bytes),
-      etag: `"${++this.revision}"`,
-    });
-  }
-  async *list(prefix) {
-    for (const key of this.objects.keys()) {
-      if (key.startsWith(prefix)) yield { key };
-    }
-  }
-  async remove(k) {
-    if (!this.noDelete) this.objects.delete(k);
-  }
-  close() {}
-}
 const options = (store, clock = () => now) => ({
   store,
   key,
