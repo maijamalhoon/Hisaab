@@ -88,7 +88,6 @@ Future<void> _closeForm(BuildContext context, bool dirty) async {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Discard this draft?'),
-        content: const Text('Nothing has been recorded yet.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -370,10 +369,7 @@ class _PersonFormState extends State<_PersonForm> {
             if (mounted && value != null) setState(() => _photo = value);
           } catch (_) {
             if (mounted) {
-              setState(
-                () =>
-                    _error = 'Choose an image under 3 MB, or keep your avatar.',
-              );
+              setState(() => _error = 'Photo · Max 3 MB');
             }
           }
         },
@@ -405,7 +401,6 @@ class _PersonFormState extends State<_PersonForm> {
         ),
       ),
       const SizedBox(height: 12),
-      const Text('Only you can see this person. No invitation is sent.'),
       if (_error != null) _ErrorText(_error!),
       const SizedBox(height: 22),
       SaveButton(busy: _busy, label: 'Add person', onPressed: _save),
@@ -586,23 +581,46 @@ class _EntryFormState extends State<_EntryForm> {
               ),
               const SizedBox(height: 14),
               if (_kind == MovementKind.transfer) ...[
-                Text('From', style: Theme.of(context).textTheme.bodySmall),
-                Text(reviewedState.accounts[accountId]!.name),
+                VisualFact(
+                  icon: accountIcon(reviewedState.accounts[accountId]!.kind),
+                  label: 'From',
+                  value: reviewedState.accounts[accountId]!.name,
+                ),
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
                   child: ExcludeSemantics(
                     child: Icon(Icons.arrow_downward_rounded, size: 20),
                   ),
                 ),
-                Text('To', style: Theme.of(context).textTheme.bodySmall),
-                Text(reviewedState.accounts[toAccountId]!.name),
+                VisualFact(
+                  icon: accountIcon(reviewedState.accounts[toAccountId]!.kind),
+                  label: 'To',
+                  value: reviewedState.accounts[toAccountId]!.name,
+                ),
                 const SizedBox(height: 14),
               ] else
-                Text(reviewedState.accounts[accountId]!.name),
-              if (_needsPerson) Text(reviewedState.people[personId]!.name),
+                VisualFact(
+                  icon: accountIcon(reviewedState.accounts[accountId]!.kind),
+                  label: 'Account',
+                  value: reviewedState.accounts[accountId]!.name,
+                ),
+              if (_needsPerson)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Row(
+                    children: [
+                      PersonAvatar(reviewedState.people[personId]!, size: 36),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(reviewedState.people[personId]!.name),
+                      ),
+                    ],
+                  ),
+                ),
               if (widget.correction != null)
-                const Text(
-                  'The original stays in history as reversed. This replacement saves with it.',
+                const VisualFact(
+                  icon: Icons.history_rounded,
+                  label: 'Correction',
                 ),
               if (_kind == MovementKind.expense ||
                   _kind == MovementKind.recoverable ||
@@ -613,33 +631,41 @@ class _EntryFormState extends State<_EntryForm> {
               Text('Date · ${friendlyDate(context, date)}'),
               if (_kind == MovementKind.recoverable) ...[
                 const SizedBox(height: 12),
-                Text('Your expense: ${_format(amount - recoverable)}'),
-                Text('Owed to you: ${_format(recoverable)}'),
+                VisualFact(
+                  icon: Icons.receipt_long_outlined,
+                  label: 'Your expense',
+                  value: _format(amount - recoverable),
+                ),
+                VisualFact(
+                  icon: Icons.south_west_rounded,
+                  label: 'Owed to you',
+                  value: _format(recoverable),
+                ),
               ],
-              if (_kind == MovementKind.refund)
-                const Text('Reduces category spending in the month received.'),
               if ((_isLoan || _kind == MovementKind.recoverable) &&
                   dueDate != null)
                 Text('Due · $dueDate'),
               if (_isSettlement) ...[
                 const SizedBox(height: 14),
-                Text('Debt settled: ${_format(allocated)}'),
+                VisualFact(
+                  icon: Icons.handshake_outlined,
+                  label: 'Debt settled',
+                  value: _format(allocated),
+                ),
                 if (excess > BigInt.zero)
                   Padding(
                     padding: const EdgeInsets.only(top: 12),
-                    child: Text(
-                      '${_format(excess)} extra will create a separate '
-                      '${_kind == MovementKind.receive ? 'amount you owe back' : 'amount owed to you'}.',
+                    child: VisualFact(
+                      icon: _kind == MovementKind.receive
+                          ? Icons.north_east_rounded
+                          : Icons.south_west_rounded,
+                      label: _kind == MovementKind.receive
+                          ? 'Extra · you owe'
+                          : 'Extra · owed to you',
+                      value: _format(excess),
                     ),
                   ),
               ],
-              if (_kind == MovementKind.lend || _kind == MovementKind.borrow)
-                const Padding(
-                  padding: EdgeInsets.only(top: 12),
-                  child: Text(
-                    'Account and debt update together. Net worth stays the same.',
-                  ),
-                ),
             ],
           ),
         ),
@@ -814,7 +840,7 @@ class _EntryFormState extends State<_EntryForm> {
         changedSelection = true;
       }
       if (changedSelection) {
-        _error = 'A selected record changed. Choose again before saving.';
+        _error = 'Selection changed · Choose again';
       }
       return _FormLayout(
         title: widget.correction == null
@@ -1141,11 +1167,7 @@ String? _amountError(
   }
 }
 
-String _message(Object error) => switch (error) {
-  DomainValidationException e => e.message,
-  MoneyParseException e => e.message,
-  _ => 'Could not save. Your draft is here. Please try again.',
-};
+String _message(Object error) => failureText(error);
 
 class _ErrorText extends StatelessWidget {
   const _ErrorText(this.message);

@@ -82,8 +82,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       if (kind == MovementKind.recoverable) {
-        expect(find.text('Your expense: Rs 400'), findsOneWidget);
-        expect(find.text('Owed to you: Rs 800'), findsOneWidget);
+        expect(find.widgetWithText(VisualFact, 'Rs 400'), findsOneWidget);
+        expect(find.widgetWithText(VisualFact, 'Rs 800'), findsOneWidget);
       }
       await tester.ensureVisible(find.text('Record'));
       await tester.pumpAndSettle();
@@ -255,10 +255,7 @@ void main() {
     await c.editAccount(account, 'Bank', true);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(
-      find.text('A selected record changed. Choose again before saving.'),
-      findsOneWidget,
-    );
+    expect(find.text('Selection changed · Choose again'), findsOneWidget);
     expect(c.state.accounts[account]!.balanceMinor, BigInt.from(100000));
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -513,7 +510,7 @@ void main() {
       await tester.tap(find.text('Save changes'));
       await tester.pumpAndSettle();
       expect(b.state.people[id]!.name, 'Changed online');
-      expect(find.textContaining('changed on another device'), findsOneWidget);
+      expect(find.textContaining('Details changed'), findsOneWidget);
       expect(
         tester
             .widget<TextFormField>(find.byType(TextFormField).first)

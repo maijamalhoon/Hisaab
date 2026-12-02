@@ -38,6 +38,8 @@ Unnecessary decorative dots/bobbing, the first-use illustration block, functiona
 
 People and profile use circular uploads or eight offline illustrated choices, with colour selection and a Surprise me action. Original generated artwork, stable catalog mapping and the exact prompt are documented in `app/assets/avatars/README.md`. Choices survive command sync and portable restore. [Actual avatar chooser](../assets/ux/avatar-choices.png) and [People screen](../assets/ux/people.png) use fictional records.
 
+The owner's later instruction removes explanatory paragraphs throughout the app. Welcome/auth, empty states, settings, profile, financial reviews, budgets, reminders, sync, lock and backup/data screens now use short labels and visual facts. Shared-expense review uses account/person icons and separate expense/receivable values; write-off uses remaining debt, cash change and signed net-worth change. Repeated hints and status explanations are removed; concise validation and confirmation choices remain. The approved scope records this direction explicitly.
+
 This completes the defined code/widget audit, not every physical/OEM condition or subjective user acceptance. Production provider flags remain false and no APK has been published/installed in this iteration.
 
 ### Live-edit follow-up

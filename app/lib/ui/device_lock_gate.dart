@@ -101,7 +101,7 @@ class _UnlockScreenState extends State<_UnlockScreen> {
         setState(
           () => _error = biometric
               ? 'Use your PIN to continue.'
-              : 'Incorrect PIN. Try again.',
+              : 'Incorrect PIN',
         );
       }
     } catch (_) {
@@ -109,7 +109,7 @@ class _UnlockScreenState extends State<_UnlockScreen> {
         setState(
           () => _error = widget.lock.waitSeconds > 0
               ? 'Try again in ${widget.lock.waitSeconds} seconds.'
-              : 'Unlock could not finish. Try your PIN.',
+              : 'Unlock failed · Use PIN',
         );
       }
     } finally {
@@ -189,8 +189,17 @@ class _UnlockScreenState extends State<_UnlockScreen> {
                   children: [
                     Padding(
                       padding: EdgeInsets.all(12),
-                      child: Text(
-                        'Try enabled biometrics or your saved PIN. There is no PIN bypass. Keep this installation and its records. An encrypted backup and recovery key can restore financial records in a fresh matching space; account sign-in alone cannot recover unsynced device data.',
+                      child: Column(
+                        children: [
+                          VisualFact(
+                            icon: Icons.fingerprint_rounded,
+                            label: 'PIN or biometrics',
+                          ),
+                          VisualFact(
+                            icon: Icons.key_rounded,
+                            label: 'Restore: backup + key',
+                          ),
+                        ],
                       ),
                     ),
                   ],
@@ -277,9 +286,6 @@ class _DeviceLockSettingsState extends State<DeviceLockSettings> {
             style: Theme.of(context).textTheme.headlineSmall,
           ),
           const SizedBox(height: 12),
-          const Text(
-            'Locks when you leave Hisaab and after restart. Keep an encrypted backup and its recovery key before relying on app lock.',
-          ),
           const SizedBox(height: 20),
           if (widget.lock.enabled)
             _field(_current, 'Current PIN', widget.lock.pinLength),
@@ -328,9 +334,6 @@ class _DeviceLockSettingsState extends State<DeviceLockSettings> {
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Use device biometrics'),
-              subtitle: const Text(
-                'Enter your current PIN, then confirm with a supported enrolled biometric.',
-              ),
               value: widget.lock.biometricEnabled,
               onChanged: _busy
                   ? null

@@ -24,9 +24,6 @@ class _UnavailableRecord extends StatelessWidget {
           style: Theme.of(context).textTheme.titleLarge,
         ),
         const SizedBox(height: 12),
-        const Text(
-          'This record is no longer in the current data. Check Sync & review for changes that need attention.',
-        ),
         const SizedBox(height: 20),
         OutlinedButton(
           onPressed: () => Navigator.of(context).push(
@@ -94,9 +91,7 @@ class PersonPage extends StatelessWidget {
             if (person.archived)
               const Padding(
                 padding: EdgeInsets.only(top: 16),
-                child: Text(
-                  'Archived. Restore this person to record new activity. Open debts and history stay.',
-                ),
+                child: Text('Archived'),
               ),
             const SizedBox(height: 26),
             Wrap(
@@ -169,8 +164,6 @@ class PersonPage extends StatelessWidget {
             SectionTitle(
               obligations.isEmpty ? 'All clear' : 'Open obligations',
             ),
-            if (obligations.isEmpty)
-              const Text('Your history stays right here.'),
             for (final ob in obligations)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
@@ -300,9 +293,6 @@ class BillsPage extends StatelessWidget {
                     SizedBox(height: 16),
                     Text('Nothing waiting.'),
                     SizedBox(height: 8),
-                    Text(
-                      'Keep one-time unpaid bills here. Adding a bill does not move money.',
-                    ),
                   ],
                 ),
               ),
@@ -446,9 +436,7 @@ class AccountPage extends StatelessWidget {
             if (account.archived)
               const Padding(
                 padding: EdgeInsets.only(top: 16),
-                child: Text(
-                  'Archived. Restore this account to record new money. Its balance still counts.',
-                ),
+                child: Text('Archived'),
               ),
             const SizedBox(height: 20),
             FilledButton.icon(
@@ -545,10 +533,7 @@ class _ActivityPageState extends State<ActivityPage> {
                     SizedBox(height: 16),
                     Text('Your story starts here.'),
                     SizedBox(height: 8),
-                    Text(
-                      'New entries will appear here. Archived entries are available above.',
-                      textAlign: TextAlign.center,
-                    ),
+                    Text('No activity', textAlign: TextAlign.center),
                   ],
                 ),
               ),
@@ -701,16 +686,13 @@ class EntryRow extends StatelessWidget {
                 const SizedBox(height: 12),
                 Text(
                   controller.sync == null
-                      ? 'Local - saved on this device'
+                      ? 'Local'
                       : switch (entry.syncStatus) {
                           SyncItemStatus.localCommitted ||
-                          SyncItemStatus.uploading =>
-                            'Pending - saved on this device',
-                          SyncItemStatus.accepted => 'Synced - accepted online',
-                          SyncItemStatus.needsReview =>
-                            'Conflict - needs your review',
-                          SyncItemStatus.failed =>
-                            'Upload failed - device record kept',
+                          SyncItemStatus.uploading => 'Pending',
+                          SyncItemStatus.accepted => 'Synced',
+                          SyncItemStatus.needsReview => 'Conflict',
+                          SyncItemStatus.failed => 'Sync failed',
                         },
                 ),
                 if (entry.kind != LedgerEntryKind.archiveChange)
@@ -739,8 +721,9 @@ class EntryRow extends StatelessWidget {
                   ),
                 if (entry.kind == LedgerEntryKind.recategorization &&
                     entry.reversedEntryId != null)
-                  const Text(
-                    'Category correction. Original entry kept in history.',
+                  const VisualFact(
+                    icon: Icons.history_rounded,
+                    label: 'Category correction',
                   ),
                 if (!entry.isReversed &&
                     {
@@ -849,8 +832,9 @@ class EntryRow extends StatelessWidget {
                           context: context,
                           builder: (context) => AlertDialog(
                             title: const Text('Reverse this entry?'),
-                            content: const Text(
-                              'Linked balances will be restored. The history stays visible.',
+                            content: const VisualFact(
+                              icon: Icons.history_rounded,
+                              label: 'Restore linked balances',
                             ),
                             actions: [
                               TextButton(

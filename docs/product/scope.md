@@ -80,6 +80,8 @@ Home clarifies Bank & cash, You are owed, You owe, due soon/overdue items, net w
 
 Use meaningful animation, optional haptics and gentle distinctive sounds respecting system settings. No fabricated trends, credit-like score, ungrounded safe-to-spend estimate, repetitive engagement nudges or streaks. Insights show actual inputs and period.
 
+Owner clarification, 2026-12-02: remove explanatory paragraphs and repeated guidance from the app. Communicate through icons, portraits, direction, exact amounts and short labels. Keep action names, financial facts, concise validation and confirmation choices. Technical explanations belong in project documentation.
+
 Support system/light/dark themes, accessible contrast, scalable text, screen readers, visible keyboard focus, colour-independent meaning, reduced motion, usable touch targets and reliable keyboard/back behaviour. Remove unwanted decorative outlines without removing necessary accessibility focus.
 
 ## Offline, recovery and ownership

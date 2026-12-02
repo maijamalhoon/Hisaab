@@ -143,10 +143,7 @@ void main() {
 
         await change('Changed online');
         await tap(tester, save);
-        expect(
-          find.textContaining('changed on another device'),
-          findsOneWidget,
-        );
+        expect(find.textContaining('Details changed'), findsOneWidget);
         expect(find.text('Unsaved draft'), findsOneWidget);
         expect(await b.database.select(b.database.outboxTable).get(), isEmpty);
         await tap(tester, 'Review latest details');
@@ -231,10 +228,7 @@ void main() {
           BigInt.from(30000),
         );
         expect(find.text('200'), findsOneWidget);
-        expect(
-          find.textContaining('changed on another device'),
-          findsOneWidget,
-        );
+        expect(find.textContaining('Details changed'), findsOneWidget);
         expect(await b.database.select(b.database.outboxTable).get(), isEmpty);
         await tap(tester, 'Review latest details');
         await tap(tester, 'Keep draft');
@@ -315,10 +309,7 @@ void main() {
         await tap(tester, 'Confirm');
         expect(c.state.accounts[id]!.balanceMinor, BigInt.from(110000));
         expect(c.state.entries, hasLength(count));
-        expect(
-          find.textContaining('changed on another device'),
-          findsOneWidget,
-        );
+        expect(find.textContaining('Details changed'), findsOneWidget);
         expect(find.text('1200'), findsOneWidget);
         // Reopening review shows and confirms the new delta explicitly.
         await tap(tester, 'Review change');

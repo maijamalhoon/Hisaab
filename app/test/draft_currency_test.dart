@@ -100,10 +100,7 @@ void main() {
         expect(b.state.accounts.values.map((a) => a.name), ['PKR bank']);
         expect(b.state.obligations, isEmpty);
         expect(b.state.budgetRules, isEmpty);
-        expect(
-          find.textContaining('without relabeling amounts'),
-          findsOneWidget,
-        );
+        expect(find.textContaining('Currency changed'), findsOneWidget);
         expect(find.text('USD '), findsOneWidget);
         expect(find.text('500'), findsOneWidget);
         expect(

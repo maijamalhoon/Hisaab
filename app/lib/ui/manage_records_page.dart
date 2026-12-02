@@ -22,7 +22,10 @@ class ManageRecordsPage extends StatelessWidget {
             onAction: () => accountForm(context, controller),
           ),
           if (controller.state.accounts.isEmpty)
-            const Text('Start with the account you use most.'),
+            const VisualFact(
+              icon: Icons.account_balance_wallet_outlined,
+              label: 'No accounts',
+            ),
           for (final a in controller.state.accounts.values)
             ListTile(
               contentPadding: EdgeInsets.zero,
@@ -32,7 +35,7 @@ class ManageRecordsPage extends StatelessWidget {
                 child: Icon(accountIcon(a.kind)),
               ),
               title: Text(a.name),
-              subtitle: Text(a.archived ? 'Archived' : 'Active'),
+              subtitle: a.archived ? const Text('Archived') : null,
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute<void>(
@@ -52,15 +55,16 @@ class ManageRecordsPage extends StatelessWidget {
             onAction: () => personForm(context, controller),
           ),
           if (controller.state.people.isEmpty)
-            const Text(
-              'Keep track together, privately. No invitations are sent.',
+            const VisualFact(
+              icon: Icons.people_outline_rounded,
+              label: 'No people',
             ),
           for (final p in controller.state.people.values)
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: PersonAvatar(p),
               title: Text(p.name),
-              subtitle: Text(p.archived ? 'Archived' : 'Active'),
+              subtitle: p.archived ? const Text('Archived') : null,
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute<void>(
@@ -90,7 +94,7 @@ class ManageRecordsPage extends StatelessWidget {
                 ),
               ),
               title: Text(c.name),
-              subtitle: Text(c.archived ? 'Archived' : 'Active'),
+              subtitle: c.archived ? const Text('Archived') : null,
               trailing: const Icon(Icons.edit_outlined),
               onTap: () => editRecordForm(context, controller, c),
             ),

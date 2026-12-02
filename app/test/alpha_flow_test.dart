@@ -197,7 +197,8 @@ void main() {
       await tester.tap(find.text('Review entry'));
       await tester.pumpAndSettle();
       expect(find.textContaining('owed back'), findsNothing);
-      expect(find.textContaining(r'$200 extra'), findsOneWidget);
+      expect(find.text('Extra · you owe'), findsOneWidget);
+      expect(find.text(r'$200'), findsOneWidget);
       expect(
         controller.state.accounts[account]!.balanceMinor,
         BigInt.from(900000),

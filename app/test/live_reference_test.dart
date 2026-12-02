@@ -109,10 +109,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.text('1200'), findsOneWidget);
-      expect(
-        find.textContaining('This account is unavailable'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Account unavailable'), findsOneWidget);
       expect(
         tester
             .widget<FilledButton>(
@@ -176,10 +173,7 @@ void main() {
           BigInt.from(100000),
         );
         expect(find.text('50'), findsOneWidget);
-        expect(
-          find.textContaining('This bill is no longer available'),
-          findsOneWidget,
-        );
+        expect(find.textContaining('Bill unavailable'), findsOneWidget);
         await tester.pumpWidget(const SizedBox.shrink());
       },
     );
@@ -235,9 +229,7 @@ void main() {
         expect(c.state.accounts[id]!.balanceMinor, BigInt.from(99000));
         expect(
           find.textContaining(
-            category
-                ? 'Restore it or choose another category'
-                : 'Unarchive it before recording',
+            category ? 'Category archived' : 'Account archived',
           ),
           findsOneWidget,
         );
@@ -288,7 +280,7 @@ void main() {
       await c.editAccount(first, 'First', true);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.textContaining('A selected account changed'), findsOneWidget);
+      expect(find.textContaining('Account changed'), findsOneWidget);
       await tester.ensureVisible(find.byType(DropdownButtonFormField<String>));
       await tester.pumpAndSettle();
       await tester.tap(find.byType(DropdownButtonFormField<String>));

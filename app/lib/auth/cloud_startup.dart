@@ -56,9 +56,7 @@ class _CloudStartupState extends State<CloudStartup> {
                       const BrandMark(size: 64),
                       const SizedBox(height: 24),
                       if (snapshot.hasError) ...[
-                        const Text(
-                          'Account access could not start. Your device records are kept.',
-                        ),
+                        const Text('Sign-in unavailable'),
                         FilledButton(
                           onPressed: () =>
                               setState(() => _startup = _initialize()),

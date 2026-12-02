@@ -59,6 +59,8 @@ Bills distinguish Closed · includes write-off from Paid. Change future category
 
 ## Reproduce and remaining proof
 
+The owner's subsequent visual-first instruction removes explanatory paragraphs across welcome/auth, home/empty states, settings, people/profile, financial forms/reviews, budgets, reminders, sync, lock and data/backup screens. A shared icon/value row presents financial and recovery/deletion facts. Shared-expense review shows account/person identity plus separate own-cost/receivable amounts; write-off review shows remaining debt, zero cash change and signed net-worth change. Navigation labels, meaningful data, concise validation and explicit choices remain. Existing behavior tests assert these visual facts and unchanged financial effects rather than removed prose.
+
 From `app/`, run the normal analysis/tests, then:
 
 ```shell
@@ -66,6 +68,8 @@ flutter test --no-pub tool/capture_ux_audit_test.dart
 flutter test --no-pub --dart-define=HISAAB_AUDIT_LARGE=true tool/capture_ux_audit_test.dart
 flutter test --no-pub --dart-define=HISAAB_AUDIT_LARGE=true --dart-define=HISAAB_AUDIT_WIDTH=280 --dart-define=HISAAB_AUDIT_HEIGHT=640 tool/capture_ux_audit_test.dart
 ```
+
+Use `--dart-define=HISAAB_AUDIT_RUN=flow-followup` to keep a new capture run separate from earlier evidence. The 52-state inventory adds write-off form/review and the future bill-category chooser to the original 49. Viewport arguments choose a complete inventory pass rather than a subset of the new screens.
 
 The renderer writes ignored local audit images and an inventory under the workspace's `.review-tools/ux-audit/`. The current checkpoint records the exact successful inventory/count and source/artifact fingerprints; selected captures in `docs/assets/ux/` are actual Flutter renders.
 

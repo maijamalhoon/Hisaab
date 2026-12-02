@@ -95,19 +95,28 @@ class _WriteOffFormState extends State<_WriteOffForm> {
                   ? original.title
                   : c.state.people[original.personId]?.name ?? 'Debt',
             ),
-            Text(
-              'Debt remaining · ${_format(original.remainingMinor - amount)}',
+            VisualFact(
+              icon: Icons.handshake_outlined,
+              label: 'Remaining',
+              value: _format(original.remainingMinor - amount),
             ),
             Text('Date · ${friendlyDate(context, date)}'),
             const SizedBox(height: 12),
-            Text(
-              original.direction == ObligationDirection.receivable
-                  ? 'You are giving up this amount owed to you. No payment is received. Your net worth decreases by ${_format(amount)}.'
-                  : 'Record this only if the amount you owe has been waived. No payment is sent. Your net worth increases by ${_format(amount)}.',
+            VisualFact(
+              icon: Icons.account_balance_wallet_outlined,
+              label: 'Cash change',
+              value: _format(BigInt.zero),
+            ),
+            VisualFact(
+              icon: original.direction == ObligationDirection.receivable
+                  ? Icons.south_east_rounded
+                  : Icons.north_east_rounded,
+              label: 'Net worth',
+              value:
+                  '${original.direction == ObligationDirection.receivable ? '−' : '+'}${_format(amount)}',
             ),
             const SizedBox(height: 12),
             Text(reason),
-            const Text('The write-off stays in history and can be reversed.'),
           ],
         ),
         actions: [
@@ -165,12 +174,6 @@ class _WriteOffFormState extends State<_WriteOffForm> {
       busy: _busy || _reviewing,
       children: [
         Text('Recorded debt · ${_format(_original.remainingMinor)}'),
-        const SizedBox(height: 12),
-        Text(
-          _original.direction == ObligationDirection.receivable
-              ? 'Use when you no longer expect this amount back.'
-              : 'Use when the person or bill provider has waived this amount.',
-        ),
         const SizedBox(height: 20),
         Form(
           key: _form,
@@ -200,9 +203,7 @@ class _WriteOffFormState extends State<_WriteOffForm> {
                 key: const Key('write-off-reason'),
                 controller: _reason,
                 maxLength: 240,
-                decoration: const InputDecoration(
-                  labelText: 'Reason for your history',
-                ),
+                decoration: const InputDecoration(labelText: 'Reason'),
                 validator: (v) => (v ?? '').trim().isEmpty
                     ? 'Add a reason for the write-off.'
                     : null,
@@ -214,11 +215,8 @@ class _WriteOffFormState extends State<_WriteOffForm> {
             ],
           ),
         ),
-        if (_error != null) _ErrorText(_error!),
-        if (!_available)
-          const _ErrorText(
-            'This debt is closed or unavailable. Your draft is here. Close this form and check the current history.',
-          ),
+        if (_error != null && _available) _ErrorText(_error!),
+        if (!_available) const _ErrorText('Debt closed or unavailable'),
         if (_stale && _available)
           OutlinedButton(
             onPressed: _busy ? null : _reload,

@@ -63,10 +63,7 @@ void main() {
         }
 
         await tap('Change future category');
-        expect(
-          find.textContaining('Past payment categories stay unchanged'),
-          findsOneWidget,
-        );
+        expect(find.text('New payments only'), findsOneWidget);
         if (concurrent) {
           await c.payBill(
             operationId: 'incoming',
@@ -79,10 +76,7 @@ void main() {
         await tap('Shopping');
         if (concurrent) {
           expect(c.state.obligations[bill]!.defaultCategoryId, 'cat_food');
-          expect(
-            find.textContaining('changed on another device'),
-            findsOneWidget,
-          );
+          expect(find.textContaining('Details changed'), findsOneWidget);
         } else {
           expect(c.state.obligations[bill]!.defaultCategoryId, 'cat_shopping');
           await c.payBill(

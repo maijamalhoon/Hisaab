@@ -186,14 +186,7 @@ void main() {
             );
             await tap(tester, 'Review write-off');
             expect(find.byType(AlertDialog), findsOneWidget);
-            expect(
-              find.textContaining(
-                type == 'receivable'
-                    ? 'No payment is received'
-                    : 'No payment is sent',
-              ),
-              findsOneWidget,
-            );
+            expect(find.text('Cash change'), findsOneWidget);
             expect(
               c.state.computeHomeTotals().netWorthMinor,
               amount == '200'
@@ -319,7 +312,7 @@ void main() {
       await tap(tester, 'Record write-off');
       expect(c.state.obligations[id]!.remainingMinor, BigInt.from(30000));
       expect(find.text('400'), findsOneWidget);
-      expect(find.textContaining('changed on another device'), findsOneWidget);
+      expect(find.textContaining('Details changed'), findsOneWidget);
       await tap(tester, 'Review latest details');
       await tap(tester, 'Keep draft');
       expect(find.text('400'), findsOneWidget);

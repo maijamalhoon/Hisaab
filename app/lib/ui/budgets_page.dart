@@ -25,10 +25,7 @@ class BudgetOverview extends StatelessWidget {
         .take(3)
         .toList();
     if (budgets.isEmpty) {
-      return Text(
-        'Set a category limit to see your monthly progress here.',
-        style: Theme.of(context).textTheme.bodySmall,
-      );
+      return const SizedBox.shrink();
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -142,18 +139,10 @@ class _BudgetsPageState extends State<BudgetsPage> {
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
                         value: future,
-                        title: const Text('Repeat in future months'),
-                        subtitle: Text(
-                          future
-                              ? 'This month and future months'
-                              : 'This month only',
-                        ),
+                        title: const Text('Repeat monthly'),
                         onChanged: busy
                             ? null
                             : (value) => update(() => future = value),
-                      ),
-                      const Text(
-                        'Spending starts fresh each month. No rollover.',
                       ),
                       if (error != null)
                         Padding(
@@ -229,9 +218,7 @@ class _BudgetsPageState extends State<BudgetsPage> {
                                 stale =
                                     e is DomainValidationException &&
                                     e.code == 'stale_edit';
-                                error = e is DomainValidationException
-                                    ? e.message
-                                    : 'Could not save. Your limit is still here.';
+                                error = failureText(e);
                               });
                             }
                           }
@@ -320,7 +307,7 @@ class _BudgetsPageState extends State<BudgetsPage> {
                             if (context.mounted) {
                               update(() {
                                 busy = false;
-                                error = 'Could not save. Please try again.';
+                                error = 'Save failed · Retry';
                               });
                             }
                           }
@@ -384,9 +371,6 @@ class _BudgetsPageState extends State<BudgetsPage> {
               ],
             ),
             const SizedBox(height: 16),
-            const Text(
-              'A little direction for everyday spending. Going over never blocks an entry.',
-            ),
             const SizedBox(height: 24),
             for (final cat in categories)
               Padding(

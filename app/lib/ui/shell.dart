@@ -182,7 +182,6 @@ class _HisaabShellState extends State<HisaabShell> with WidgetsBindingObserver {
           ListTile(
             leading: const Icon(Icons.edit_note_rounded),
             title: const Text('Manage records'),
-            subtitle: const Text('Edit, archive and restore'),
             onTap: () {
               Navigator.pop(context);
               Navigator.push(
@@ -214,7 +213,6 @@ class _HisaabShellState extends State<HisaabShell> with WidgetsBindingObserver {
               builder: (context, _) => SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Budget alerts'),
-                subtitle: const Text('Once at 80% and 100% each month'),
                 value: c.budgetAlertsEnabled,
                 onChanged: (v) async {
                   try {
@@ -246,7 +244,6 @@ class _HisaabShellState extends State<HisaabShell> with WidgetsBindingObserver {
             builder: (context, _) => SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Touch feedback'),
-              subtitle: const Text('Gentle taps for actions and saves'),
               value: c.hapticsEnabled,
               onChanged: (value) async {
                 try {
@@ -271,7 +268,7 @@ class _HisaabShellState extends State<HisaabShell> with WidgetsBindingObserver {
                       ? 'Syncing...'
                       : '${c.sync!.pendingCount} pending / ${c.sync!.reviewCount} to review',
                 ),
-                subtitle: Text(c.sync!.error ?? 'Automatic sync is on'),
+                subtitle: c.sync!.error == null ? null : const Text('Offline'),
                 onTap: () {
                   Navigator.pop(context);
                   Navigator.push(
@@ -284,15 +281,10 @@ class _HisaabShellState extends State<HisaabShell> with WidgetsBindingObserver {
               ),
             ),
           if (c.sync == null)
-            ListTile(
+            const ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.phone_android_rounded),
-              title: const Text('On this device'),
-              subtitle: Text(
-                c.activeOwnerId == FinanceController.ownerId
-                    ? 'Records save on this phone. Online sync is not connected.'
-                    : 'Signed in. Records save on this phone. Online sync is not connected.',
-              ),
+              leading: Icon(Icons.phone_android_rounded),
+              title: Text('On this device'),
             ),
           if (!c.isDemo)
             ListTile(
@@ -313,7 +305,6 @@ class _HisaabShellState extends State<HisaabShell> with WidgetsBindingObserver {
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.currency_exchange_rounded),
             title: Text('Currency · ${c.state.currencyCode}'),
-            subtitle: const Text('One currency for your records.'),
           ),
           ListenableBuilder(
             listenable: c,
@@ -379,8 +370,9 @@ class _HisaabShellState extends State<HisaabShell> with WidgetsBindingObserver {
                   context: context,
                   builder: (context) => AlertDialog(
                     title: const Text('Sign out?'),
-                    content: const Text(
-                      'Device records stay on this phone. Pending changes need this device to sync. Sign in to this same account to reopen them.',
+                    content: VisualFact(
+                      icon: Icons.cloud_upload_outlined,
+                      label: '${c.sync?.pendingCount ?? 0} pending',
                     ),
                     actions: [
                       TextButton(
@@ -659,7 +651,7 @@ class _HisaabShellState extends State<HisaabShell> with WidgetsBindingObserver {
         Padding(
           padding: const EdgeInsets.only(bottom: 16),
           child: Text(
-            c.reminderWarning!,
+            'Reminder needs attention',
             style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
         ),
@@ -750,8 +742,7 @@ class _HisaabShellState extends State<HisaabShell> with WidgetsBindingObserver {
         const SizedBox(height: 24),
         EmptyState(
           icon: Icons.wallet_outlined,
-          title: 'A clear picture starts here.',
-          body: 'Add where you keep your money.',
+          title: 'No accounts',
           action: 'Add an account',
           onAction: () => accountForm(context, c),
         ),
@@ -929,7 +920,7 @@ class _HisaabShellState extends State<HisaabShell> with WidgetsBindingObserver {
                     ),
                     if (selected != null && !c.hideAmounts)
                       Text(
-                        '${MoneyCodec.ratioBasisPoints(values[selected], total) / 100}% of positive holdings',
+                        '${MoneyCodec.ratioBasisPoints(values[selected], total) / 100}%',
                       ),
                   ],
                 ),
@@ -959,8 +950,15 @@ class _HisaabShellState extends State<HisaabShell> with WidgetsBindingObserver {
               ),
             ),
           if (c.state.accounts.values.any((a) => a.balanceMinor < BigInt.zero))
-            const Text(
-              'Negative balances are included in net worth, outside this chart.',
+            VisualFact(
+              icon: Icons.remove_circle_outline_rounded,
+              label: 'Negative balances',
+              value: money(
+                c,
+                c.state.accounts.values
+                    .where((a) => a.balanceMinor < BigInt.zero)
+                    .fold(BigInt.zero, (sum, a) => sum + a.balanceMinor),
+              ),
             ),
         ],
       ),
@@ -1016,15 +1014,10 @@ class _HisaabShellState extends State<HisaabShell> with WidgetsBindingObserver {
         EmptyState(
           icon: Icons.people_outline_rounded,
           title: noPeople
-              ? 'Add your first person'
+              ? 'No people'
               : archivedOnly
               ? 'Your people are archived'
-              : 'No matches here.',
-          body: noPeople
-              ? 'Track what you owe each other. No invitation is sent.'
-              : archivedOnly
-              ? 'Restore a person to record new activity.'
-              : 'Try another name or filter.',
+              : 'No matches',
           action: noPeople
               ? 'Add person'
               : archivedOnly
@@ -1063,10 +1056,14 @@ class _HisaabShellState extends State<HisaabShell> with WidgetsBindingObserver {
                 p.name,
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
-              subtitle: Text(
-                '${p.relationship.isEmpty ? 'Personal record' : p.relationship}'
-                '${_compact ? '\n${_personAmounts(p)}' : ''}',
-              ),
+              subtitle: p.relationship.isEmpty && !_compact
+                  ? null
+                  : Text(
+                      [
+                        if (p.relationship.isNotEmpty) p.relationship,
+                        if (_compact) _personAmounts(p),
+                      ].join('\n'),
+                    ),
               trailing: _compact
                   ? null
                   : Column(
@@ -1139,7 +1136,6 @@ class _HisaabShellState extends State<HisaabShell> with WidgetsBindingObserver {
         contentPadding: EdgeInsets.zero,
         leading: const Icon(Icons.receipt_long_outlined),
         title: const Text('Bills'),
-        subtitle: const Text('One-time payments to keep track of'),
         trailing: const Icon(Icons.chevron_right_rounded),
         onTap: () => Navigator.push(
           context,
@@ -1150,7 +1146,6 @@ class _HisaabShellState extends State<HisaabShell> with WidgetsBindingObserver {
         contentPadding: EdgeInsets.zero,
         leading: const Icon(Icons.donut_large_rounded),
         title: const Text('Budgets'),
-        subtitle: const Text('Monthly limits and category spending'),
         trailing: const Icon(Icons.chevron_right_rounded),
         onTap: () => Navigator.push(
           context,
@@ -1160,8 +1155,7 @@ class _HisaabShellState extends State<HisaabShell> with WidgetsBindingObserver {
       if (accounts.isEmpty)
         EmptyState(
           icon: Icons.wallet_outlined,
-          title: 'Give your money a home.',
-          body: 'Your bank, wallet and savings, together.',
+          title: 'No accounts',
           action: 'Add account',
           onAction: () => accountForm(context, c),
         ),

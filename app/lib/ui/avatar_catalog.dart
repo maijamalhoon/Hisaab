@@ -99,7 +99,6 @@ Future<int?> chooseIllustratedAvatar(
       children: [
         Text('Pick a face', style: Theme.of(context).textTheme.headlineMedium),
         const SizedBox(height: 8),
-        const Text('A little personality for your people.'),
         const SizedBox(height: 24),
         Wrap(
           spacing: 12,

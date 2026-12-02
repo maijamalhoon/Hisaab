@@ -46,6 +46,7 @@ class _ObligationForm extends StatefulWidget {
 
 class _ObligationFormState extends State<_ObligationForm> {
   late final String _currency;
+  late final String _initialTitle;
   final _operationId = FinanceController.newId();
   final _form = GlobalKey<FormState>();
   final _title = TextEditingController();
@@ -63,10 +64,10 @@ class _ObligationFormState extends State<_ObligationForm> {
       (widget.correction?.amountMinor ?? BigInt.zero);
   String? get _referenceError {
     if (_payment && !c.state.obligations.containsKey(widget.billId)) {
-      return 'This bill is no longer available. Your draft is here. Close this form and check Sync & review.';
+      return 'Bill unavailable';
     }
     if (_opening && c.state.people[widget.personId]?.archived != false) {
-      return 'This person is unavailable or archived. Your draft is here. Close this form and check Sync & review.';
+      return 'Person unavailable or archived';
     }
     return null;
   }
@@ -83,6 +84,7 @@ class _ObligationFormState extends State<_ObligationForm> {
   void initState() {
     super.initState();
     _currency = c.state.currencyCode;
+    _initialTitle = c.state.obligations[widget.billId]?.title ?? '';
     final original = widget.correction;
     if (original != null) {
       _amount.text = MoneyCodec.toDecimalString(original.amountMinor);
@@ -152,13 +154,6 @@ class _ObligationFormState extends State<_ObligationForm> {
               Text('Date · ${friendlyDate(context, _date)}'),
               if (!_payment && _dueDate != null) Text('Due · $_dueDate'),
               const SizedBox(height: 12),
-              Text(
-                _payment
-                    ? 'Records money you already paid. This does not send a payment.'
-                    : _opening
-                    ? 'Your account balances stay unchanged.'
-                    : 'No money leaves your accounts yet. Spending counts as you pay.',
-              ),
             ],
           ),
         ),
@@ -230,12 +225,12 @@ class _ObligationFormState extends State<_ObligationForm> {
     builder: (context, _) {
       if (_account != null && c.state.accounts[_account]?.archived != false) {
         _account = null;
-        _error = 'A selected account changed. Choose again before saving.';
+        _error = 'Account changed · Choose again';
       }
       if (_category != null &&
           c.state.categories[_category]?.archived != false) {
         _category = null;
-        _error = 'A selected category changed. Choose again before saving.';
+        _error = 'Category changed · Choose again';
       }
       return _FormLayout(
         title: _heading,
@@ -247,7 +242,7 @@ class _ObligationFormState extends State<_ObligationForm> {
         children: [
           if (_payment) ...[
             Text(
-              c.state.obligations[widget.billId]?.title ?? 'Bill unavailable',
+              c.state.obligations[widget.billId]?.title ?? _initialTitle,
               style: Theme.of(context).textTheme.titleMedium,
             ),
             if (_referenceError == null)
@@ -313,7 +308,7 @@ class _ObligationFormState extends State<_ObligationForm> {
                     if (error != null) return error;
                     return _payment &&
                             MoneyCodec.parseMinorUnits(v!) > _remaining
-                        ? 'More than the remaining bill. Check the amount.'
+                        ? 'Exceeds remaining bill'
                         : null;
                   },
                 ),
@@ -400,7 +395,7 @@ class _ObligationFormState extends State<_ObligationForm> {
               ],
             ),
           ),
-          if (_error != null) _ErrorText(_error!),
+          if (_error != null && _error != _referenceError) _ErrorText(_error!),
           if (_referenceError != null) _ErrorText(_referenceError!),
           const SizedBox(height: 16),
           SaveButton(

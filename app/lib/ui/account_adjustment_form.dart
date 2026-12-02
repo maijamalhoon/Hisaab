@@ -12,7 +12,7 @@ Future<void> accountAdjustmentForm(
       context,
       const DomainValidationException(
         'account_not_found',
-        'This account is no longer available. Check Sync & review.',
+        'Account unavailable',
       ),
     );
     return Future<void>.value();
@@ -94,11 +94,6 @@ class _AccountAdjustmentFormState extends State<_AccountAdjustmentForm> {
               ),
               Text('Date · ${friendlyDate(context, _date)}'),
               const SizedBox(height: 12),
-              Text(
-                widget.valuation
-                    ? 'No money moves between accounts. This records a total value, not an investment return.'
-                    : 'This adjustment stays in history. It is not income or spending.',
-              ),
               if (_note.text.trim().isNotEmpty) Text(_note.text.trim()),
             ],
           ),
@@ -211,11 +206,8 @@ class _AccountAdjustmentFormState extends State<_AccountAdjustmentForm> {
             ],
           ),
         ),
-        if (_error != null) _ErrorText(_error!),
-        if (!_available)
-          const _ErrorText(
-            'This account is unavailable or archived. Your draft is here. Close this form and check Sync & review.',
-          ),
+        if (_error != null && _available) _ErrorText(_error!),
+        if (!_available) const _ErrorText('Account unavailable or archived'),
         const SizedBox(height: 16),
         SaveButton(
           busy: _busy,

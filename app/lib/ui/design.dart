@@ -24,6 +24,44 @@ abstract final class HisaabColors {
   static const cream = Color(0xFFF7F5F1);
 }
 
+class VisualFact extends StatelessWidget {
+  const VisualFact({
+    super.key,
+    required this.icon,
+    required this.label,
+    this.value,
+  });
+  final IconData icon;
+  final String label;
+  final String? value;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 6),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ExcludeSemantics(child: Icon(icon, size: 22)),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: value == null
+                    ? null
+                    : Theme.of(context).textTheme.bodySmall,
+              ),
+              if (value != null)
+                Text(value!, style: Theme.of(context).textTheme.titleMedium),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
 ThemeData hisaabTheme(Brightness brightness) {
   final dark = brightness == Brightness.dark;
   final baseScheme = ColorScheme.fromSeed(
@@ -218,12 +256,11 @@ class EmptyState extends StatelessWidget {
     super.key,
     required this.icon,
     required this.title,
-    required this.body,
     required this.action,
     required this.onAction,
   });
   final IconData icon;
-  final String title, body, action;
+  final String title, action;
   final VoidCallback onAction;
   @override
   Widget build(BuildContext context) => Surface(
@@ -233,8 +270,6 @@ class EmptyState extends StatelessWidget {
         HisaabEmblem(icon),
         const SizedBox(height: 18),
         Text(title, style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 8),
-        Text(body),
         const SizedBox(height: 20),
         FilledButton(onPressed: onAction, child: Text(action)),
       ],
@@ -350,12 +385,41 @@ class _RingPainter extends CustomPainter {
   bool shouldRepaint(_RingPainter old) => true;
 }
 
+String failureText(Object error) => switch (error) {
+  DomainValidationException e => switch (e.code) {
+    'stale_edit' => 'Details changed · Review latest',
+    'currency_changed' => 'Currency changed · Reopen form',
+    'currency_locked' => 'Currency locked',
+    'currency_required' || 'unsupported_command' => 'Update Hisaab',
+    'category_archived' => 'Category archived · Choose another',
+    'account_archived' => 'Account archived',
+    'person_archived' => 'Person archived',
+    'account_not_found' => 'Account unavailable',
+    'person_not_found' => 'Person unavailable',
+    'category_not_found' => 'Category unavailable',
+    'bill_not_found' => 'Bill unavailable',
+    'obligation_not_found' => 'Debt unavailable',
+    'entry_not_found' => 'Entry unavailable',
+    'ambiguous_reversal' => 'Reverse later activity first',
+    'correction_before_later_activity' ||
+    'valuation_before_later_activity' => 'Check later activity',
+    'date_before_account_opening' => 'Date precedes account opening',
+    'payment_before_bill' => 'Date precedes bill',
+    'write_off_before_debt' => 'Date precedes debt',
+    'forgiveness_exceeds_remaining' ||
+    'bill_payment_exceeds_remaining' ||
+    'allocation_exceeds_remaining' => 'Exceeds remaining amount',
+    'recoverable_exceeds_total' => 'Owed amount exceeds total',
+    'invalid_photo' => 'Choose another photo',
+    'insufficient_funds' => 'Insufficient balance',
+    _ => e.message,
+  },
+  MoneyParseException e => e.message,
+  _ => 'Save failed · Retry',
+};
+
 void showFailure(BuildContext context, Object error) {
-  final message = switch (error) {
-    DomainValidationException e => e.message,
-    MoneyParseException e => e.message,
-    _ => 'Could not save. Your draft is here. Please try again.',
-  };
+  final message = failureText(error);
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
 }
 
@@ -390,8 +454,9 @@ Future<bool> confirmReloadDraft(BuildContext context) async =>
       builder: (context) => AlertDialog(
         scrollable: true,
         title: const Text('Load latest details?'),
-        content: const Text(
-          'This replaces your unsaved edits with the current record. Nothing is saved by reloading.',
+        content: const VisualFact(
+          icon: Icons.edit_off_outlined,
+          label: 'Replace unsaved edits',
         ),
         actions: [
           TextButton(

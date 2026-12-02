@@ -82,7 +82,7 @@ class _AccountGateState extends State<AccountGate> {
       if (mounted && generation == _generation) {
         setState(() {
           _opening = false;
-          _error = 'Your protected records could not open. Nothing was reset.';
+          _error = 'Records unavailable · Retry';
         });
       }
     }
@@ -93,7 +93,7 @@ class _AccountGateState extends State<AccountGate> {
       await widget.access.signOut();
       await _identity(null);
     } catch (_) {
-      if (mounted) setState(() => _error = 'Could not sign out. Please retry.');
+      if (mounted) setState(() => _error = 'Sign-out failed · Retry');
     }
   }
 
@@ -210,7 +210,7 @@ class _EmailAccessPageState extends State<EmailAccessPage> {
                 ),
                 const SizedBox(height: 36),
                 Text(
-                  _draft.sent ? 'Check your inbox.' : 'A little more\nclarity.',
+                  _draft.sent ? 'Enter code' : 'Welcome',
                   style: Theme.of(context).textTheme.displaySmall,
                 ),
                 const SizedBox(height: 16),
@@ -230,12 +230,7 @@ class _EmailAccessPageState extends State<EmailAccessPage> {
                     ),
                     onChanged: _draft.codeChanged,
                   ),
-                  Text(
-                    _draft.busy
-                        ? 'Verifying…'
-                        : 'Your complete code verifies automatically.',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
+                  if (_draft.busy) const Text('Verifying…'),
                   const SizedBox(height: 16),
                   TextButton(
                     onPressed: _draft.busy || _draft.resendSeconds > 0
@@ -260,7 +255,6 @@ class _EmailAccessPageState extends State<EmailAccessPage> {
                     child: const Text('Change email'),
                   ),
                 ] else ...[
-                  const Text('Sign in or create your account.'),
                   const SizedBox(height: 24),
                   TextField(
                     key: const Key('auth-email'),
@@ -326,11 +320,13 @@ class _EmailAccessPageState extends State<EmailAccessPage> {
                     ),
                   ),
                 const SizedBox(height: 28),
-                Text(
-                  widget.emailReady
-                      ? 'Financial records currently save on this device. Online sync is not connected.'
-                      : 'Email sign-in is waiting for sender setup. Use the device alpha or demo for now.',
-                  style: Theme.of(context).textTheme.bodySmall,
+                VisualFact(
+                  icon: widget.emailReady
+                      ? Icons.phone_android_rounded
+                      : Icons.mail_outline_rounded,
+                  label: widget.emailReady
+                      ? 'Device only'
+                      : 'Email unavailable',
                 ),
                 const SizedBox(height: 16),
                 TextButton(

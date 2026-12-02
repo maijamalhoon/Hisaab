@@ -153,8 +153,9 @@ class _HisaabAppState extends State<HisaabApp> {
                         children: [
                           const Icon(Icons.lock_outline_rounded, size: 48),
                           const SizedBox(height: 20),
-                          const Text(
-                            'Account access needs verification. Your retained device records stay protected.',
+                          const VisualFact(
+                            icon: Icons.lock_outline_rounded,
+                            label: 'Verify account',
                           ),
                           const SizedBox(height: 16),
                           FilledButton(
@@ -205,9 +206,6 @@ class _HisaabAppState extends State<HisaabApp> {
                           style: Theme.of(context).textTheme.headlineMedium,
                         ),
                         const SizedBox(height: 12),
-                        const Text(
-                          'Your protected space could not open. Nothing has been reset or deleted.',
-                        ),
                         const SizedBox(height: 24),
                         FilledButton(
                           onPressed: _load,
@@ -269,13 +267,10 @@ class _HisaabAppState extends State<HisaabApp> {
                       ),
                       const SizedBox(height: 52),
                       Text(
-                        'Your money.\nA clearer picture.',
+                        'Welcome',
                         style: Theme.of(context).textTheme.displaySmall,
                       ),
                       const SizedBox(height: 16),
-                      const Text(
-                        'What you have. What you owe. What comes next.',
-                      ),
                       const SizedBox(height: 32),
                       DropdownButtonFormField<String>(
                         initialValue: _currency,
@@ -328,12 +323,9 @@ class _HisaabAppState extends State<HisaabApp> {
                                   }
                                 },
                         ),
-                      Text(
-                        _personal?.activeOwnerId == FinanceController.ownerId
-                            ? 'Device alpha · saved on this phone. Online sync is not connected.'
-                            : 'Signed in · saved on this phone. Online sync is not connected.',
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodySmall,
+                      const VisualFact(
+                        icon: Icons.phone_android_rounded,
+                        label: 'Device only',
                       ),
                       if (widget.onSignOut != null)
                         TextButton(

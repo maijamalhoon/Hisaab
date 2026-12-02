@@ -95,9 +95,7 @@ class _ReminderFormState extends State<_ReminderForm> {
       }
     } catch (_) {
       if (mounted) {
-        setState(
-          () => _error = 'Could not update the reminder. Check notification permission and choose a future time.',
-        );
+        setState(() => _error = 'Reminder failed · Check time & permission');
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -118,10 +116,6 @@ class _ReminderFormState extends State<_ReminderForm> {
             child: HisaabEmblem(Icons.notifications_active_outlined),
           ),
           const SizedBox(height: 16),
-          Text(
-            'A little nudge.',
-            style: Theme.of(context).textTheme.headlineMedium,
-          ),
           const SizedBox(height: 16),
           ListTile(
             contentPadding: EdgeInsets.zero,
@@ -156,18 +150,11 @@ class _ReminderFormState extends State<_ReminderForm> {
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Include payment details'),
-            subtitle: const Text(
-              'Names and amounts may appear in notifications.',
-            ),
+            title: const Text('Show names & amounts'),
             value: _details,
             onChanged: _busy
                 ? null
                 : (value) => setState(() => _details = value),
-          ),
-          Text(
-            'Android may deliver later to save battery. Your due list stays available.',
-            style: Theme.of(context).textTheme.bodySmall,
           ),
           if (_error != null)
             Text(

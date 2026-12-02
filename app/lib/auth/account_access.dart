@@ -90,17 +90,15 @@ class SupabaseAccountAccess implements AccountAccess, GoogleAccess {
 String accessError(Object error) {
   if (error is AuthException) {
     return switch (error.code) {
-      'otp_expired' =>
-        'That code expired or is incorrect. Try again or request a new one.',
-      'over_email_send_rate_limit' || 'over_request_rate_limit' =>
-        'Too many attempts. Wait before trying again.',
+      'otp_expired' => 'Code invalid or expired',
+      'over_email_send_rate_limit' ||
+      'over_request_rate_limit' => 'Too many attempts · Try later',
       'email_address_not_authorized' ||
-      'email_address_not_authorized_for_email_provider' =>
-        'Email delivery is not ready for this address yet.',
-      _ => 'Sign-in could not finish. Check your connection and try again.',
+      'email_address_not_authorized_for_email_provider' => 'Email unavailable',
+      _ => 'Sign-in failed · Retry',
     };
   }
-  return 'Could not connect. Your records have not been changed.';
+  return 'Connection failed';
 }
 
 /// A complete OTP is submitted once per attempt. Changing it permits a retry;

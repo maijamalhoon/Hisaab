@@ -7,6 +7,16 @@ import 'design.dart';
 import 'forms.dart';
 import '../domain/models.dart';
 
+String _reviewLabel(String reason) {
+  if (reason.contains('currency')) return 'Currency mismatch';
+  if (reason.contains('changed')) return 'Details changed';
+  if (reason.contains('archived')) return 'Archived record';
+  if (reason.contains('balance') || reason.contains('remaining')) {
+    return 'Check amount';
+  }
+  return 'Review required';
+}
+
 class SyncPage extends StatelessWidget {
   const SyncPage({super.key, required this.controller});
   final FinanceController controller;
@@ -24,8 +34,9 @@ class SyncPage extends StatelessWidget {
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 12),
-            const Text(
-              'Online sync is not connected for this space. Your saved local records remain on this device.',
+            const VisualFact(
+              icon: Icons.phone_android_rounded,
+              label: 'Device only',
             ),
           ],
         ),
@@ -46,7 +57,7 @@ class SyncPage extends StatelessWidget {
                         ? 'Review a change'
                         : 'Review your changes'
                   : sync.error != null
-                  ? 'Device changes are safe'
+                  ? 'Offline'
                   : sync.lastSuccess == null
                   ? 'Ready to sync'
                   : 'Up to date',
@@ -54,10 +65,8 @@ class SyncPage extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              '${sync.pendingCount} pending ${sync.pendingCount == 1 ? 'upload' : 'uploads'}. ${sync.reviewCount} ${sync.reviewCount == 1 ? 'change needs' : 'changes need'} review.',
+              '${sync.pendingCount} pending · ${sync.reviewCount} to review',
             ),
-            if (sync.error != null)
-              Semantics(liveRegion: true, child: Text(sync.error!)),
             const SizedBox(height: 12),
             FilledButton.icon(
               onPressed: sync.busy ? null : sync.run,
@@ -71,9 +80,10 @@ class SyncPage extends StatelessWidget {
                   final yes = await showDialog<bool>(
                     context: context,
                     builder: (context) => AlertDialog(
-                      title: const Text('Reconcile the recovered copy?'),
-                      content: const Text(
-                        'Your device changes will be sent again using their original operation identities. Already recovered changes will not duplicate. Conflicts stay for review. Keep a manual encrypted backup before continuing.',
+                      title: const Text('Resume sync?'),
+                      content: const VisualFact(
+                        icon: Icons.cloud_sync_outlined,
+                        label: 'Resync device changes',
                       ),
                       actions: [
                         TextButton(
@@ -82,22 +92,20 @@ class SyncPage extends StatelessWidget {
                         ),
                         FilledButton(
                           onPressed: () => Navigator.pop(context, true),
-                          child: const Text('Reconcile'),
+                          child: const Text('Resume'),
                         ),
                       ],
                     ),
                   );
                   if (yes == true) await sync.acceptRecovery();
                 },
-                child: const Text('Review service recovery'),
+                child: const Text('Resume sync'),
               ),
             FutureBuilder(
               future: sync.listReviews(),
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
-                  return const Text(
-                    'Review list could not open. Try syncing again.',
-                  );
+                  return const Text('Review unavailable · Retry sync');
                 }
                 if (!snapshot.hasData) {
                   return const Center(child: CircularProgressIndicator());
@@ -106,7 +114,10 @@ class SyncPage extends StatelessWidget {
                 if (reviews.isEmpty) {
                   return const Padding(
                     padding: EdgeInsets.symmetric(vertical: 20),
-                    child: Text('All clear. Nothing to review.'),
+                    child: VisualFact(
+                      icon: Icons.cloud_done_outlined,
+                      label: 'All clear',
+                    ),
                   );
                 }
                 return Column(
@@ -118,7 +129,10 @@ class SyncPage extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Text(row.reason),
+                              VisualFact(
+                                icon: Icons.sync_problem_rounded,
+                                label: _reviewLabel(row.reason),
+                              ),
                               const SizedBox(height: 12),
                               Builder(
                                 builder: (context) {
@@ -226,9 +240,7 @@ class SyncPage extends StatelessWidget {
                                           controller.state.currencyCode) {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       const SnackBar(
-                                        content: Text(
-                                          'This change uses a different currency. Keep its backup or review it in a matching financial space; amounts are not converted.',
-                                        ),
+                                        content: Text('Currency mismatch'),
                                       ),
                                     );
                                     return;
@@ -238,7 +250,7 @@ class SyncPage extends StatelessWidget {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       const SnackBar(
                                         content: Text(
-                                          'Open the current person, bill, budget or Manage records to review this change before recording it again.',
+                                          'Open current record to edit',
                                         ),
                                       ),
                                     );
@@ -279,7 +291,7 @@ class SyncPage extends StatelessWidget {
                                             .showSnackBar(
                                               const SnackBar(
                                                 content: Text(
-                                                  'Replacement saved. Dismiss the original review when storage is available.',
+                                                  'Saved · Review still open',
                                                 ),
                                               ),
                                             );
@@ -289,9 +301,6 @@ class SyncPage extends StatelessWidget {
                                 },
                                 child: const Text('Record a revised entry'),
                               ),
-                              const Text(
-                                'Your original change stays here until you keep the online version or record a replacement.',
-                              ),
                             ],
                           ),
                         ),
@@ -299,18 +308,6 @@ class SyncPage extends StatelessWidget {
                   ],
                 );
               },
-            ),
-            const ExpansionTile(
-              tilePadding: EdgeInsets.zero,
-              title: Text('What do these states mean?'),
-              children: [
-                Padding(
-                  padding: EdgeInsets.only(bottom: 16),
-                  child: Text(
-                    'Local: saved on this device. Pending: waiting for online acceptance. Synced: accepted online. Conflict: preserved for your review.',
-                  ),
-                ),
-              ],
             ),
           ],
         ),

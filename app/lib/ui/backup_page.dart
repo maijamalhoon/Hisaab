@@ -46,7 +46,9 @@ class _BackupPageState extends State<BackupPage> {
     } catch (error) {
       if (mounted) {
         setState(
-          () => _error = error is BackupProblem ? error.message : 'Could not finish. Your financial records were kept. Please retry.',
+          () => _error = error is BackupProblem
+              ? error.message
+              : 'Action failed · Retry',
         );
         if (_scroll.hasClients) _scroll.jumpTo(0);
       }
@@ -78,8 +80,9 @@ class _BackupPageState extends State<BackupPage> {
                   color: HisaabColors.violet,
                 ),
                 const SizedBox(height: 16),
-                const Text(
-                  'Save this key separately from the backup. Hisaab cannot recover a lost key.',
+                const VisualFact(
+                  icon: Icons.key_rounded,
+                  label: 'Save separately · no key recovery',
                 ),
                 const SizedBox(height: 16),
                 SelectableText(
@@ -126,8 +129,18 @@ class _BackupPageState extends State<BackupPage> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Export a readable copy?'),
-        content: const Text(
-          'This HTML file includes balances, names and full history. Anyone with the file can read it. It cannot restore your app.',
+        content: const Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            VisualFact(
+              icon: Icons.lock_open_rounded,
+              label: 'HTML · unencrypted',
+            ),
+            VisualFact(
+              icon: Icons.restore_rounded,
+              label: 'Export only · no restore',
+            ),
+          ],
         ),
         actions: [
           TextButton(
@@ -162,14 +175,10 @@ class _BackupPageState extends State<BackupPage> {
     final plain = await compute(_openBackup, (encrypted, key));
     final preview = await c.portableBackup.preview(plain);
     if (preview.alreadyPresent) {
-      throw const BackupProblem(
-        'These records are already on this device. Nothing was imported.',
-      );
+      throw const BackupProblem('Already restored');
     }
     if (preview.targetHasRecords) {
-      throw const BackupProblem(
-        'Restore needs an empty financial space. Your current records were kept.',
-      );
+      throw const BackupProblem('Restore requires an empty space');
     }
     if (!mounted) return;
     final confirmed = await showDialog<bool>(
@@ -211,8 +220,9 @@ class _BackupPageState extends State<BackupPage> {
                 preview.counts['obligations_table'] ?? 0,
               ),
               const SizedBox(height: 12),
-              const Text(
-                'Original history, profile and selected photos are preserved in new encrypted backups. Re-enable reminders after restoring.',
+              const VisualFact(
+                icon: Icons.notifications_off_outlined,
+                label: 'Reminders off',
               ),
             ],
           ),
@@ -245,7 +255,6 @@ class _BackupPageState extends State<BackupPage> {
     IconData icon,
     Color color,
     String title,
-    String detail,
     VoidCallback action,
   ) => ListTile(
     contentPadding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
@@ -254,7 +263,6 @@ class _BackupPageState extends State<BackupPage> {
       child: Icon(icon, color: HisaabColors.ink),
     ),
     title: Text(title),
-    subtitle: Text(detail),
     trailing: const Icon(Icons.chevron_right_rounded),
     enabled: !_busy && !c.saving,
     onTap: _busy || c.saving ? null : action,
@@ -300,13 +308,9 @@ class _BackupPageState extends State<BackupPage> {
                         child: HisaabEmblem(Icons.shield_rounded, size: 64),
                       ),
                       const SizedBox(height: 20),
-                      Text(
-                        'Your safe copy',
-                        style: Theme.of(context).textTheme.headlineMedium,
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Encrypted. Only your recovery key unlocks it.',
+                      const VisualFact(
+                        icon: Icons.lock_outline_rounded,
+                        label: 'Encrypted',
                       ),
                       const SizedBox(height: 22),
                       FilledButton.icon(
@@ -329,14 +333,12 @@ class _BackupPageState extends State<BackupPage> {
                         Icons.restore_rounded,
                         HisaabColors.mango,
                         'Restore backup',
-                        'Preview first. Restore into an empty space.',
                         () => _restore(),
                       ),
                       _action(
                         Icons.description_rounded,
                         HisaabColors.pink,
                         'Readable export',
-                        'Balances and complete history in one HTML file.',
                         () => _export(),
                       ),
                     ],

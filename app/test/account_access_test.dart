@@ -112,15 +112,18 @@ void main() {
           ),
         ),
       );
-      await tester.scrollUntilVisible(find.byKey(const Key('auth-email')), 180);
+      await tester.ensureVisible(find.byKey(const Key('auth-email')));
+      await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const Key('auth-email')),
         'test@example.test',
       );
       await tester.ensureVisible(find.text('Continue with email'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Continue with email'));
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(find.byKey(const Key('auth-code')), -180);
+      await tester.ensureVisible(find.byKey(const Key('auth-code')));
+      await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('auth-code')), '12345678');
       await tester.pumpAndSettle();
       expect(api.verifies, 1);

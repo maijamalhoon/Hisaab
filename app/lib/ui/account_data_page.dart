@@ -28,14 +28,6 @@ class _AccountDataPageState extends State<AccountDataPage> {
     body: ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        Text(
-          'Your data, your choice.',
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
-        const SizedBox(height: 16),
-        const Text(
-          'Account sign-in verifies your identity. A forgotten app PIN cannot recover unsynced records without a surviving device key or encrypted backup and its recovery key.',
-        ),
         ListTile(
           contentPadding: EdgeInsets.zero,
           title: const Text('Backup & export'),
@@ -48,8 +40,17 @@ class _AccountDataPageState extends State<AccountDataPage> {
           ),
         ),
         const SectionTitle('Delete account'),
-        const Text(
-          'Service access is revoked immediately after confirmation. Financial and profile records are removed from the active service. Remaining service copies and backups must be purged within 30 days. This device clears its copy. Other offline devices clear or lose access when they reconnect; files you exported remain under your control.',
+        const VisualFact(
+          icon: Icons.block_rounded,
+          label: 'Access revoked immediately',
+        ),
+        const VisualFact(
+          icon: Icons.auto_delete_outlined,
+          label: 'Service copies · ≤30 days',
+        ),
+        const VisualFact(
+          icon: Icons.file_present_outlined,
+          label: 'Your exports remain',
         ),
         const SizedBox(height: 16),
         TextField(
@@ -81,8 +82,9 @@ class _AccountDataPageState extends State<AccountDataPage> {
                     context: context,
                     builder: (context) => AlertDialog(
                       title: const Text('Permanently delete your account?'),
-                      content: const Text(
-                        'This cannot be undone. Keep any backup you want before continuing.',
+                      content: const VisualFact(
+                        icon: Icons.delete_forever_outlined,
+                        label: 'Permanent',
                       ),
                       actions: [
                         TextButton(
@@ -106,9 +108,7 @@ class _AccountDataPageState extends State<AccountDataPage> {
                     await widget.signOut?.call();
                   } catch (_) {
                     if (mounted) {
-                      setState(
-                        () => _error = 'Deletion could not finish on this device. Check your connection and try again.',
-                      );
+                      setState(() => _error = 'Deletion failed · Retry');
                     }
                   } finally {
                     if (mounted) setState(() => _busy = false);
@@ -116,10 +116,7 @@ class _AccountDataPageState extends State<AccountDataPage> {
                 },
           child: const Text('Delete account'),
         ),
-        if (widget.controller.sync == null)
-          const Text(
-            'Connect your signed-in account before requesting service deletion.',
-          ),
+        if (widget.controller.sync == null) const Text('Sign in to delete'),
       ],
     ),
   );

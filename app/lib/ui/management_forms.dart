@@ -17,8 +17,9 @@ Future<void> billCategoryForm(
           'Future payment category',
           style: Theme.of(context).textTheme.titleLarge,
         ),
-        const Text(
-          'Applies to new payments on this bill. Past payment categories stay unchanged.',
+        const VisualFact(
+          icon: Icons.update_rounded,
+          label: 'New payments only',
         ),
         ListTile(
           title: const Text('Uncategorized'),
@@ -115,9 +116,7 @@ class _EditRecordFormState extends State<_EditRecordForm> {
       if (mounted && photo != null) setState(() => _photo = photo);
     } catch (_) {
       if (mounted) {
-        setState(
-          () => _error = 'Photo could not open. Choose an image under 3 MB, or keep your avatar.',
-        );
+        setState(() => _error = 'Photo unavailable · Max 3 MB');
       }
     }
   }
@@ -145,9 +144,7 @@ class _EditRecordFormState extends State<_EditRecordForm> {
       _ => null,
     };
     if (latest == null) {
-      setState(
-        () => _error = 'This record is no longer available. Close this form and check Sync & review.',
-      );
+      setState(() => _error = 'Record unavailable · Sync & review');
       return;
     }
     setState(() {
@@ -276,12 +273,6 @@ class _EditRecordFormState extends State<_EditRecordForm> {
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Archived'),
-              subtitle: Text(switch (_record) {
-                SpendingCategory _ => 'Hide from new entries. Past spending and budget history stay.',
-                Account _ =>
-                  'Hide from new entries. Its balance and history stay.',
-                _ => 'Hide from new entries. Open debts and history stay.',
-              }),
               value: _archived,
               onChanged: _busy ? null : (v) => setState(() => _archived = v),
             ),
@@ -318,9 +309,6 @@ Future<void> recategorizeForm(
       padding: const EdgeInsets.all(24),
       children: [
         Text('Correct category', style: Theme.of(context).textTheme.titleLarge),
-        const Text(
-          'Updates the original month. The original category stays in history.',
-        ),
         for (final c in controller.state.categories.values.where(
           (c) => !c.archived,
         ))
@@ -428,10 +416,7 @@ class _ProfileFormState extends State<_ProfileForm> {
             if (mounted && value != null) setState(() => _photo = value);
           } catch (_) {
             if (mounted) {
-              setState(
-                () =>
-                    _error = 'Choose an image under 3 MB, or keep your avatar.',
-              );
+              setState(() => _error = 'Photo · Max 3 MB');
             }
           }
         },
@@ -442,9 +427,6 @@ class _ProfileFormState extends State<_ProfileForm> {
         maxLength: 80,
         onChanged: (_) => setState(() {}),
         decoration: const InputDecoration(labelText: 'Display name (optional)'),
-      ),
-      const Text(
-        'Profile and photos stay private to your account when sync is connected. Encrypted backups include selected photos.',
       ),
       if (_error != null) _ErrorText(_error!),
       if (_stale)

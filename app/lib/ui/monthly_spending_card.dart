@@ -62,8 +62,7 @@ class _MonthlySpendingCardState extends State<MonthlySpendingCard> {
         children: [
           if (comparison != null && !hidden) ...[
             Text(
-              'First ${comparison.days} days: ${money(c, (comparison.current - comparison.previous).abs())} '
-              '${comparison.current >= comparison.previous ? 'more' : 'less'} than the same days last month.',
+              '${comparison.current >= comparison.previous ? '↑' : '↓'} ${money(c, (comparison.current - comparison.previous).abs())} · vs last month · ${comparison.days} days',
             ),
             const SizedBox(height: 14),
           ],
@@ -71,13 +70,9 @@ class _MonthlySpendingCardState extends State<MonthlySpendingCard> {
             const Icon(Icons.donut_large_rounded, size: 48),
             const SizedBox(height: 12),
             Text(
-              'A fresh month.',
+              'No spending',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const Text(
-              'Your spending will appear here.',
-              textAlign: TextAlign.center,
             ),
           ] else ...[
             LayoutBuilder(
@@ -97,7 +92,7 @@ class _MonthlySpendingCardState extends State<MonthlySpendingCard> {
                     ),
                     if (parts.any((p) => p.amount < BigInt.zero))
                       const Text(
-                        'Net of received refunds',
+                        'Refunds included',
                         style: TextStyle(fontSize: 12),
                       ),
                   ],
