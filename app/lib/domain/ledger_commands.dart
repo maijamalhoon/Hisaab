@@ -24,6 +24,7 @@ class LedgerCommands {
     'reverse_entry',
     'investment_valuation',
     'balance_correction',
+    'forgive_obligation',
   }.contains(kind);
 
   static Map<String, Object?> expectations(
@@ -34,6 +35,14 @@ class LedgerCommands {
     final expected = <String, Object?>{};
     if (kind == 'upsert_profile') {
       expected['profile'] = s.profile['revision'] ?? 0;
+    }
+    if (kind == 'forgive_obligation') {
+      expected['obligation:${p['obligationId']}'] =
+          s.obligations[p['obligationId']]?.revision;
+    }
+    if (kind == 'edit_bill_category') {
+      expected['obligation:${p['billId']}'] =
+          s.obligations[p['billId']]?.revision;
     }
     if ({
       'edit_account',
@@ -342,6 +351,13 @@ class LedgerCommands {
           amountMinor: amount('amountMinor'),
           effectiveDate: text('date'),
         );
+      case 'edit_bill_category':
+        return LedgerApplyResult(
+          state: s.updateBillDefaultCategory(
+            billId: text('billId'),
+            categoryId: optional('categoryId'),
+          ),
+        );
       case 'set_budget':
         return LedgerApplyResult(
           state: s.setBudgetLimit(
@@ -387,6 +403,14 @@ class LedgerCommands {
           targetBalanceMinor: amount('valueMinor'),
           effectiveDate: text('date'),
           explanation: text('explanation'),
+        );
+      case 'forgive_obligation':
+        return s.forgiveObligation(
+          opId: op,
+          obligationId: text('obligationId'),
+          amountMinor: amount('amountMinor'),
+          effectiveDate: text('date'),
+          reason: text('reason'),
         );
       default:
         throw const DomainValidationException(

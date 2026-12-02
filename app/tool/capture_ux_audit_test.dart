@@ -89,11 +89,15 @@ void main() {
         : large
         ? 1000.0
         : 980.0;
-    final auditFolder = requestedWidth > 0
+    final viewportFolder = requestedWidth > 0
         ? 'viewport-${width.toInt()}x${height.toInt()}-${large ? 200 : 100}'
         : large
         ? 'large'
         : 'standard';
+    const auditRun = String.fromEnvironment('HISAAB_AUDIT_RUN');
+    final auditFolder = auditRun.isEmpty
+        ? viewportFolder
+        : '$auditRun/$viewportFolder';
     tester.view.physicalSize = Size(width, height);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -343,6 +347,21 @@ void main() {
     await form('bill-form', (ctx) => billForm(ctx, c));
     if (bill != null) {
       await form('bill-payment', (ctx) => billForm(ctx, c, billId: bill.id));
+      await form(
+        'bill-future-category',
+        (ctx) => billCategoryForm(ctx, c, bill),
+      );
+      await form('write-off', (ctx) => writeOffForm(ctx, c, bill));
+      await tester.enterText(find.byKey(const Key('write-off-amount')), '200');
+      await tester.enterText(
+        find.byKey(const Key('write-off-reason')),
+        'Provider waived this part',
+      );
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      await tapVisible(find.text('Review write-off'));
+      expect(find.byType(AlertDialog), findsOneWidget);
+      await capture('write-off-review');
     }
     await form('existing-debt', (ctx) => openingDebtForm(ctx, c, person));
     await form(

@@ -214,6 +214,12 @@ class PersonPage extends StatelessWidget {
                                     ),
                         child: const Text('Record payment'),
                       ),
+                      TextButton(
+                        onPressed: person.archived
+                            ? null
+                            : () => writeOffForm(context, controller, ob),
+                        child: const Text('Write off'),
+                      ),
                       if (!controller.isDemo)
                         TextButton.icon(
                           onPressed: () =>
@@ -314,10 +320,20 @@ class BillsPage extends StatelessWidget {
                       const SizedBox(height: 8),
                       Text(
                         bill.isClosed
-                            ? 'Paid'
+                            ? controller.state.entries.any(
+                                    (e) =>
+                                        e.obligationId == bill.id &&
+                                        e.kind == LedgerEntryKind.forgiveness &&
+                                        !e.isReversed,
+                                  )
+                                  ? 'Closed · includes write-off'
+                                  : 'Paid'
                             : '${money(controller, bill.remainingMinor)} remaining',
                       ),
                       if (bill.dueDate != null) Text('Due ${bill.dueDate}'),
+                      Text(
+                        'Payment category · ${controller.state.categories[bill.defaultCategoryId]?.name ?? 'Uncategorized'}',
+                      ),
                       if (!bill.isClosed)
                         TextButton(
                           onPressed: () =>
@@ -330,6 +346,18 @@ class BillsPage extends StatelessWidget {
                               reminderForm(context, controller, bill.id),
                           icon: const Icon(Icons.notifications_none_rounded),
                           label: const Text('Reminder'),
+                        ),
+                      if (!bill.isClosed)
+                        TextButton(
+                          onPressed: () =>
+                              billCategoryForm(context, controller, bill),
+                          child: const Text('Change future category'),
+                        ),
+                      if (!bill.isClosed)
+                        TextButton(
+                          onPressed: () =>
+                              writeOffForm(context, controller, bill),
+                          child: const Text('Write off'),
                         ),
                       ExpansionTile(
                         tilePadding: EdgeInsets.zero,

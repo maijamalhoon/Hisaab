@@ -1378,7 +1378,7 @@ class LedgerState {
   }) {
     _validateIsoDate(effectiveDate);
     _requireFinitePositive(amountMinor, 'Forgiveness amount');
-    if (reason.trim().isEmpty) {
+    if (reason.trim().isEmpty || reason.trim().length > 240) {
       throw const DomainValidationException(
         'reason_required',
         'Explain why this amount is being written off.',
@@ -1391,6 +1391,13 @@ class LedgerState {
         'Obligation not found.',
       );
     }
+    if (effectiveDate.compareTo(ob.createdDate) < 0) {
+      throw const DomainValidationException(
+        'write_off_before_debt',
+        'The write-off date cannot be before this debt was added.',
+      );
+    }
+    if (ob.personId != null) _requireActivePerson(ob.personId!);
     if (amountMinor > ob.remainingMinor) {
       throw const DomainValidationException(
         'forgiveness_exceeds_remaining',

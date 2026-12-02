@@ -51,6 +51,12 @@ Financial drafts also retain the currency shown when opened. A first canonical p
 
 Missing person/account detail routes offer Sync & review rather than throwing on a removed reference. A rejected local account keeps its open adjustment draft with Save disabled; reversing an unpaid bill similarly preserves its open payment draft. A changed payment account can be replaced explicitly without losing the amount. These reference widgets cover narrow/large-text states with fatal missed-tap checks. A device-only Sync & review page explains the disconnected state without dereferencing a missing sync service.
 
+## Approved financial-flow gaps connected
+
+The scope cross-check found noncash forgiveness and changing a bill's future payment category implemented only in the domain. Person debts and open bills now expose Write off, with amount, required reason, date, separate noncash review and explicit recording. Partial/full write-offs preserve cash and spending, change only the selected remaining obligation and explain the direction of the net-worth effect. The review can be cancelled; a changed obligation retains the draft and requires explicit reload. Receivable/payable/bill widgets cover portrait and landscape at 200% text. Confirmation produces neutral feedback; no celebratory animation accompanies a waived debt.
+
+Bills distinguish Closed · includes write-off from Paid. Change future category explains that past payment categories remain unchanged. It applies the displayed obligation revision, so a concurrent payment cannot silently approve an older edit. Sync review displays the intended write-off, reason and current linked debt where available. The renderer adds write-off form/review and the future-category chooser to its existing inventory; earlier 49-state evidence and APK fingerprints remain version-specific.
+
 ## Reproduce and remaining proof
 
 From `app/`, run the normal analysis/tests, then:

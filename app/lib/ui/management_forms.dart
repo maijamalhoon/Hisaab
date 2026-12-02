@@ -1,5 +1,48 @@
 part of 'forms.dart';
 
+Future<void> billCategoryForm(
+  BuildContext context,
+  FinanceController c,
+  Obligation bill,
+) async {
+  final selection = await showModalBottomSheet<({String? categoryId})>(
+    context: context,
+    useSafeArea: true,
+    isScrollControlled: true,
+    builder: (context) => ListView(
+      shrinkWrap: true,
+      padding: const EdgeInsets.all(24),
+      children: [
+        Text(
+          'Future payment category',
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+        const Text(
+          'Applies to new payments on this bill. Past payment categories stay unchanged.',
+        ),
+        ListTile(
+          title: const Text('Uncategorized'),
+          onTap: () => Navigator.pop(context, (categoryId: null)),
+        ),
+        for (final category in c.state.categories.values.where(
+          (c) => !c.archived,
+        ))
+          ListTile(
+            title: Text(category.name),
+            onTap: () => Navigator.pop(context, (categoryId: category.id)),
+          ),
+      ],
+    ),
+  );
+  if (selection == null) return;
+  try {
+    await c.changeBillCategory(bill, selection.categoryId);
+    if (context.mounted) showSaved(context, 'Category saved');
+  } catch (e) {
+    if (context.mounted) showFailure(context, e);
+  }
+}
+
 Future<void> editRecordForm(
   BuildContext context,
   FinanceController controller,

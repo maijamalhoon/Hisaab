@@ -66,6 +66,8 @@ People avatar seeds select stable bundled portraits and private photos take prec
 
 Archived categories cannot be selected for new expenses, refunds, shared expenses, bills, budgets or corrections. Existing bills may retain their original archived category when paid, preserving the original financial commitment and spending history. A newly chosen payment override must be active. Missing references after canonical rejection/reversal are recoverable UI states: retain open drafts, disable invalid actions and provide a review route.
 
+Noncash write-offs use `forgive_obligation` through the same interpreter, outbox, sync and backup path. They require originating currency, an expected obligation revision, a bounded reason and a date on or after debt creation. They reduce only the selected obligation and change net worth according to its direction; they never move account cash or enter category spending. Reversal restores the linked obligation. A bill closed partly or fully by waiver is not labelled Paid. `edit_bill_category` changes only future payments' default, checks the displayed obligation revision and leaves earlier payment categories intact.
+
 Local schema 2 adds device preferences; schema-1 upgrade retention has a regression test. Encrypted portable snapshots accept the old schema-1 format and the current format. New encrypted backups include profile/photos; readable exports omit image data. Authentication and app-PIN secrets are never portable financial records.
 
 ## Generated engine

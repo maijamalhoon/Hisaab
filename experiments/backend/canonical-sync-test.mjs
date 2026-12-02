@@ -242,6 +242,51 @@ try {
         date: "2026-12-02",
       });
       assert(s.accounts[0].balance === "890000", "refund");
+      const sharedDebt = s.obligations[0];
+      apply("waiver", "forgive_obligation", {
+        obligationId: sharedDebt.id,
+        amountMinor: "10000",
+        date: "2026-12-02",
+        reason: "Agreed waiver",
+        _expected: { [`obligation:${sharedDebt.id}`]: sharedDebt.revision },
+      });
+      assert(
+        s.accounts[0].balance === "890000" &&
+          s.obligations[0].remaining === "70000",
+        "write-off is noncash",
+      );
+      const duplicateWaiver = engine({
+        state: s,
+        op: "stale-waiver",
+        kind: "forgive_obligation",
+        payload: {
+          obligationId: sharedDebt.id,
+          amountMinor: "10000",
+          date: "2026-12-02",
+          reason: "Old draft",
+          _expected: { [`obligation:${sharedDebt.id}`]: sharedDebt.revision },
+        },
+      });
+      assert(duplicateWaiver.code === "stale_edit", "stale write-off rejected");
+      apply("bill-category-source", "create_bill", {
+        title: "Rent",
+        amountMinor: "50000",
+        date: "2026-12-02",
+        categoryId: "cat_food",
+      });
+      const newBill = s.obligations.find((o) =>
+        o.id === "bill_bill-category-source"
+      );
+      apply("bill-category", "edit_bill_category", {
+        billId: newBill.id,
+        categoryId: "cat_shopping",
+        _expected: { [`obligation:${newBill.id}`]: newBill.revision },
+      });
+      assert(
+        s.obligations.find((o) => o.id === newBill.id).category ===
+          "cat_shopping",
+        "future bill category updated",
+      );
       const exact = engine({
         state: seed,
         op: "large",

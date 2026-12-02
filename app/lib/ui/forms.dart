@@ -20,6 +20,7 @@ import 'interaction_feedback.dart';
 part 'obligation_forms.dart';
 part 'account_adjustment_form.dart';
 part 'management_forms.dart';
+part 'write_off_form.dart';
 
 Future<void> accountForm(BuildContext context, FinanceController controller) =>
     showModalBottomSheet<void>(

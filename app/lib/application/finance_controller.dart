@@ -484,6 +484,34 @@ class FinanceController extends ChangeNotifier {
     await reminders?.snooze(obligationId, state);
   }
 
+  Future<void> writeOff({
+    required String operationId,
+    required String obligationId,
+    required int expectedRevision,
+    required BigInt amount,
+    required String date,
+    required String reason,
+    String? currencyCode,
+  }) => _apply(
+    'forgive_obligation',
+    {
+      'obligationId': obligationId,
+      'amountMinor': amount.toString(),
+      'date': date,
+      'reason': reason.trim(),
+      '_expected': {'obligation:$obligationId': expectedRevision},
+    },
+    operationId: operationId,
+    currencyCode: currencyCode,
+  );
+
+  Future<void> changeBillCategory(Obligation bill, String? categoryId) =>
+      _apply('edit_bill_category', {
+        'billId': bill.id,
+        'categoryId': categoryId,
+        '_expected': {'obligation:${bill.id}': bill.revision},
+      });
+
   Future<void> setProfile({
     required String name,
     required String color,

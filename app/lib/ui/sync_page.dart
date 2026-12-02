@@ -123,6 +123,11 @@ class SyncPage extends StatelessWidget {
                               Builder(
                                 builder: (context) {
                                   final p = row.payload;
+                                  final obligation =
+                                      controller
+                                          .state
+                                          .obligations[p['obligationId'] ??
+                                          p['billId']];
                                   final amount =
                                       p['amountMinor'] ??
                                       p['valueMinor'] ??
@@ -130,9 +135,10 @@ class SyncPage extends StatelessWidget {
                                   final account = controller
                                       .state
                                       .accounts[p['accountId'] ?? p['id']];
-                                  final person = controller
-                                      .state
-                                      .people[p['personId'] ?? p['id']];
+                                  final person =
+                                      controller.state.people[p['personId'] ??
+                                          obligation?.personId ??
+                                          p['id']];
                                   final category = controller
                                       .state
                                       .categories[p['categoryId'] ?? p['id']];
@@ -171,6 +177,15 @@ class SyncPage extends StatelessWidget {
                                       if (account != null) Text(account.name),
                                       if (person != null) Text(person.name),
                                       if (category != null) Text(category.name),
+                                      if (row.kind == 'forgive_obligation')
+                                        const Text(
+                                          'Intended noncash write-off',
+                                        ),
+                                      if (obligation != null &&
+                                          obligation.title.isNotEmpty)
+                                        Text(obligation.title),
+                                      if (p['reason'] is String)
+                                        Text(p['reason'] as String),
                                       if (p['month'] is String)
                                         Text(p['month'] as String),
                                       if (p['archived'] is bool)
@@ -223,7 +238,7 @@ class SyncPage extends StatelessWidget {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       const SnackBar(
                                         content: Text(
-                                          'Open Manage records to edit the current record.',
+                                          'Open the current person, bill, budget or Manage records to review this change before recording it again.',
                                         ),
                                       ),
                                     );
