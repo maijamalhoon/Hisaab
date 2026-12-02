@@ -12,7 +12,25 @@ class SyncPage extends StatelessWidget {
   final FinanceController controller;
   @override
   Widget build(BuildContext context) {
-    final sync = controller.sync!;
+    final sync = controller.sync;
+    if (sync == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Sync & review')),
+        body: ListView(
+          padding: const EdgeInsets.all(24),
+          children: [
+            Text(
+              'Stored on this device',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Online sync is not connected for this space. Your saved local records remain on this device.',
+            ),
+          ],
+        ),
+      );
+    }
     return ListenableBuilder(
       listenable: sync,
       builder: (context, _) => Scaffold(

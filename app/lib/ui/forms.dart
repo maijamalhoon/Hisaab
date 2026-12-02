@@ -177,6 +177,13 @@ class _AccountFormState extends State<_AccountForm> {
   String _date = FinanceController.today();
   bool _busy = false;
   String? _error;
+  late final String _currency;
+  @override
+  void initState() {
+    super.initState();
+    _currency = widget.controller.state.currencyCode;
+  }
+
   @override
   void dispose() {
     _name.dispose();
@@ -202,6 +209,7 @@ class _AccountFormState extends State<_AccountForm> {
         amount,
         _date,
         operationId: _operationId,
+        currencyCode: _currency,
       );
       if (mounted) {
         showSaved(context);
@@ -256,7 +264,7 @@ class _AccountFormState extends State<_AccountForm> {
               ),
               decoration: InputDecoration(
                 labelText: 'Opening balance',
-                prefixText: '${widget.controller.state.currencyCode} ',
+                prefixText: '$_currency ',
               ),
               validator: (v) => _amountError(
                 v,
@@ -423,6 +431,7 @@ class _EntryForm extends StatefulWidget {
 }
 
 class _EntryFormState extends State<_EntryForm> {
+  late final String _currency;
   final _form = GlobalKey<FormState>();
   final _amount = TextEditingController();
   final _recoverable = TextEditingController();
@@ -447,10 +456,8 @@ class _EntryFormState extends State<_EntryForm> {
       _kind == MovementKind.receive || _kind == MovementKind.repay;
   bool get _isLoan =>
       _kind == MovementKind.lend || _kind == MovementKind.borrow;
-  String _format(BigInt amount) => MoneyCodec.format(
-    amount,
-    spec: CurrencySpec.byCode(widget.controller.state.currencyCode),
-  );
+  String _format(BigInt amount) =>
+      MoneyCodec.format(amount, spec: CurrencySpec.byCode(_currency));
   bool get _needsPerson =>
       _kind == MovementKind.recoverable ||
       _isSettlement ||
@@ -512,6 +519,7 @@ class _EntryFormState extends State<_EntryForm> {
   @override
   void initState() {
     super.initState();
+    _currency = widget.controller.state.currencyCode;
     final e = widget.correction ?? widget.draft;
     if (e != null) {
       _amount.text = MoneyCodec.toDecimalString(e.amountMinor);
@@ -554,6 +562,14 @@ class _EntryFormState extends State<_EntryForm> {
     }
     final excess = _isSettlement ? amount - allocated : BigInt.zero;
     final controller = widget.controller;
+    final reviewedState = controller.state;
+    final accountId = _account!;
+    final toAccountId = _toAccount;
+    final personId = _person;
+    final categoryId = _category;
+    final date = _date;
+    final dueDate = _dueDate;
+    final note = _note.text.trim();
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -564,16 +580,13 @@ class _EntryFormState extends State<_EntryForm> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                MoneyCodec.format(
-                  amount,
-                  spec: CurrencySpec.byCode(controller.state.currencyCode),
-                ),
+                MoneyCodec.format(amount, spec: CurrencySpec.byCode(_currency)),
                 style: Theme.of(context).textTheme.headlineMedium,
               ),
               const SizedBox(height: 14),
               if (_kind == MovementKind.transfer) ...[
                 Text('From', style: Theme.of(context).textTheme.bodySmall),
-                Text(controller.state.accounts[_account]!.name),
+                Text(reviewedState.accounts[accountId]!.name),
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
                   child: ExcludeSemantics(
@@ -581,11 +594,11 @@ class _EntryFormState extends State<_EntryForm> {
                   ),
                 ),
                 Text('To', style: Theme.of(context).textTheme.bodySmall),
-                Text(controller.state.accounts[_toAccount]!.name),
+                Text(reviewedState.accounts[toAccountId]!.name),
                 const SizedBox(height: 14),
               ] else
-                Text(controller.state.accounts[_account]!.name),
-              if (_needsPerson) Text(controller.state.people[_person]!.name),
+                Text(reviewedState.accounts[accountId]!.name),
+              if (_needsPerson) Text(reviewedState.people[personId]!.name),
               if (widget.correction != null)
                 const Text(
                   'The original stays in history as reversed. This replacement saves with it.',
@@ -594,9 +607,9 @@ class _EntryFormState extends State<_EntryForm> {
                   _kind == MovementKind.recoverable ||
                   _kind == MovementKind.refund)
                 Text(
-                  'Category: ${controller.state.categories[_category]?.name ?? 'Uncategorized'}',
+                  'Category: ${reviewedState.categories[categoryId]?.name ?? 'Uncategorized'}',
                 ),
-              Text('Date · ${friendlyDate(context, _date)}'),
+              Text('Date · ${friendlyDate(context, date)}'),
               if (_kind == MovementKind.recoverable) ...[
                 const SizedBox(height: 12),
                 Text('Your expense: ${_format(amount - recoverable)}'),
@@ -605,8 +618,8 @@ class _EntryFormState extends State<_EntryForm> {
               if (_kind == MovementKind.refund)
                 const Text('Reduces category spending in the month received.'),
               if ((_isLoan || _kind == MovementKind.recoverable) &&
-                  _dueDate != null)
-                Text('Due · $_dueDate'),
+                  dueDate != null)
+                Text('Due · $dueDate'),
               if (_isSettlement) ...[
                 const SizedBox(height: 14),
                 Text('Debt settled: ${_format(allocated)}'),
@@ -650,20 +663,21 @@ class _EntryFormState extends State<_EntryForm> {
       await controller.record(
         kind: _kind,
         correctionEntryId: widget.correction?.id,
-        accountId: _account!,
+        accountId: accountId,
         amount: amount,
-        date: _date,
-        personId: _person,
-        categoryId: _category,
-        toAccountId: _toAccount,
-        dueDate: _isLoan || _kind == MovementKind.recoverable ? _dueDate : null,
+        date: date,
+        personId: personId,
+        categoryId: categoryId,
+        toAccountId: toAccountId,
+        dueDate: _isLoan || _kind == MovementKind.recoverable ? dueDate : null,
         recoverableAmount: _kind == MovementKind.recoverable
             ? recoverable
             : null,
-        note: _note.text.trim(),
+        note: note,
         allocations: _isSettlement ? allocations : null,
         confirmExcess: excess > BigInt.zero,
         operationId: _operationId,
+        currencyCode: _currency,
       );
       unawaited(touchFeedback(enabled: controller.hapticsEnabled, saved: true));
       if (mounted) {
@@ -846,7 +860,7 @@ class _EntryFormState extends State<_EntryForm> {
                   ),
                   decoration: InputDecoration(
                     labelText: 'Amount',
-                    prefixText: '${widget.controller.state.currencyCode} ',
+                    prefixText: '$_currency ',
                   ),
                   onChanged: (_) => setState(() => _customAllocations = null),
                   validator: _amountError,

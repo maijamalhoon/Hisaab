@@ -281,6 +281,28 @@ try {
         payload: { id: "a", name: "Bad", archived: true },
       });
       assert(forged.status === "review", "missing stale-edit context denied");
+      const category = s.categories.find((c) => c.id === "cat_food");
+      apply("archive-food", "edit_category", {
+        id: category.id,
+        name: category.name,
+        archived: true,
+        _expected: { "category:cat_food": category.revision },
+      });
+      const archivedSelection = engine({
+        state: s,
+        op: "archived-selection",
+        kind: "expense",
+        payload: {
+          accountId: "a",
+          amountMinor: "100",
+          date: "2026-12-02",
+          categoryId: "cat_food",
+        },
+      });
+      assert(
+        archivedSelection.code === "category_archived",
+        "archived category rejected by compiled engine",
+      );
     },
   );
   await check(

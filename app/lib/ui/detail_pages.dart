@@ -6,6 +6,40 @@ import 'design.dart';
 import 'forms.dart';
 import 'money_actions.dart';
 import 'reminder_form.dart';
+import 'sync_page.dart';
+
+class _UnavailableRecord extends StatelessWidget {
+  const _UnavailableRecord(this.controller, this.title);
+  final FinanceController controller;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(title)),
+    body: ListView(
+      padding: const EdgeInsets.all(24),
+      children: [
+        Text(
+          'Record unavailable',
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+        const SizedBox(height: 12),
+        const Text(
+          'This record is no longer in the current data. Check Sync & review for changes that need attention.',
+        ),
+        const SizedBox(height: 20),
+        OutlinedButton(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => SyncPage(controller: controller),
+            ),
+          ),
+          child: const Text('Sync & review'),
+        ),
+      ],
+    ),
+  );
+}
 
 class PersonPage extends StatelessWidget {
   const PersonPage({
@@ -19,7 +53,8 @@ class PersonPage extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
     builder: (context, _) {
-      final person = controller.state.people[personId]!;
+      final person = controller.state.people[personId];
+      if (person == null) return _UnavailableRecord(controller, 'Person');
       final summary = controller.state.personSummary(personId);
       final obligations = controller.state.obligations.values
           .where((o) => o.personId == personId && !o.isClosed)
@@ -330,7 +365,8 @@ class AccountPage extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
     builder: (context, _) {
-      final account = controller.state.accounts[accountId]!;
+      final account = controller.state.accounts[accountId];
+      if (account == null) return _UnavailableRecord(controller, 'Account');
       return Scaffold(
         appBar: AppBar(
           title: Text(account.name),

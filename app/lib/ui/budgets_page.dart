@@ -87,6 +87,7 @@ class _BudgetsPageState extends State<BudgetsPage> {
       '${const ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][_month.month - 1]} ${_month.year}';
 
   Future<void> _edit(SpendingCategory category) async {
+    final currency = c.state.currencyCode;
     final month = monthKey;
     final current = c.state.effectiveBudgetLimitForMonth(category.id, month);
     var expectedVersion = c.budgetVersion(category.id);
@@ -126,7 +127,7 @@ class _BudgetsPageState extends State<BudgetsPage> {
                         ),
                         decoration: InputDecoration(
                           labelText: 'Monthly limit',
-                          prefixText: '${c.state.currencyCode} ',
+                          prefixText: '$currency ',
                         ),
                         validator: (v) {
                           try {
@@ -209,6 +210,7 @@ class _BudgetsPageState extends State<BudgetsPage> {
                           });
                           try {
                             await c.setBudget(
+                              currencyCode: currency,
                               operationId: operationId,
                               categoryId: category.id,
                               month: month,

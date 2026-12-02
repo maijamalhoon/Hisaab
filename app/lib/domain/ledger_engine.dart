@@ -243,6 +243,23 @@ class LedgerState {
     return p;
   }
 
+  void _requireActiveCategory(String? categoryId) {
+    if (categoryId == null) return;
+    final category = categories[categoryId];
+    if (category == null) {
+      throw const DomainValidationException(
+        'category_not_found',
+        'Category does not exist.',
+      );
+    }
+    if (category.archived) {
+      throw DomainValidationException(
+        'category_archived',
+        '${category.name} is archived. Restore it or choose another category.',
+      );
+    }
+  }
+
   void _requireNewObligationId(String id) {
     if (obligations.containsKey(id)) {
       throw const DomainValidationException(
@@ -428,12 +445,7 @@ class LedgerState {
         'Month "$effectiveMonth" must be YYYY-MM.',
       );
     }
-    if (!categories.containsKey(categoryId)) {
-      throw const DomainValidationException(
-        'category_not_found',
-        'Category does not exist.',
-      );
-    }
+    _requireActiveCategory(categoryId);
     _requireFinitePositive(limitMinor, 'Budget limit');
 
     final updatedRules = List<BudgetRule>.from(budgetRules);
@@ -650,12 +662,7 @@ class LedgerState {
     _validateIsoDate(effectiveDate);
     _requireFinitePositive(amountMinor, 'Expense amount');
     final acc = _requireActiveAccount(accountId, effectiveDate);
-    if (categoryId != null && !categories.containsKey(categoryId)) {
-      throw const DomainValidationException(
-        'category_not_found',
-        'Category does not exist.',
-      );
-    }
+    _requireActiveCategory(categoryId);
     final nextBal = acc.balanceMinor - amountMinor;
     _requireAccountBalanceAllowed(acc.kind, nextBal);
 
@@ -716,12 +723,7 @@ class LedgerState {
     }
     final acc = _requireActiveAccount(accountId, effectiveDate);
     _requireActivePerson(personId);
-    if (categoryId != null && !categories.containsKey(categoryId)) {
-      throw const DomainValidationException(
-        'category_not_found',
-        'Category does not exist.',
-      );
-    }
+    _requireActiveCategory(categoryId);
     final nextBal = acc.balanceMinor - totalPaidMinor;
     _requireAccountBalanceAllowed(acc.kind, nextBal);
 
@@ -787,12 +789,7 @@ class LedgerState {
     _validateIsoDate(effectiveDate);
     _requireFinitePositive(amountMinor, 'Refund amount');
     final acc = _requireActiveAccount(accountId, effectiveDate);
-    if (!categories.containsKey(categoryId)) {
-      throw const DomainValidationException(
-        'category_not_found',
-        'Category does not exist.',
-      );
-    }
+    _requireActiveCategory(categoryId);
     final nextBal = acc.balanceMinor + amountMinor;
     _requireInt64Range(nextBal, 'Account balance');
 
@@ -1163,13 +1160,7 @@ class LedgerState {
         'Enter a bill title.',
       );
     }
-    if (defaultCategoryId != null &&
-        !categories.containsKey(defaultCategoryId)) {
-      throw const DomainValidationException(
-        'category_not_found',
-        'Category does not exist.',
-      );
-    }
+    _requireActiveCategory(defaultCategoryId);
     if (personId != null) _requireActivePerson(personId);
 
     final bill = Obligation(
@@ -1243,6 +1234,7 @@ class LedgerState {
       );
     }
     final acc = _requireActiveAccount(accountId, effectiveDate);
+    _requireActiveCategory(categoryIdOverride);
     final effectiveCategory = categoryIdOverride ?? bill.defaultCategoryId;
     if (effectiveCategory != null &&
         !categories.containsKey(effectiveCategory)) {
@@ -1307,12 +1299,7 @@ class LedgerState {
         'Bill does not exist.',
       );
     }
-    if (categoryId != null && !categories.containsKey(categoryId)) {
-      throw const DomainValidationException(
-        'category_not_found',
-        'Category does not exist.',
-      );
-    }
+    _requireActiveCategory(categoryId);
     final nextObs = Map<String, Obligation>.from(obligations)
       ..[billId] = bill.copyWith(
         defaultCategoryId: categoryId,
@@ -1329,12 +1316,7 @@ class LedgerState {
     required String entryId,
     required String newCategoryId,
   }) {
-    if (!categories.containsKey(newCategoryId)) {
-      throw const DomainValidationException(
-        'category_not_found',
-        'Category does not exist.',
-      );
-    }
+    _requireActiveCategory(newCategoryId);
     final idx = entries.indexWhere((e) => e.id == entryId);
     if (idx < 0) {
       throw const DomainValidationException(

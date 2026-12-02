@@ -258,6 +258,7 @@ class FinanceController extends ChangeNotifier {
     String kind,
     Map<String, Object?> payload, {
     String? operationId,
+    String? currencyCode,
   }) async {
     if (sync?.requiresSignIn == true) {
       throw StateError('Verify your account before recording more changes.');
@@ -275,7 +276,8 @@ class FinanceController extends ChangeNotifier {
           : jsonDecode(prior.payloadJson) as Map<String, dynamic>;
       payload = {
         ...payload,
-        '_currency': original?['_currency'] ?? state.currencyCode,
+        '_currency':
+            original?['_currency'] ?? currencyCode ?? state.currencyCode,
         '_expected':
             original?['_expected'] ??
             payload['_expected'] ??
@@ -314,16 +316,22 @@ class FinanceController extends ChangeNotifier {
     BigInt balance,
     String date, {
     String? operationId,
+    String? currencyCode,
   }) {
     final id = operationId ?? newId();
     final accountId = 'account_$id';
-    return _apply('create_account', {
-      'id': accountId,
-      'name': name,
-      'kind': kind.name,
-      'amountMinor': balance.toString(),
-      'date': date,
-    }, operationId: id);
+    return _apply(
+      'create_account',
+      {
+        'id': accountId,
+        'name': name,
+        'kind': kind.name,
+        'amountMinor': balance.toString(),
+        'date': date,
+      },
+      operationId: id,
+      currencyCode: currencyCode,
+    );
   }
 
   Future<String> addPerson(
@@ -375,29 +383,35 @@ class FinanceController extends ChangeNotifier {
     List<PaymentAllocation>? allocations,
     bool confirmExcess = false,
     String? operationId,
+    String? currencyCode,
   }) {
     final id = operationId ?? newId();
-    return _apply(kind.name, {
-      'accountId': accountId,
-      'correctionEntryId': correctionEntryId,
-      'amountMinor': amount.toString(),
-      'date': date,
-      'personId': personId,
-      'categoryId': categoryId,
-      'toAccountId': toAccountId,
-      'dueDate': dueDate,
-      'note': note,
-      'confirmExcess': confirmExcess,
-      'recoverableMinor': recoverableAmount?.toString(),
-      'allocations': allocations
-          ?.map(
-            (a) => {
-              'obligationId': a.obligationId,
-              'amountMinor': a.amountMinor.toString(),
-            },
-          )
-          .toList(),
-    }, operationId: id);
+    return _apply(
+      kind.name,
+      {
+        'accountId': accountId,
+        'correctionEntryId': correctionEntryId,
+        'amountMinor': amount.toString(),
+        'date': date,
+        'personId': personId,
+        'categoryId': categoryId,
+        'toAccountId': toAccountId,
+        'dueDate': dueDate,
+        'note': note,
+        'confirmExcess': confirmExcess,
+        'recoverableMinor': recoverableAmount?.toString(),
+        'allocations': allocations
+            ?.map(
+              (a) => {
+                'obligationId': a.obligationId,
+                'amountMinor': a.amountMinor.toString(),
+              },
+            )
+            .toList(),
+      },
+      operationId: id,
+      currencyCode: currencyCode,
+    );
   }
 
   void connectSync(CanonicalTransport transport, {bool automatic = true}) {
@@ -549,14 +563,20 @@ class FinanceController extends ChangeNotifier {
     required String date,
     String? dueDate,
     String note = '',
-  }) => _apply('opening_obligation', {
-    'personId': personId,
-    'direction': direction.name,
-    'amountMinor': amount.toString(),
-    'date': date,
-    'dueDate': dueDate,
-    'note': note,
-  }, operationId: operationId);
+    String? currencyCode,
+  }) => _apply(
+    'opening_obligation',
+    {
+      'personId': personId,
+      'direction': direction.name,
+      'amountMinor': amount.toString(),
+      'date': date,
+      'dueDate': dueDate,
+      'note': note,
+    },
+    operationId: operationId,
+    currencyCode: currencyCode,
+  );
 
   Future<void> addBill({
     required String operationId,
@@ -565,13 +585,19 @@ class FinanceController extends ChangeNotifier {
     required String date,
     String? dueDate,
     String? categoryId,
-  }) => _apply('create_bill', {
-    'title': title,
-    'amountMinor': amount.toString(),
-    'date': date,
-    'dueDate': dueDate,
-    'categoryId': categoryId,
-  }, operationId: operationId);
+    String? currencyCode,
+  }) => _apply(
+    'create_bill',
+    {
+      'title': title,
+      'amountMinor': amount.toString(),
+      'date': date,
+      'dueDate': dueDate,
+      'categoryId': categoryId,
+    },
+    operationId: operationId,
+    currencyCode: currencyCode,
+  );
 
   Future<void> payBill({
     required String operationId,
@@ -580,13 +606,19 @@ class FinanceController extends ChangeNotifier {
     required BigInt amount,
     required String date,
     String? correctionEntryId,
-  }) => _apply('pay_bill', {
-    'billId': billId,
-    'correctionEntryId': correctionEntryId,
-    'accountId': accountId,
-    'amountMinor': amount.toString(),
-    'date': date,
-  }, operationId: operationId);
+    String? currencyCode,
+  }) => _apply(
+    'pay_bill',
+    {
+      'billId': billId,
+      'correctionEntryId': correctionEntryId,
+      'accountId': accountId,
+      'amountMinor': amount.toString(),
+      'date': date,
+    },
+    operationId: operationId,
+    currencyCode: currencyCode,
+  );
 
   Future<void> togglePrivacy() async {
     final next = !hideAmounts;
@@ -612,16 +644,22 @@ class FinanceController extends ChangeNotifier {
     required BigInt limit,
     required bool futureMonths,
     String? expectedVersion,
-  }) => _apply('set_budget', {
-    'categoryId': categoryId,
-    'month': month,
-    'limitMinor': limit.toString(),
-    'futureMonths': futureMonths,
-    if (expectedVersion != null)
-      '_expected': {
-        if (expectedVersion.isNotEmpty) 'budget:$categoryId': expectedVersion,
-      },
-  }, operationId: operationId);
+    String? currencyCode,
+  }) => _apply(
+    'set_budget',
+    {
+      'categoryId': categoryId,
+      'month': month,
+      'limitMinor': limit.toString(),
+      'futureMonths': futureMonths,
+      if (expectedVersion != null)
+        '_expected': {
+          if (expectedVersion.isNotEmpty) 'budget:$categoryId': expectedVersion,
+        },
+    },
+    operationId: operationId,
+    currencyCode: currencyCode,
+  );
 
   Future<void> addCategory({
     required String operationId,
@@ -637,14 +675,20 @@ class FinanceController extends ChangeNotifier {
     required String date,
     String note = '',
     int? expectedRevision,
-  }) => _apply('investment_valuation', {
-    'accountId': accountId,
-    'valueMinor': value.toString(),
-    'date': date,
-    'note': note,
-    if (expectedRevision != null)
-      '_expected': {'account:$accountId': expectedRevision},
-  }, operationId: operationId);
+    String? currencyCode,
+  }) => _apply(
+    'investment_valuation',
+    {
+      'accountId': accountId,
+      'valueMinor': value.toString(),
+      'date': date,
+      'note': note,
+      if (expectedRevision != null)
+        '_expected': {'account:$accountId': expectedRevision},
+    },
+    operationId: operationId,
+    currencyCode: currencyCode,
+  );
 
   Future<void> correctBalance({
     required String operationId,
@@ -653,14 +697,20 @@ class FinanceController extends ChangeNotifier {
     required String date,
     required String explanation,
     int? expectedRevision,
-  }) => _apply('balance_correction', {
-    'accountId': accountId,
-    'valueMinor': value.toString(),
-    'date': date,
-    'explanation': explanation,
-    if (expectedRevision != null)
-      '_expected': {'account:$accountId': expectedRevision},
-  }, operationId: operationId);
+    String? currencyCode,
+  }) => _apply(
+    'balance_correction',
+    {
+      'accountId': accountId,
+      'valueMinor': value.toString(),
+      'date': date,
+      'explanation': explanation,
+      if (expectedRevision != null)
+        '_expected': {'account:$accountId': expectedRevision},
+    },
+    operationId: operationId,
+    currencyCode: currencyCode,
+  );
 
   Future<void> setHaptics(bool enabled) async {
     await database.customStatement(

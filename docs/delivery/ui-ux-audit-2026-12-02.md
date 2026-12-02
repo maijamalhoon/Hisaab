@@ -47,6 +47,10 @@ A reproducible two-controller widget test exposed an overwrite when an incoming 
 
 Balance corrections and investment valuations freeze the account shown in their confirmation dialog. An incoming movement/value change invalidates that confirmation; the amount/note stay in the form and another review shows the new delta. A restart regression also covers removed profile photos remaining absent rather than being loaded as an invalid empty image string. These behavior tests extend the earlier 49-state render inventory; they do not relabel that earlier artifact as a new signed build.
 
+Financial drafts also retain the currency shown when opened. A first canonical pull that changes the currency cannot save the old amount under the new label. Review dialogs retain reference IDs and their display snapshot while the underlying form updates its active selections. Archiving a selected account/category during confirmation produces an actionable error and preserves the amount; it cannot silently select another record or remove the reviewed category. Existing bills keep their original historical category when paid, and new category selections require an active category in the shared engine.
+
+Missing person/account detail routes offer Sync & review rather than throwing on a removed reference. A rejected local account keeps its open adjustment draft with Save disabled; reversing an unpaid bill similarly preserves its open payment draft. A changed payment account can be replaced explicitly without losing the amount. These reference widgets cover narrow/large-text states with fatal missed-tap checks. A device-only Sync & review page explains the disconnected state without dereferencing a missing sync service.
+
 ## Reproduce and remaining proof
 
 From `app/`, run the normal analysis/tests, then:

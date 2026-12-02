@@ -28,6 +28,103 @@ void main() {
     return c;
   }
 
+  test('archived categories reject new selections but an existing bill can still be paid', () async {
+    final c = await device();
+    final date = FinanceController.today();
+    await c.addAccount('Bank', AccountKind.bank, BigInt.from(100000), date);
+    final account = c.state.accounts.keys.single;
+    final person = await c.addPerson('A', 'Friend');
+    await c.record(
+      kind: MovementKind.expense,
+      accountId: account,
+      amount: BigInt.from(1000),
+      date: date,
+      categoryId: 'cat_shopping',
+    );
+    final expense = c.state.entries.last;
+    await c.addBill(
+      operationId: 'existing_bill',
+      title: 'Existing',
+      amount: BigInt.from(5000),
+      date: date,
+      categoryId: 'cat_food',
+    );
+    final bill = c.state.obligations.keys.single;
+    await c.editCategory(
+      c.state.categories['cat_food']!.copyWith(archived: true),
+    );
+    final before = await c.database.select(c.database.outboxTable).get();
+    final entries = c.state.entries.length;
+    for (final save in <Future<void> Function()>[
+      () => c.record(
+        kind: MovementKind.expense,
+        accountId: account,
+        amount: BigInt.from(1000),
+        date: date,
+        categoryId: 'cat_food',
+      ),
+      () => c.record(
+        kind: MovementKind.refund,
+        accountId: account,
+        amount: BigInt.from(1000),
+        date: date,
+        categoryId: 'cat_food',
+      ),
+      () => c.record(
+        kind: MovementKind.recoverable,
+        accountId: account,
+        personId: person,
+        amount: BigInt.from(1000),
+        recoverableAmount: BigInt.from(500),
+        date: date,
+        categoryId: 'cat_food',
+      ),
+      () => c.addBill(
+        operationId: 'new_bill',
+        title: 'New',
+        amount: BigInt.from(1000),
+        date: date,
+        categoryId: 'cat_food',
+      ),
+      () => c.setBudget(
+        operationId: 'new_limit',
+        categoryId: 'cat_food',
+        month: date.substring(0, 7),
+        limit: BigInt.from(1000),
+        futureMonths: true,
+      ),
+      () => c.recategorize(expense.id, 'cat_food'),
+    ]) {
+      await expectLater(
+        save(),
+        throwsA(
+          isA<DomainValidationException>().having(
+            (e) => e.code,
+            'code',
+            'category_archived',
+          ),
+        ),
+      );
+    }
+    expect(c.state.entries, hasLength(entries));
+    expect(
+      await c.database.select(c.database.outboxTable).get(),
+      hasLength(before.length),
+    );
+    await c.payBill(
+      operationId: 'pay_existing',
+      billId: bill,
+      accountId: account,
+      amount: BigInt.from(5000),
+      date: date,
+    );
+    expect(c.state.obligations[bill]!.isClosed, isTrue);
+    expect(
+      c.state.categorySpentForMonth('cat_food', date.substring(0, 7)),
+      BigInt.from(5000),
+    );
+  });
+
   test(
     '1200 paid, 800 receivable, 400 expense; receipt changes no spending',
     () async {
