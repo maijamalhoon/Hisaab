@@ -63,4 +63,16 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get --enforce-lockfile
-      - run: flutter build apk --debug --target-platform android-arm64
+      - name: Verify universal release with an ephemeral check key
+        run: |
+          task_sign_directory=$(mktemp -d)
+          export HISAAB_KEYSTORE_PATH="$task_sign_directory/verification.p12"
+          export HISAAB_KEY_ALIAS=verification
+          task_sign_password=$(openssl rand -hex 32)
+          echo "::add-mask::$task_sign_password"
+          export HISAAB_KEYSTORE_PASSWORD="$task_sign_password"
+          export HISAAB_KEY_PASSWORD="$task_sign_password"
+          trap 'rm -f "$HISAAB_KEYSTORE_PATH"; rmdir "$task_sign_directory"' EXIT
+          keytool -genkeypair -noprompt -storetype PKCS12 -keystore "$HISAAB_KEYSTORE_PATH" -alias "$HISAAB_KEY_ALIAS" -storepass:env HISAAB_KEYSTORE_PASSWORD -keypass:env HISAAB_KEY_PASSWORD -keyalg RSA -keysize 3072 -validity 2 -dname "CN=Ephemeral CI,OU=Verification,O=Hisaab,C=PK"
+          flutter build apk --release
+          python3 tool/verify_android_apk.py build/app/outputs/flutter-apk/app-release.apk

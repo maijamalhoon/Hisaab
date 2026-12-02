@@ -20,7 +20,7 @@ The published download is still 0.1.3. The 0.2.0 source is under review on `feat
 | Recovery/deletion | Schema-1 retention, portable backups including foreign accepted entries/profile/photos; AES-GCM operator snapshot/restore with exact receipts, epoch barrier/current revocations; immediate SQL revocation and 30-day purge primitive | Native new-device/old-install migration; independently scheduled/monitored off-site recovery **RPO ≤1h**, identity recovery and all-copy deletion/retention drill; no scheduler/archive provisioned |
 | Insights | Recorded monthly comparison only with enough actual data and matched elapsed days; hidden-amount privacy | Screen-level understanding/usability review |
 | UI/UX/accessibility | Purple identity and actual new screen renders; selected 320px/200% text, reduced-motion, touch-target/contrast checks; corrected usable amount prefills and shared-cost review | Native TalkBack/full contrast, real keyboard/gesture/OEM behavior, physical performance and final task feedback; defined widget audit below completed |
-| Release/operation | External production signing configuration, optimized Android build path, schema migration regression and synthetic 50-user isolation | Current-source final signed build, safe physical upgrades, representative capacity/egress, lower-end performance and Vercel landing/download verification |
+| Release/operation | External production signing configuration, optimized Android build path, schema migration regression and synthetic 50-user isolation | Safe physical upgrades, representative capacity/egress, lower-end performance and Vercel landing/download verification |
 
 ### Verification at this source checkpoint
 
@@ -28,7 +28,7 @@ The published download is still 0.1.3. The 0.2.0 source is under review on `feat
 - **8 PostgreSQL contract groups passed** against native PostgreSQL 17.12, including exact int64 compiled-engine behavior, 50 sequential synthetic owner-isolation round trips, immediate deletion/revocation and authenticated recovery primitives. This is not a 50-user load/capacity benchmark. [Evidence](../feasibility/canonical-sync-results.json).
 - Deno 2.9.6 frozen-lock typecheck and **4 actual handler HTTP groups passed**, including CAS concurrent commands, lost response/deduplication, stale/invalid/currency/epoch review and revoked-session denial. Auth/PostgREST are synthetic localhost adapters. [Evidence](../feasibility/edge-http-results.json).
 - Actual Flutter [shared review](../assets/completion/shared-review.png), [management](../assets/completion/manage-records-dark.png), [lock](../assets/completion/pin-lock-dark.png) and [spending](../assets/completion/actual-spending.png) captures use fictional records. They are not physical-phone screenshots or a complete visual audit.
-- A release-mode signed ARM64 build succeeded during implementation; final current-source artifact verification remains a separate step after the UX pass. No new APK has been published or installed. Earlier artifact hashes must not be attributed to the latest source.
+- The current 0.2.0+5 signed universal release-mode APK is 67,005,517 bytes (about 63.9 MiB), minSdk 24/targetSdk 36. Signature, package/version, non-debuggable mode and complete Flutter/encrypted-SQLite runtimes for ARMv7, ARM64 and x86_64 verify. [Exact artifact/source fingerprints and viewport inventory](../feasibility/completion-ui-checkpoint.json). It is not published or installed; provider readiness flags remain false. Earlier ARM64/intermediate hashes must not be attributed to this artifact.
 
 ### UI/UX and responsive iteration
 
@@ -42,7 +42,7 @@ This completes the defined code/widget audit, not every physical/OEM condition o
 
 ### Engineering workflow
 
-[ADR 0001](../architecture/adr/0001-shared-command-engine.md) records the shared command engine and module/storage boundaries. Eighteen duplicated controller rule builders were removed; UI conflict review uses typed DTOs rather than direct SQL. [Contributor instructions](../../CONTRIBUTING.md), a PR template and pinned CI cover analysis/tests, generated-engine provenance, PostgreSQL, Deno HTTP and Android compilation. Ordinary CI requires no production/signing secrets. Review source through a draft PR; do not merge/publish from a green desktop test alone.
+[ADR 0001](../architecture/adr/0001-shared-command-engine.md) records the shared command engine and module/storage boundaries. Eighteen duplicated controller rule builders were removed; UI conflict review uses typed DTOs rather than direct SQL. [Contributor instructions](../../CONTRIBUTING.md), a PR template and pinned CI cover analysis/tests, generated-engine provenance, PostgreSQL, Deno HTTP and Android compilation. Ordinary CI requires no production signing secrets; universal release compilation/inspection uses an ephemeral check key and publishes no APK. Review source through a draft PR; do not merge/publish from a green desktop test alone.
 
 The independent hourly service archive still requires implementation/integration work. Final native task feedback and performance/accessibility proof remain open. Hosted provider and physical gates are intentionally later in the owner's requested sequence. The complete product is not production-ready.
 

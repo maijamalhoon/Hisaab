@@ -102,3 +102,12 @@ The default release command builds a universal APK with complete Flutter/native 
 On the pinned Flutter toolchain, retain the normal pub/tooling refresh when switching from tests/debug to release. `--no-pub` can leave a debug-generated plugin registrant that references the dev-only integration-test plugin; do not hand-edit or commit `GeneratedPluginRegistrant.java` to work around it.
 
 Build flags `HISAAB_EMAIL_OTP_READY`, `HISAAB_GOOGLE_READY`, and `HISAAB_SYNC_READY` default to false. Enable each only after its hosted integration gate. Public Supabase client configuration is distinct from server/operator secrets. App schema 2 and the shared command protocol are documented in [ADR 0001](../docs/architecture/adr/0001-shared-command-engine.md).
+
+
+Verify a universal release before distribution:
+
+```shell
+python tool/verify_android_apk.py build/app/outputs/flutter-apk/app-release.apk --sdk <android-sdk> --certificate-sha256 <expected-certificate>
+```
+
+The guard checks exact package/version, non-debuggable mode, approved minimum SDK, a valid signature and complete Flutter/encrypted-SQLite libraries for every advertised ABI. Ordinary GitHub checks build/inspect with an ephemeral test-only key; those APKs are never published and cannot replace production signing. Actual phone compatibility/performance still requires device acceptance.
