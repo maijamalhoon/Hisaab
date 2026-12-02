@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../application/finance_controller.dart';
 import '../domain/models.dart';
+import '../domain/ledger_engine.dart';
 import '../domain/money.dart';
 import 'design.dart';
 
@@ -88,6 +89,7 @@ class _BudgetsPageState extends State<BudgetsPage> {
   Future<void> _edit(SpendingCategory category) async {
     final month = monthKey;
     final current = c.state.effectiveBudgetLimitForMonth(category.id, month);
+    var expectedVersion = c.budgetVersion(category.id);
     final initialText = current == null
         ? ''
         : MoneyCodec.toDecimalString(current);
@@ -95,6 +97,7 @@ class _BudgetsPageState extends State<BudgetsPage> {
     final operationId = FinanceController.newId();
     var future = true;
     var busy = false;
+    var stale = false;
     String? error;
     await showDialog<void>(
       context: context,
@@ -166,6 +169,31 @@ class _BudgetsPageState extends State<BudgetsPage> {
                 ),
               ),
               actions: [
+                if (stale)
+                  TextButton(
+                    onPressed: busy
+                        ? null
+                        : () async {
+                            if (!await confirmReloadDraft(context) ||
+                                !context.mounted) {
+                              return;
+                            }
+                            final latest = c.state.effectiveBudgetLimitForMonth(
+                              category.id,
+                              month,
+                            );
+                            update(() {
+                              expectedVersion = c.budgetVersion(category.id);
+                              text.text = latest == null
+                                  ? ''
+                                  : MoneyCodec.toDecimalString(latest);
+                              future = true;
+                              stale = false;
+                              error = null;
+                            });
+                          },
+                    child: const Text('Review latest details'),
+                  ),
                 TextButton(
                   onPressed: busy ? null : () => Navigator.pop(context),
                   child: const Text('Cancel'),
@@ -186,17 +214,22 @@ class _BudgetsPageState extends State<BudgetsPage> {
                               month: month,
                               limit: MoneyCodec.parseMinorUnits(text.text),
                               futureMonths: future,
+                              expectedVersion: expectedVersion,
                             );
                             if (context.mounted) {
                               showSaved(context);
                               Navigator.pop(context);
                             }
-                          } catch (_) {
+                          } catch (e) {
                             if (context.mounted) {
                               update(() {
                                 busy = false;
-                                error =
-                                    'Could not save. Your limit is still here.';
+                                stale =
+                                    e is DomainValidationException &&
+                                    e.code == 'stale_edit';
+                                error = e is DomainValidationException
+                                    ? e.message
+                                    : 'Could not save. Your limit is still here.';
                               });
                             }
                           }

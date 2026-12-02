@@ -23,6 +23,8 @@ class _EditRecordForm extends StatefulWidget {
 
 class _EditRecordFormState extends State<_EditRecordForm> {
   final _form = GlobalKey<FormState>();
+  late Object _record;
+  bool _stale = false;
   late final TextEditingController _name;
   late final TextEditingController _relationship;
   late bool _archived;
@@ -31,18 +33,18 @@ class _EditRecordFormState extends State<_EditRecordForm> {
   String? _photo;
   bool _busy = false;
   String? _error;
-  Person? get _person =>
-      widget.record is Person ? widget.record as Person : null;
+  Person? get _person => _record is Person ? _record as Person : null;
   @override
   void initState() {
     super.initState();
-    final r = widget.record;
+    _record = widget.record;
+    final r = _record;
     _name = TextEditingController(
       text: switch (r) {
         Person p => p.name,
         Account a => a.name,
         SpendingCategory c => c.name,
-        _ => '',
+        _ => throw ArgumentError('Unsupported editable record'),
       },
     );
     _relationship = TextEditingController(text: _person?.relationship ?? '');
@@ -77,6 +79,59 @@ class _EditRecordFormState extends State<_EditRecordForm> {
     }
   }
 
+  bool get _dirty => switch (_record) {
+    Person p =>
+      _name.text.trim() != p.name ||
+          _relationship.text.trim() != p.relationship ||
+          _archived != p.archived ||
+          _color != p.avatarColorHex ||
+          _avatarSeed != p.avatarSeed ||
+          _photo != p.photoPath,
+    Account a => _name.text.trim() != a.name || _archived != a.archived,
+    SpendingCategory c =>
+      _name.text.trim() != c.name || _archived != c.archived,
+    _ => false,
+  };
+
+  Future<void> _reloadLatest() async {
+    if (!await confirmReloadDraft(context) || !mounted) return;
+    final latest = switch (_record) {
+      Person p => widget.controller.state.people[p.id],
+      Account a => widget.controller.state.accounts[a.id],
+      SpendingCategory c => widget.controller.state.categories[c.id],
+      _ => null,
+    };
+    if (latest == null) {
+      setState(
+        () => _error = 'This record is no longer available. Close this form and check Sync & review.',
+      );
+      return;
+    }
+    setState(() {
+      _record = latest;
+      _name.text = switch (latest) {
+        Person p => p.name,
+        Account a => a.name,
+        SpendingCategory c => c.name,
+        _ => '',
+      };
+      _relationship.text = latest is Person ? latest.relationship : '';
+      _archived = switch (latest) {
+        Person p => p.archived,
+        Account a => a.archived,
+        SpendingCategory c => c.archived,
+        _ => false,
+      };
+      if (latest is Person) {
+        _color = latest.avatarColorHex;
+        _avatarSeed = latest.avatarSeed;
+        _photo = latest.photoPath;
+      }
+      _stale = false;
+      _error = null;
+    });
+  }
+
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
     setState(() {
@@ -84,9 +139,14 @@ class _EditRecordFormState extends State<_EditRecordForm> {
       _error = null;
     });
     try {
-      final r = widget.record;
+      final r = _record;
       if (r is Account) {
-        await widget.controller.editAccount(r.id, _name.text, _archived);
+        await widget.controller.editAccount(
+          r.id,
+          _name.text,
+          _archived,
+          expectedRevision: r.revision,
+        );
       }
       if (r is Person) {
         await widget.controller.editPerson(
@@ -111,7 +171,12 @@ class _EditRecordFormState extends State<_EditRecordForm> {
         Navigator.pop(context);
       }
     } catch (e) {
-      if (mounted) setState(() => _error = _message(e));
+      if (mounted) {
+        setState(() {
+          _error = _message(e);
+          _stale = e is DomainValidationException && e.code == 'stale_edit';
+        });
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -121,10 +186,10 @@ class _EditRecordFormState extends State<_EditRecordForm> {
   Widget build(BuildContext context) => _FormLayout(
     title: _person != null
         ? 'Edit person'
-        : widget.record is Account
+        : _record is Account
         ? 'Edit account'
         : 'Edit category',
-    dirty: () => true,
+    dirty: () => _dirty,
     busy: _busy,
     children: [
       Form(
@@ -150,7 +215,8 @@ class _EditRecordFormState extends State<_EditRecordForm> {
             ],
             TextFormField(
               controller: _name,
-              maxLength: widget.record is SpendingCategory ? 40 : 80,
+              onChanged: (_) => setState(() {}),
+              maxLength: _record is SpendingCategory ? 40 : 80,
               decoration: const InputDecoration(labelText: 'Name'),
               validator: (v) =>
                   v == null || v.trim().isEmpty ? 'Enter a name.' : null,
@@ -158,6 +224,7 @@ class _EditRecordFormState extends State<_EditRecordForm> {
             if (_person != null)
               TextFormField(
                 controller: _relationship,
+                onChanged: (_) => setState(() {}),
                 maxLength: 80,
                 decoration: const InputDecoration(
                   labelText: 'Relationship (optional)',
@@ -166,7 +233,7 @@ class _EditRecordFormState extends State<_EditRecordForm> {
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Archived'),
-              subtitle: Text(switch (widget.record) {
+              subtitle: Text(switch (_record) {
                 SpendingCategory _ => 'Hide from new entries. Past spending and budget history stay.',
                 Account _ =>
                   'Hide from new entries. Its balance and history stay.',
@@ -179,7 +246,17 @@ class _EditRecordFormState extends State<_EditRecordForm> {
         ),
       ),
       if (_error != null) _ErrorText(_error!),
-      SaveButton(busy: _busy, label: 'Save changes', onPressed: _save),
+      if (_stale)
+        OutlinedButton(
+          onPressed: _busy ? null : _reloadLatest,
+          child: const Text('Review latest details'),
+        ),
+      SaveButton(
+        busy: _busy,
+        enabled: _dirty,
+        label: 'Save changes',
+        onPressed: _save,
+      ),
     ],
   );
 }
@@ -237,12 +314,48 @@ class _ProfileForm extends StatefulWidget {
 }
 
 class _ProfileFormState extends State<_ProfileForm> {
-  late final _name = TextEditingController(text: widget.controller.profileName);
-  late String _color = widget.controller.profileColor;
-  late int _avatarSeed = widget.controller.profileAvatarSeed;
-  late String? _photo = widget.controller.profilePhoto;
+  late final TextEditingController _name;
+  late String _color;
+  late int _avatarSeed;
+  String? _photo;
+  late int _revision;
+  late String _originalName;
+  late String _originalColor;
+  late int _originalAvatarSeed;
+  String? _originalPhoto;
   bool _busy = false;
+  bool _stale = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _name = TextEditingController();
+    _loadCurrent();
+  }
+
+  void _loadCurrent() {
+    final c = widget.controller;
+    _revision = c.state.profile['revision'] as int? ?? 0;
+    _name.text = _originalName = c.profileName;
+    _color = _originalColor = c.profileColor;
+    _avatarSeed = _originalAvatarSeed = c.profileAvatarSeed;
+    _photo = _originalPhoto = c.profilePhoto;
+    _stale = false;
+    _error = null;
+  }
+
+  bool get _dirty =>
+      _name.text.trim() != _originalName ||
+      _color != _originalColor ||
+      _avatarSeed != _originalAvatarSeed ||
+      _photo != _originalPhoto;
+
+  Future<void> _reloadLatest() async {
+    if (!await confirmReloadDraft(context) || !mounted) return;
+    setState(_loadCurrent);
+  }
+
   @override
   void dispose() {
     _name.dispose();
@@ -252,7 +365,7 @@ class _ProfileFormState extends State<_ProfileForm> {
   @override
   Widget build(BuildContext context) => _FormLayout(
     title: 'Your profile',
-    dirty: () => true,
+    dirty: () => _dirty,
     busy: _busy,
     children: [
       AvatarEditor(
@@ -291,9 +404,15 @@ class _ProfileFormState extends State<_ProfileForm> {
         'Profile and photos stay private to your account when sync is connected. Encrypted backups include selected photos.',
       ),
       if (_error != null) _ErrorText(_error!),
+      if (_stale)
+        OutlinedButton(
+          onPressed: _busy ? null : _reloadLatest,
+          child: const Text('Review latest details'),
+        ),
       const SizedBox(height: 16),
       SaveButton(
         busy: _busy,
+        enabled: _dirty,
         label: 'Save profile',
         onPressed: () async {
           setState(() {
@@ -306,13 +425,20 @@ class _ProfileFormState extends State<_ProfileForm> {
               color: _color,
               photo: _photo,
               avatarSeed: _avatarSeed,
+              expectedRevision: _revision,
             );
             if (context.mounted) {
               showSaved(context, 'Profile saved');
               Navigator.pop(context);
             }
           } catch (e) {
-            if (mounted) setState(() => _error = _message(e));
+            if (mounted) {
+              setState(() {
+                _error = _message(e);
+                _stale =
+                    e is DomainValidationException && e.code == 'stale_edit';
+              });
+            }
           } finally {
             if (mounted) setState(() => _busy = false);
           }

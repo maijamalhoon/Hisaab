@@ -41,6 +41,12 @@ The owner requested a friendly, interesting app with purposeful motion, circular
 
 The checklist is used to find concrete usability defects. Aesthetic choices are reviewed for purpose and consistency; no automated check establishes a subjective “AI-free” score. Original atlas provenance remains transparent.
 
+## Live editing follow-up
+
+A reproducible two-controller widget test exposed an overwrite when an incoming person update arrived while its editor remained open: the controller attached the newest revision to an older draft. Editors now retain the displayed account/person/category/profile revision and budget-rule version. A stale save leaves the incoming record and unsaved draft intact, without creating an outbox mutation. Review latest details offers Keep draft or an explicit reload; a further update arriving during confirmation is included when loading. Unchanged record/profile forms disable Save and close without a discard prompt.
+
+Balance corrections and investment valuations freeze the account shown in their confirmation dialog. An incoming movement/value change invalidates that confirmation; the amount/note stay in the form and another review shows the new delta. A restart regression also covers removed profile photos remaining absent rather than being loaded as an invalid empty image string. These behavior tests extend the earlier 49-state render inventory; they do not relabel that earlier artifact as a new signed build.
+
 ## Reproduce and remaining proof
 
 From `app/`, run the normal analysis/tests, then:

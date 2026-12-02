@@ -44,10 +44,11 @@ class _AccountAdjustmentFormState extends State<_AccountAdjustmentForm> {
 
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
+    final reviewed = account;
     final amount = MoneyCodec.parseMinorUnits(
       _amount.text,
       allowZero: true,
-      allowNegative: !widget.valuation && account.kind == AccountKind.bank,
+      allowNegative: !widget.valuation && reviewed.kind == AccountKind.bank,
     );
     final spec = CurrencySpec.byCode(c.state.currencyCode);
     final yes = await showDialog<bool>(
@@ -59,14 +60,14 @@ class _AccountAdjustmentFormState extends State<_AccountAdjustmentForm> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(account.name),
+              Text(reviewed.name),
               const SizedBox(height: 12),
               Text(
-                'Recorded · ${MoneyCodec.format(account.balanceMinor, spec: spec)}',
+                'Recorded · ${MoneyCodec.format(reviewed.balanceMinor, spec: spec)}',
               ),
               Text('New total · ${MoneyCodec.format(amount, spec: spec)}'),
               Text(
-                'Change · ${MoneyCodec.format(amount - account.balanceMinor, spec: spec, showPlus: true)}',
+                'Change · ${MoneyCodec.format(amount - reviewed.balanceMinor, spec: spec, showPlus: true)}',
               ),
               Text('Date · ${friendlyDate(context, _date)}'),
               const SizedBox(height: 12),
@@ -100,7 +101,8 @@ class _AccountAdjustmentFormState extends State<_AccountAdjustmentForm> {
       if (widget.valuation) {
         await c.updateInvestment(
           operationId: _operationId,
-          accountId: account.id,
+          accountId: reviewed.id,
+          expectedRevision: reviewed.revision,
           value: amount,
           date: _date,
           note: _note.text.trim(),
@@ -108,7 +110,8 @@ class _AccountAdjustmentFormState extends State<_AccountAdjustmentForm> {
       } else {
         await c.correctBalance(
           operationId: _operationId,
-          accountId: account.id,
+          accountId: reviewed.id,
+          expectedRevision: reviewed.revision,
           value: amount,
           date: _date,
           explanation: _note.text.trim(),

@@ -6,13 +6,15 @@ class SaveButton extends StatelessWidget {
     required this.busy,
     required this.label,
     required this.onPressed,
+    this.enabled = true,
   });
   final bool busy;
   final String label;
   final VoidCallback onPressed;
+  final bool enabled;
   @override
   Widget build(BuildContext context) => FilledButton(
-    onPressed: busy ? null : onPressed,
+    onPressed: busy || !enabled ? null : onPressed,
     child: AnimatedSwitcher(
       duration: MediaQuery.disableAnimationsOf(context)
           ? Duration.zero

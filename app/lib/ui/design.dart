@@ -383,3 +383,26 @@ String friendlyDate(BuildContext context, String value) {
       ? value
       : '${MaterialLocalizations.of(context).formatMediumDate(date)}, ${date.year}';
 }
+
+Future<bool> confirmReloadDraft(BuildContext context) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        title: const Text('Load latest details?'),
+        content: const Text(
+          'This replaces your unsaved edits with the current record. Nothing is saved by reloading.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Keep draft'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Load latest'),
+          ),
+        ],
+      ),
+    ) ==
+    true;

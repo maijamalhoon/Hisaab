@@ -179,7 +179,8 @@ class FinanceController extends ChangeNotifier {
     final meta = await db.select(db.vaultMetaTable).getSingle();
     result.profileName = await db.preference('profileName') ?? '';
     result.profileColor = await db.preference('profileColor') ?? '#A798FF';
-    result.profilePhoto = await db.preference('profilePhoto');
+    final savedPhoto = await db.preference('profilePhoto');
+    result.profilePhoto = savedPhoto == '' ? null : savedPhoto;
     result.budgetAlertsEnabled = await db.preference('budgetAlerts') == 'true';
     result.hideAmounts = meta.hideAmounts;
     result.hapticsEnabled = meta.hapticsEnabled;
@@ -277,6 +278,7 @@ class FinanceController extends ChangeNotifier {
         '_currency': original?['_currency'] ?? state.currencyCode,
         '_expected':
             original?['_expected'] ??
+            payload['_expected'] ??
             LedgerCommands.expectations(state, kind, payload),
       };
       final result = await database.commitMutation(
@@ -473,12 +475,14 @@ class FinanceController extends ChangeNotifier {
     required String color,
     String? photo,
     int avatarSeed = 0,
+    int? expectedRevision,
   }) async {
     await _apply('upsert_profile', {
       'name': name.trim(),
       'color': color,
       'photo': photo,
       'avatarSeed': avatarSeed,
+      if (expectedRevision != null) '_expected': {'profile': expectedRevision},
     });
     profileName = name.trim();
     profileColor = color;
@@ -486,10 +490,18 @@ class FinanceController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> editAccount(String id, String name, bool archived) => _apply(
-    'edit_account',
-    {'id': id, 'name': name.trim(), 'archived': archived},
-  );
+  Future<void> editAccount(
+    String id,
+    String name,
+    bool archived, {
+    int? expectedRevision,
+  }) => _apply('edit_account', {
+    'id': id,
+    'name': name.trim(),
+    'archived': archived,
+    if (expectedRevision != null)
+      '_expected': {'account:$id': expectedRevision},
+  });
 
   Future<void> editPerson(Person person) => _apply('upsert_person', {
     'id': person.id,
@@ -499,7 +511,7 @@ class FinanceController extends ChangeNotifier {
     'avatarSeed': person.avatarSeed,
     'photo': person.photoPath,
     'archived': person.archived,
-    'expectedRevision': state.people[person.id]!.revision,
+    '_expected': {'person:${person.id}': person.revision},
   });
 
   Future<void> editCategory(SpendingCategory category) =>
@@ -507,7 +519,7 @@ class FinanceController extends ChangeNotifier {
         'id': category.id,
         'name': category.name.trim(),
         'archived': category.archived,
-        'expectedRevision': state.categories[category.id]!.revision,
+        '_expected': {'category:${category.id}': category.revision},
       });
 
   Future<void> archiveEntry(String entryId, bool archived) => _apply(
@@ -586,17 +598,29 @@ class FinanceController extends ChangeNotifier {
     notifyListeners();
   }
 
+  String budgetVersion(String categoryId) =>
+      LedgerCommands.expectations(state, 'set_budget', {
+            'categoryId': categoryId,
+          })['budget:$categoryId']
+          as String? ??
+      '';
+
   Future<void> setBudget({
     required String operationId,
     required String categoryId,
     required String month,
     required BigInt limit,
     required bool futureMonths,
+    String? expectedVersion,
   }) => _apply('set_budget', {
     'categoryId': categoryId,
     'month': month,
     'limitMinor': limit.toString(),
     'futureMonths': futureMonths,
+    if (expectedVersion != null)
+      '_expected': {
+        if (expectedVersion.isNotEmpty) 'budget:$categoryId': expectedVersion,
+      },
   }, operationId: operationId);
 
   Future<void> addCategory({
@@ -612,11 +636,14 @@ class FinanceController extends ChangeNotifier {
     required BigInt value,
     required String date,
     String note = '',
+    int? expectedRevision,
   }) => _apply('investment_valuation', {
     'accountId': accountId,
     'valueMinor': value.toString(),
     'date': date,
     'note': note,
+    if (expectedRevision != null)
+      '_expected': {'account:$accountId': expectedRevision},
   }, operationId: operationId);
 
   Future<void> correctBalance({
@@ -625,11 +652,14 @@ class FinanceController extends ChangeNotifier {
     required BigInt value,
     required String date,
     required String explanation,
+    int? expectedRevision,
   }) => _apply('balance_correction', {
     'accountId': accountId,
     'valueMinor': value.toString(),
     'date': date,
     'explanation': explanation,
+    if (expectedRevision != null)
+      '_expected': {'account:$accountId': expectedRevision},
   }, operationId: operationId);
 
   Future<void> setHaptics(bool enabled) async {

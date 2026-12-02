@@ -24,11 +24,11 @@ The published download is still 0.1.3. The 0.2.0 source is under review on `feat
 
 ### Verification at this source checkpoint
 
-- Clean Flutter analysis and **113 normal unit/widget tests passed** on Windows, Flutter 3.50.1 / Dart 3.14.0. Includes currency conflict, failed-pull review visibility, foreign-device accepted backup restore, archived open form, and in-flight PIN/biometric background invalidation regressions.
+- Clean Flutter analysis and **122 normal unit/widget tests passed** on Windows, Flutter 3.50.1 / Dart 3.14.0. Includes currency conflict, failed-pull review visibility, foreign-device accepted backup restore, archived open form, in-flight PIN/biometric background invalidation and live-edit draft/confirmation regressions.
 - **8 PostgreSQL contract groups passed** against native PostgreSQL 17.12, including exact int64 compiled-engine behavior, 50 sequential synthetic owner-isolation round trips, immediate deletion/revocation and authenticated recovery primitives. This is not a 50-user load/capacity benchmark. [Evidence](../feasibility/canonical-sync-results.json).
 - Deno 2.9.6 frozen-lock typecheck and **4 actual handler HTTP groups passed**, including CAS concurrent commands, lost response/deduplication, stale/invalid/currency/epoch review and revoked-session denial. Auth/PostgREST are synthetic localhost adapters. [Evidence](../feasibility/edge-http-results.json).
 - Actual Flutter [shared review](../assets/completion/shared-review.png), [management](../assets/completion/manage-records-dark.png), [lock](../assets/completion/pin-lock-dark.png) and [spending](../assets/completion/actual-spending.png) captures use fictional records. They are not physical-phone screenshots or a complete visual audit.
-- The current 0.2.0+5 signed universal release-mode APK is 67,005,517 bytes (about 63.9 MiB), minSdk 24/targetSdk 36. Signature, package/version, non-debuggable mode and complete Flutter/encrypted-SQLite runtimes for ARMv7, ARM64 and x86_64 verify. [Exact artifact/source fingerprints and viewport inventory](../feasibility/completion-ui-checkpoint.json). It is not published or installed; provider readiness flags remain false. Earlier ARM64/intermediate hashes must not be attributed to this artifact.
+- The earlier 0.2.0+5 signed universal release-mode APK is 67,005,517 bytes (about 63.9 MiB), minSdk 24/targetSdk 36. Signature, package/version, non-debuggable mode and complete Flutter/encrypted-SQLite runtimes for ARMv7, ARM64 and x86_64 verify. [Exact artifact/source fingerprints and viewport inventory](../feasibility/completion-ui-checkpoint.json). It predates the live-edit follow-up; it is not published or installed. Provider readiness flags remain false. Earlier ARM64/intermediate hashes must not be attributed to this artifact.
 
 ### UI/UX and responsive iteration
 
@@ -39,6 +39,12 @@ Unnecessary decorative dots/bobbing, the first-use illustration block, functiona
 People and profile use circular uploads or eight offline illustrated choices, with colour selection and a Surprise me action. Original generated artwork, stable catalog mapping and the exact prompt are documented in `app/assets/avatars/README.md`. Choices survive command sync and portable restore. [Actual avatar chooser](../assets/ux/avatar-choices.png) and [People screen](../assets/ux/people.png) use fictional records.
 
 This completes the defined code/widget audit, not every physical/OEM condition or subjective user acceptance. Production provider flags remain false and no APK has been published/installed in this iteration.
+
+### Live-edit follow-up
+
+A two-device regression reproduced an open person draft silently overwriting an incoming edit. Account/person/category/profile forms now freeze the displayed revision, and budget dialogs retain the original rule version, including the first-limit case. A stale save retains the draft, preserves incoming details and creates no outbox mutation. Keep draft cancels reload; Load latest reads the newest state after confirmation, including further updates arriving while that confirmation is open. Unchanged record/profile forms disable Save and avoid an unnecessary discard prompt.
+
+Balance/value confirmation captures the reviewed account revision so incoming activity cannot silently change the adjustment delta. The draft stays available for another explicit review. A profile-photo restart regression also prevents a removed image from reopening as an invalid empty data string. These nine additional regressions extend the earlier 113-test checkpoint; they do not establish hosted/native acceptance or update the older signed artifact's source fingerprint.
 
 ### Engineering workflow
 

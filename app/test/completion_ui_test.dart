@@ -462,4 +462,67 @@ void main() {
     expect(server.state.accounts[account]!.balanceMinor, BigInt.from(95000));
     await tester.pumpWidget(const SizedBox.shrink());
   });
+  testWidgets(
+    'a live incoming person edit cannot be overwritten by an open stale draft',
+    (tester) async {
+      final a = await FinanceController.attach(
+        HisaabDatabase(NativeDatabase.memory()),
+      );
+      final b = await FinanceController.attach(
+        HisaabDatabase(NativeDatabase.memory()),
+      );
+      addTearDown(() async {
+        await a.close();
+        a.dispose();
+        await b.close();
+        b.dispose();
+      });
+      final server = FakeCanonicalServer();
+      a.connectSync(server, automatic: false);
+      b.connectSync(server, automatic: false);
+      final id = await a.addPerson('Original', 'Friend');
+      await a.sync!.run();
+      await b.sync!.run();
+      final original = b.state.people[id]!;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: hisaabTheme(Brightness.light),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => editRecordForm(context, b, original),
+                child: const Text('Edit'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Edit'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byType(TextFormField).first,
+        'My unsaved draft',
+      );
+      await a.editPerson(a.state.people[id]!.copyWith(name: 'Changed online'));
+      await a.sync!.run();
+      await b.sync!.run();
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Save changes'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save changes'));
+      await tester.pumpAndSettle();
+      expect(b.state.people[id]!.name, 'Changed online');
+      expect(find.textContaining('changed on another device'), findsOneWidget);
+      expect(
+        tester
+            .widget<TextFormField>(find.byType(TextFormField).first)
+            .controller!
+            .text,
+        'My unsaved draft',
+      );
+      expect(await b.database.select(b.database.outboxTable).get(), isEmpty);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 }
