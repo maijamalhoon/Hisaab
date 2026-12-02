@@ -12,9 +12,9 @@ A personal finance app for understanding what you have, what you owe and what co
 
 ## Source under review: 0.2.0
 
-The completion branch adds refunds/shared expenses, editing/archive with retained history, private profiles/photos, PIN/strong-biometric integration and the shared command/sync implementation. It also includes server validation, recovery/deletion tooling and expanded checks. These changes are **unreleased**; the download above remains the older 0.1.3 testing build.
+The completion branch adds refunds/shared expenses, editing/archive with retained history, private profiles/photos and eight circular avatar choices, PIN/strong-biometric integration and the shared command/sync implementation. It also includes server validation, recovery/deletion tooling and expanded checks. These changes are **unreleased**; the download above remains the older 0.1.3 testing build.
 
-Read the [current checkpoint](docs/delivery/alpha-progress.md), [architecture decision](docs/architecture/adr/0001-shared-command-engine.md) and [contributor workflow](CONTRIBUTING.md). Hosted authentication/sync, independent hourly recovery, physical-device security/reminders/accessibility and release acceptance still have open gates. A local test or draft PR is not evidence that those services are deployed.
+Read the [screen/flow audit](docs/delivery/ui-ux-audit-2026-12-02.md), [current checkpoint](docs/delivery/alpha-progress.md), [architecture decision](docs/architecture/adr/0001-shared-command-engine.md) and [contributor workflow](CONTRIBUTING.md). Hosted authentication/sync, independent hourly recovery, physical-device security/reminders/accessibility and release acceptance still have open gates. A local test or draft PR is not evidence that those services are deployed.
 
 ## A look inside
 

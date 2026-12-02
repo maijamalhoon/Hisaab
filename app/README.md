@@ -94,8 +94,10 @@ The development source and the phone's financial data are separate. Git/source h
 Use a separately protected keystore and set `HISAAB_KEYSTORE_PATH`, `HISAAB_KEY_ALIAS`, `HISAAB_KEYSTORE_PASSWORD`, and `HISAAB_KEY_PASSWORD` in the build environment. Keep the keystore/passwords outside the checkout and out of ordinary PR checks. Preserve an encrypted offline copy so future updates retain the same certificate.
 
 ```shell
-flutter build apk --release --target-platform android-arm64
+flutter build apk --release
 ```
+
+The default release command builds a universal APK with complete Flutter/native libraries for each supported ABI. Inspect every packaged ABI, application ID, version and signing certificate before distribution. A `--target-platform` argument alone can leave dependency libraries for extra ABIs whose Flutter runtime is absent; never infer compatibility solely from the command or the APK's advertised ABI list. Optional `--split-per-abi` delivery requires verifying each individual APK and a clear compatible download path.
 
 On the pinned Flutter toolchain, retain the normal pub/tooling refresh when switching from tests/debug to release. `--no-pub` can leave a debug-generated plugin registrant that references the dev-only integration-test plugin; do not hand-edit or commit `GeneratedPluginRegistrant.java` to work around it.
 

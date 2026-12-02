@@ -6,7 +6,7 @@ Updated 2026-12-02. Scope approval is separate from observed results. Repository
 
 ## Current 0.2.0 source under review
 
-See [current delivery evidence and limitations](../delivery/alpha-progress.md): 98 normal tests/clean analysis, [8 native PostgreSQL groups](canonical-sync-results.json) and [4 actual Deno HTTP groups](edge-http-results.json). The server engine is generated from the same Dart financial interpreter. Hosted identity/provider/recovery, physical-device acceptance, complete UX audit and pilot capacity remain open. Results below remain version-specific historical evidence.
+See [current delivery evidence and limitations](../delivery/alpha-progress.md): 113 normal tests/clean analysis, [8 native PostgreSQL groups](canonical-sync-results.json) and [4 actual Deno HTTP groups](edge-http-results.json). The server engine is generated from the same Dart financial interpreter. Hosted identity/provider/recovery, physical-device acceptance, native UX/accessibility/performance and pilot capacity remain open. The defined 49-state widget audit and viewport matrix are recorded in the current progress. Results below remain version-specific historical evidence.
 
 ## Historical 0.1.3 source
 

@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-02T08:10:50.225Z",
+  "checkedAt": "2026-12-02T08:36:54.823Z",
   "results": [
     {
       "name": "anonymous and direct financial mutation denied",
@@ -18,7 +18,7 @@
       "status": "PASS"
     },
     {
-      "pilotRoundTripMs": 419,
+      "pilotRoundTripMs": 421,
       "limitation": "Local sequential PostgreSQL, not hosted concurrent capacity proof"
     },
     {
@@ -34,8 +34,8 @@
       "status": "PASS"
     },
     {
-      "restoreDurationMs": 120,
-      "checkpoint": "2026-12-02T08:10:50.043Z",
+      "restoreDurationMs": 149,
+      "checkpoint": "2026-12-02T08:36:54.626Z",
       "limitation": "Local synthetic recovery; off-site scheduler/retention and hosted identity restoration require a deployed drill."
     },
     {

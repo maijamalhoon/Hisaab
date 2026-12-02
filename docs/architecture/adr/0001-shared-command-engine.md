@@ -60,6 +60,8 @@ Whole snapshots and bounded inline PNG avatars keep the first pilot inspectable 
 
 The outbox contains this device's durable commands, not a fabricated copy of another device's command history. A portable restore accepts canonical entries marked accepted even when they originated elsewhere; local/pending entries must retain their original outbox command. Server projections remain the only source of online acceptance.
 
+People avatar seeds select stable bundled portraits and private photos take precedence. Profiles accept an optional seed with a default of zero; the current backup/sync representation preserves it without a schema bump.
+
 Local schema 2 adds device preferences; schema-1 upgrade retention has a regression test. Encrypted portable snapshots accept the old schema-1 format and the current format. New encrypted backups include profile/photos; readable exports omit image data. Authentication and app-PIN secrets are never portable financial records.
 
 ## Generated engine
