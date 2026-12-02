@@ -10,6 +10,12 @@ A personal finance app for understanding what you have, what you owe and what co
 
 [**Get the Android alpha**](https://github.com/maijamalhoon/Hisaab/releases/tag/v0.1.3-alpha) · [Install & test](docs/delivery/alpha-testing.md) · [Product scope](docs/product/scope.md) · [Architecture](docs/architecture/system-design.md) · [Progress](docs/delivery/alpha-progress.md)
 
+## Source under review: 0.2.0
+
+The completion branch adds refunds/shared expenses, editing/archive with retained history, private profiles/photos, PIN/strong-biometric integration and the shared command/sync implementation. It also includes server validation, recovery/deletion tooling and expanded checks. These changes are **unreleased**; the download above remains the older 0.1.3 testing build.
+
+Read the [current checkpoint](docs/delivery/alpha-progress.md), [architecture decision](docs/architecture/adr/0001-shared-command-engine.md) and [contributor workflow](CONTRIBUTING.md). Hosted authentication/sync, independent hourly recovery, physical-device security/reminders/accessibility and release acceptance still have open gates. A local test or draft PR is not evidence that those services are deployed.
+
 ## A look inside
 
 <table>
@@ -47,7 +53,7 @@ This approximately 184 MB debug APK targets ARM64 phones such as Redmi 13 and re
 
 ## Develop locally
 
-The client uses Flutter/Dart, Drift and SQLite3MultipleCiphers. The authorized Supabase/PostgreSQL project now has 13 RLS-enforced application tables; incomplete financial RPCs remain denied to clients. Financial sync is not connected. Vercel is selected for the landing page and APK downloads only; the finance application remains mobile.
+The client uses Flutter/Dart, Drift and SQLite3MultipleCiphers. One pure Dart command interpreter handles local writes, incoming replay and the compiled server engine. The earlier Supabase foundation is applied; the new canonical-sync migration and Edge handler remain pending hosted rollout. Direct client financial mutation stays denied. Vercel is selected for the landing page and APK downloads only; the finance application remains mobile.
 
 Tested toolchain: **Flutter 3.50.1 / Dart 3.14.0**, Windows, Android Studio JBR and NDK 28.2.13676358.
 

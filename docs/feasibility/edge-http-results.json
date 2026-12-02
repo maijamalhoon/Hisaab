@@ -1,0 +1,24 @@
+{
+  "checkedAt": "2026-12-02T08:10:53.917Z",
+  "results": [
+    {
+      "name": "actual Deno bootstrap, command receipt and duplicate acknowledgment",
+      "status": "PASS"
+    },
+    {
+      "name": "concurrent device commands survive server CAS retry and canonical pull",
+      "status": "PASS"
+    },
+    {
+      "name": "stale edits, invalid money and restored epochs never silently post",
+      "status": "PASS"
+    },
+    {
+      "name": "anonymous requests and revoked live sessions lose access",
+      "status": "PASS"
+    }
+  ],
+  "limitations": [
+    "Real Deno handler, shared JavaScript engine and PostgreSQL; synthetic localhost Auth/PostgREST adapters, not hosted Supabase JWT/provider proof."
+  ]
+}

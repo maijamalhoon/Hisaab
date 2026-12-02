@@ -2,7 +2,11 @@
 
 Checked 2026-11-30. This directory is an isolated experiment, not Hisaab application code or a complete financial schema.
 
-## Result
+## Current application contracts (0.2.0 source)
+
+`canonical-sync-test.mjs` applies the actual versioned migrations and shared generated command engine to synthetic native PostgreSQL on loopback port 56443. `edge-http-test.mjs` runs the actual Deno handler with a synthetic localhost Auth/PostgREST adapter and a separate PostgreSQL cluster. Their results are in `docs/feasibility/`; they do not establish hosted providers, two physical devices, off-site recovery or representative 50-user capacity. See [contributor commands](../../CONTRIBUTING.md) and the [operator runbook](../../supabase/operations/README.md). Runtime databases stay ignored.
+
+## Historical protocol result
 
 `results.json` records **11 passing cases** on real native **PostgreSQL 17.12**, Windows x64, Node **v24.19.0**. npm reported zero known dependency vulnerabilities at install. The Docker CLI was available (29.8.1), but its daemon was not running; it was not started or reconfigured. PostgreSQL ran as local processes using packaged zonky binaries through `embedded-postgres`.
 

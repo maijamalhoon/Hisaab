@@ -2,9 +2,13 @@
 
 See the [consolidated repository review](../delivery/repository-review-2026-12-01.md) for baseline defects and the Windows continuation. Earlier Linux audit evidence is preserved in [repository-review-evidence.json](repository-review-evidence.json); new Windows probes are recorded separately rather than overwriting it.
 
-Updated 2026-12-01. Scope approval is separate from observed results. Repository-relative links remain authoritative across development machines; historical absolute toolchain paths describe their original evidence hosts.
+Updated 2026-12-02. Scope approval is separate from observed results. Repository-relative links remain authoritative across development machines; historical absolute toolchain paths describe their original evidence hosts.
 
-## Current 0.1.3 source
+## Current 0.2.0 source under review
+
+See [current delivery evidence and limitations](../delivery/alpha-progress.md): 98 normal tests/clean analysis, [8 native PostgreSQL groups](canonical-sync-results.json) and [4 actual Deno HTTP groups](edge-http-results.json). The server engine is generated from the same Dart financial interpreter. Hosted identity/provider/recovery, physical-device acceptance, complete UX audit and pilot capacity remain open. Results below remain version-specific historical evidence.
+
+## Historical 0.1.3 source
 
 The [account/reminder/backup checkpoint](account-reminders-backup-checkpoint.json) records 77 desktop tests, clean analysis, the Android test artifact and explicit native/provider/sync limitations. The protected Supabase foundation is separately covered by [13 PostgreSQL contract checks](core-contract-results.json) and live grant/RLS inspection recorded in [progress](../delivery/alpha-progress.md).
 

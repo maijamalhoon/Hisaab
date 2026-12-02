@@ -1,0 +1,49 @@
+{
+  "checkedAt": "2026-12-02T08:10:50.225Z",
+  "results": [
+    {
+      "name": "anonymous and direct financial mutation denied",
+      "status": "PASS"
+    },
+    {
+      "name": "live own-session read and cross-account isolation",
+      "status": "PASS"
+    },
+    {
+      "name": "atomic commit, lost acknowledgment identity and stale cursor",
+      "status": "PASS"
+    },
+    {
+      "name": "compiled shared engine validates refunds, splits, correction and exact int64",
+      "status": "PASS"
+    },
+    {
+      "pilotRoundTripMs": 419,
+      "limitation": "Local sequential PostgreSQL, not hosted concurrent capacity proof"
+    },
+    {
+      "name": "50 isolated users survive canonical read/commit round trips",
+      "status": "PASS"
+    },
+    {
+      "name": "delete immediately revokes all sessions; purge waits 30 days and keeps tombstone",
+      "status": "PASS"
+    },
+    {
+      "name": "expired, mismatched and revoked sessions fail even with a valid user ID",
+      "status": "PASS"
+    },
+    {
+      "restoreDurationMs": 120,
+      "checkpoint": "2026-12-02T08:10:50.043Z",
+      "limitation": "Local synthetic recovery; off-site scheduler/retention and hosted identity restoration require a deployed drill."
+    },
+    {
+      "name": "encrypted independent snapshot restores exact projections and receipts with revocations applied",
+      "status": "PASS"
+    }
+  ],
+  "limitations": [
+    "Synthetic local PostgreSQL/auth tables. Hosted Edge transport, real JWT/provider delivery, two physical phones, service restore timing and backup retention remain separate gates."
+  ]
+}

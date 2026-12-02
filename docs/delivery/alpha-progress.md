@@ -1,10 +1,44 @@
 # Working alpha: execution and progress
 
-Updated 2026-12-01. User authorized implementation after confirming the complete approved product context. [Product scope](../product/scope.md) remains the full target. A checkpoint is not a reduced replacement scope.
+Updated 2026-12-02. User authorized implementation after confirming the complete approved product context. [Product scope](../product/scope.md) remains the full target. A checkpoint is not a reduced replacement scope.
+
+## Current source: completion branch (0.2.0+5, unreleased)
+
+The owner requested the entire approved app, professional GitHub/code/architecture maintenance, then a screen-by-screen/user-flow UX audit with playful purposeful motion. Sequence remains **app/code first → existing Supabase/provider setup → connected Redmi/final testing**. No owner phone/provider action is needed during this code phase. [Open pilot acceptance tracker #2](https://github.com/maijamalhoon/Hisaab/issues/2) preserves the remaining work; it does not reduce the scope.
+
+The published download is still 0.1.3. The 0.2.0 source is under review on `feature/finance-completion-2026-12-02`; it is not a hosted deployment or a final release. The earlier sections below are historical evidence for their labelled versions.
+
+| Area | Current source and automated evidence | Remaining acceptance |
+| --- | --- | --- |
+| Refunds/reimbursements | Real recording/review forms; 1,200 paid / 800 receivable / 400 personal expense, principal receipt excluded from spending; refund reduces receipt-month category expense | Physical task walkthrough and complete screen/user-flow audit |
+| Editing/archive | Account/person/category edit and restore, transaction archive/recategorization audit markers; atomic reversal + replacement; archived selections safely invalidated in open forms | Physical interactions, gestures and complete empty/error-state review |
+| People/profile | Private bounded 120px re-encoded PNG photos, color customization/removal, profile edit, sync and encrypted-backup round trip | Native photo picker/removal, onboarding and user-flow polish |
+| Offline/sync | One shared Dart interpreter locally/replayed/compiled on server; automatic retry/resume, canonical projection, deduplicated operation receipts, stale-edit review and visible states; original-currency safeguard | New migration/Edge deployment, actual hosted JWT checks, reconnect/lost-response and two physical devices |
+| PIN/biometrics | Four/six-digit optional PIN, protected policy and persisted backoff; Android strong Keystore CryptoObject integration, background/restart gate; pending authentication invalidated on actual background | Redmi secure biometric/enrollment/cancel/restart and key-recovery proof; iOS build/runtime unverified |
+| Authentication | Eight-digit OTP/autosubmit screens, managed protected session/PKCE and Google OAuth entry | Actual provider delivery, expiry/replay/autofill/Google/recovery; readiness flags remain false |
+| Notifications | Reminder persistence/privacy/reschedule, locked destination handling, one-hour snooze action, deduplicated 80%/100% budget alerts | Physical permission, delivery/reboot/tap and Xiaomi behavior |
+| Recovery/deletion | Schema-1 retention, portable backups including foreign accepted entries/profile/photos; AES-GCM operator snapshot/restore with exact receipts, epoch barrier/current revocations; immediate SQL revocation and 30-day purge primitive | Native new-device/old-install migration; independently scheduled/monitored off-site recovery **RPO ≤1h**, identity recovery and all-copy deletion/retention drill; no scheduler/archive provisioned |
+| Insights | Recorded monthly comparison only with enough actual data and matched elapsed days; hidden-amount privacy | Screen-level understanding/usability review |
+| UI/UX/accessibility | Purple identity and actual new screen renders; selected 320px/200% text, reduced-motion, touch-target/contrast checks; corrected usable amount prefills and shared-cost review | Complete screen/user-flow audit and playful purposeful animations, TalkBack/full contrast/motion coverage and task testing |
+| Release/operation | External production signing configuration, optimized Android build path, schema migration regression and synthetic 50-user isolation | Current-source final signed build, safe physical upgrades, representative capacity/egress, lower-end performance and Vercel landing/download verification |
+
+### Verification at this source checkpoint
+
+- Clean Flutter analysis and **98 normal unit/widget tests passed** on Windows, Flutter 3.50.1 / Dart 3.14.0. Includes currency conflict, failed-pull review visibility, foreign-device accepted backup restore, archived open form, and in-flight PIN/biometric background invalidation regressions.
+- **8 PostgreSQL contract groups passed** against native PostgreSQL 17.12, including exact int64 compiled-engine behavior, 50 sequential synthetic owner-isolation round trips, immediate deletion/revocation and authenticated recovery primitives. This is not a 50-user load/capacity benchmark. [Evidence](../feasibility/canonical-sync-results.json).
+- Deno 2.9.6 frozen-lock typecheck and **4 actual handler HTTP groups passed**, including CAS concurrent commands, lost response/deduplication, stale/invalid/currency/epoch review and revoked-session denial. Auth/PostgREST are synthetic localhost adapters. [Evidence](../feasibility/edge-http-results.json).
+- Actual Flutter [shared review](../assets/completion/shared-review.png), [management](../assets/completion/manage-records-dark.png), [lock](../assets/completion/pin-lock-dark.png) and [spending](../assets/completion/actual-spending.png) captures use fictional records. They are not physical-phone screenshots or a complete visual audit.
+- A release-mode signed ARM64 build succeeded during implementation; final current-source artifact verification remains a separate step after the UX pass. No new APK has been published or installed. Earlier artifact hashes must not be attributed to the latest source.
+
+### Engineering workflow
+
+[ADR 0001](../architecture/adr/0001-shared-command-engine.md) records the shared command engine and module/storage boundaries. Eighteen duplicated controller rule builders were removed; UI conflict review uses typed DTOs rather than direct SQL. [Contributor instructions](../../CONTRIBUTING.md), a PR template and pinned CI cover analysis/tests, generated-engine provenance, PostgreSQL, Deno HTTP and Android compilation. Ordinary CI requires no production/signing secrets. Review source through a draft PR; do not merge/publish from a green desktop test alone.
+
+The independent hourly service archive and full screen/user-flow polish still require implementation/integration work. Hosted provider and physical gates are intentionally later in the owner's requested sequence. The complete product is not production-ready.
 
 ## First usable checkpoint
 
-### Current source: account access, database, reminders and portable backups (0.1.3 testing checkpoint)
+### Historical source: account access, database, reminders and portable backups (0.1.3 testing checkpoint)
 
 The owner authorized the supplied Supabase project and USB Redmi 13 testing, then explicitly deferred email/Google provider settings while requesting the screens/database and other app work. The account entry/8-digit auto-submit screens, protected token/PKCE storage, independent per-user encrypted local vaults, stale-open cancellation and route removal on identity switch are implemented. The device-alpha/demo remains explicitly separate; it is not silently imported into a signed-in account. Email sending is gated off in the preview build because sender setup is incomplete; Google is disabled in the project. No hosted sign-in success is claimed.
 

@@ -30,3 +30,37 @@ jobs:
       - run: flutter pub get --enforce-lockfile
       - run: flutter analyze --no-pub
       - run: flutter test --no-pub --concurrency=1
+
+      - name: Verify shared server engine
+        run: |
+          node ../supabase/operations/build-sync-engine.mjs
+          git diff --exit-code -- ../supabase/functions/finance-sync/engine.js ../supabase/functions/finance-sync/engine-manifest.json
+      - name: Verify PostgreSQL sync and recovery contracts
+        run: |
+          npm ci --ignore-scripts --prefix ../experiments/backend
+          node ../experiments/backend/canonical-sync-test.mjs
+
+      - name: Verify Edge types and HTTP contract
+        run: |
+          npm exec --yes --package=deno@2.9.6 -- deno check --lock=../supabase/functions/finance-sync/deno.lock --frozen-lockfile ../supabase/functions/finance-sync/index.ts
+          npm exec --yes --package=deno@2.9.6 -- node ../experiments/backend/edge-http-test.mjs
+
+  android-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter build apk --debug --target-platform android-arm64

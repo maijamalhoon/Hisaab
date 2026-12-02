@@ -12,6 +12,8 @@ The initial pilot is personal use followed by gradual Android direct installatio
 
 Protected records with server-side financial validation, strict data isolation and encrypted storage are approved. A disaster recovery point of at most one hour of synchronized data is also approved as a **target**; no deployed backup system has demonstrated it yet.
 
+The 0.2.0 completion work is being reviewed on a feature branch. Its shared command engine, recovery/SQL contracts and native build evidence are recorded in the delivery checkpoint; it is not a new published APK or a completed hosted rollout. See [the developer architecture decision](architecture/adr/0001-shared-command-engine.md).
+
 ## Canonical documents
 
 | Document | Purpose and authority |
