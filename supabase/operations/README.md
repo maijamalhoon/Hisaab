@@ -50,6 +50,8 @@ Deletion first authenticates the owner and live session, writes an opaque HMAC-n
 
 If SQL fails after the journal write, access is already revoked. Subsequent requests retry finalization. Before each periodic backup, the worker also exports/authenticates the current journal and atomically retries the narrow finalizer for all tombstones, so completion does not depend on a device staying connected. The database worker role must have only the necessary canonical SELECT grants and EXECUTE on `public.hisaab_finalize_account_deletion(uuid,timestamptz)` plus its private implementation/schema access; do not give it general financial mutation rights. A failed journal read or finalization blocks checkpoint publication and triggers the normal retry/health path. Hosted supervisor, credentials and outage recovery still require a drill.
 
+The [pilot volume assessment](../../docs/feasibility/pilot-capacity.md) demonstrates why full 15-minute snapshots cannot be called sustainable as the zero-budget cohort grows. Incremental/changed-owner recovery remains required. Cloudflare R2 currently does not implement GetBucketVersioning, so this strict adapter is not verified compatible with it; do not disable that check generically.
+
 ## Publish and independently monitor
 
 ```shell

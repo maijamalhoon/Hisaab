@@ -59,5 +59,13 @@
     "Native key/file/OS notification cleanup and physical multi-device proof remain required.",
     "Identity recovery and representative 50-user capacity/egress remain open.",
     "No achieved hourly RPO or 30-day all-copy deletion guarantee; offline devices and user exports cannot be recalled."
-  ]
+  ],
+  "ci": {
+    "sourceCommit": "577da53940ec3fd01fefae2bbe954c5358c68767",
+    "run": "https://github.com/maijamalhoon/Hisaab/actions/runs/46881723176",
+    "fullFlutterTestsPassed": 156,
+    "analysisAndBackend": "success",
+    "universalAndroidReleaseCheck": "success",
+    "signing": "ephemeral verification key; no APK publication"
+  }
 }
