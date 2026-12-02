@@ -1,0 +1,376 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../data/local_database.dart';
+import '../domain/ledger_codec.dart';
+import '../domain/ledger_commands.dart';
+import '../domain/ledger_engine.dart';
+import '../domain/models.dart';
+
+class SyncAccessRequired implements Exception {}
+
+class RestoreReviewRequired implements Exception {
+  RestoreReviewRequired(this.epoch);
+  final int epoch;
+}
+
+class SyncReview {
+  const SyncReview({
+    required this.operationId,
+    required this.kind,
+    required this.reason,
+    required this.payload,
+  });
+  final String operationId, kind, reason;
+  final Map<String, dynamic> payload;
+}
+
+abstract interface class CanonicalTransport {
+  Future<Map<String, dynamic>> call(Map<String, dynamic> request);
+}
+
+class SupabaseCanonicalTransport implements CanonicalTransport {
+  SupabaseCanonicalTransport(this.client);
+  final SupabaseClient client;
+  @override
+  Future<Map<String, dynamic>> call(Map<String, dynamic> request) async {
+    try {
+      final session = client.auth.currentSession;
+      if (session == null) throw SyncAccessRequired();
+      if (session.isExpired) await client.auth.refreshSession();
+      final response = await client.functions
+          .invoke('finance-sync', body: request)
+          .timeout(const Duration(seconds: 20));
+      if (response.status == 401) throw SyncAccessRequired();
+      if (response.status != 200) throw StateError('Sync is unavailable.');
+      return response.data as Map<String, dynamic>;
+    } on FunctionException catch (e) {
+      if (e.status == 401) throw SyncAccessRequired();
+      rethrow;
+    }
+  }
+}
+
+/// Uploads durable commands, then atomically projects canonical state and
+/// replays unsent commands. A conflict retains intent and never overwrites data.
+class CanonicalSync extends ChangeNotifier {
+  CanonicalSync({
+    required this.db,
+    required this.vault,
+    required this.transport,
+    required this.changed,
+  });
+  final HisaabDatabase db;
+  final String vault;
+  final CanonicalTransport transport;
+  final Future<void> Function() changed;
+  bool busy = false, _closed = false;
+  String? error;
+  bool requiresSignIn = false;
+  int? recoveryEpoch;
+  int pendingCount = 0, reviewCount = 0;
+  DateTime? lastSuccess;
+  Timer? _timer;
+  int _failures = 0;
+  bool _paused = false;
+  void pause() {
+    _paused = true;
+    _timer?.cancel();
+  }
+
+  void resume() {
+    _paused = false;
+    schedule();
+  }
+
+  void start() {
+    schedule();
+  }
+
+  void schedule() {
+    if (_closed || _paused) return;
+    _timer?.cancel();
+    _timer = Timer(const Duration(seconds: 1), run);
+  }
+
+  Future<void> refreshCounts() async {
+    final rows = await db.select(db.outboxTable).get();
+    pendingCount = rows.where((r) => r.status == 'pending').length;
+    reviewCount = rows.where((r) => r.status == 'needsReview').length;
+    if (!_closed) notifyListeners();
+  }
+
+  Future<void> _review(
+    OutboxTableData item,
+    String reason, {
+    Map<String, dynamic>? payload,
+  }) => db.transaction(() async {
+    await db.setPreference('syncNeedsProjection', 'true');
+    await (db.update(db.outboxTable)..where((t) => t.opId.equals(item.opId)))
+        .write(const OutboxTableCompanion(status: Value('needsReview')));
+    await (db.update(
+      db.ledgerEntriesTable,
+    )..where((t) => t.opId.equals(item.opId))).write(
+      LedgerEntriesTableCompanion(
+        syncStatus: Value(SyncItemStatus.needsReview.name),
+      ),
+    );
+    await db
+        .into(db.reviewCandidatesTable)
+        .insertOnConflictUpdate(
+          ReviewCandidatesTableCompanion.insert(
+            opId: item.opId,
+            reason: reason,
+            payloadJson: payload == null
+                ? item.payloadJson
+                : jsonEncode(payload),
+            serverStateJson: '{}',
+            createdAtMs: BigInt.from(DateTime.now().millisecondsSinceEpoch),
+          ),
+        );
+  });
+  Future<List<SyncReview>> listReviews() => db.transaction(() async {
+    final rows = await (db.select(
+      db.reviewCandidatesTable,
+    )..where((t) => t.resolved.equals(false))).get();
+    final commands = {
+      for (final r in await db.select(db.outboxTable).get())
+        r.opId: r.commandKind,
+    };
+    return [
+      for (final row in rows)
+        SyncReview(
+          operationId: row.opId,
+          kind: commands[row.opId] ?? '',
+          reason: row.reason,
+          payload: jsonDecode(row.payloadJson) as Map<String, dynamic>,
+        ),
+    ];
+  });
+
+  Future<void> dismiss(String op) async {
+    await db.transaction(() async {
+      await (db.update(db.outboxTable)..where((t) => t.opId.equals(op))).write(
+        const OutboxTableCompanion(status: Value('dismissed')),
+      );
+      await (db.update(db.reviewCandidatesTable)
+            ..where((t) => t.opId.equals(op)))
+          .write(const ReviewCandidatesTableCompanion(resolved: Value(true)));
+    });
+    await refreshCounts();
+  }
+
+  Future<void>? _active;
+  Future<void> run() => _active ??= _run().whenComplete(() => _active = null);
+  Future<void> _run() async {
+    if (_closed || busy || _paused) return;
+    busy = true;
+    error = null;
+    notifyListeners();
+    try {
+      final metaBefore = await db.select(db.vaultMetaTable).getSingle();
+      final needsProjection =
+          await db.preference('syncNeedsProjection') == 'true';
+      final before = await transport.call({
+        'action': 'pull',
+        'after': needsProjection ? null : metaBefore.lastCursor.toString(),
+        'epoch': metaBefore.restoreEpoch,
+      });
+      if (before['epoch'] != metaBefore.restoreEpoch) {
+        throw RestoreReviewRequired(before['epoch'] as int);
+      }
+      final pending =
+          await (db.select(db.outboxTable)
+                ..where((t) => t.status.equals('pending'))
+                ..orderBy([
+                  (t) => OrderingTerm.asc(t.createdAtMs),
+                  (t) => OrderingTerm.asc(t.rowId),
+                ]))
+              .get();
+      for (final item in pending) {
+        if (_closed) return;
+        final payload = jsonDecode(item.payloadJson) as Map<String, dynamic>;
+        // Public 0.1.3 never uploaded finance commands. Preserve its vault's
+        // selected currency when uploading that first legacy outbox.
+        if (LedgerCommands.requiresCurrency(item.commandKind) &&
+            !payload.containsKey('_currency')) {
+          payload['_currency'] = metaBefore.currencyCode;
+          await (db.update(
+            db.outboxTable,
+          )..where((t) => t.opId.equals(item.opId))).write(
+            OutboxTableCompanion(payloadJson: Value(jsonEncode(payload))),
+          );
+        }
+        if (item.commandKind == 'reverse_entry' && payload['date'] == null) {
+          final entries = await (db.select(
+            db.ledgerEntriesTable,
+          )..where((t) => t.opId.equals(item.opId))).get();
+          payload['date'] = entries
+              .where((e) => e.kind == 'reversal')
+              .firstOrNull
+              ?.effectiveDate;
+        }
+        final result = await transport.call({
+          'action': 'submit',
+          'op': item.opId,
+          'kind': item.commandKind,
+          'payload': payload,
+          'epoch': metaBefore.restoreEpoch,
+        });
+        if (_closed) return;
+        if (result['status'] == 'restore_review') {
+          throw RestoreReviewRequired(result['epoch'] as int);
+        }
+        if (result['status'] == 'accepted') {
+          await db.transaction(() async {
+            await (db.update(db.outboxTable)
+                  ..where((t) => t.opId.equals(item.opId)))
+                .write(const OutboxTableCompanion(status: Value('accepted')));
+            await (db.update(
+              db.ledgerEntriesTable,
+            )..where((t) => t.opId.equals(item.opId))).write(
+              LedgerEntriesTableCompanion(
+                syncStatus: Value(SyncItemStatus.accepted.name),
+              ),
+            );
+          });
+        } else if (result['status'] == 'review') {
+          await _review(
+            item,
+            result['reason'] as String? ?? 'This change needs review.',
+            payload: payload,
+          );
+        } else {
+          throw StateError('Server did not acknowledge this operation.');
+        }
+      }
+      final canonical = pending.isEmpty
+          ? before
+          : await transport.call({'action': 'pull'});
+      if (_closed) return;
+      if (canonical['unchanged'] == true && pending.isEmpty) {
+        requiresSignIn = false;
+        recoveryEpoch = null;
+        _failures = 0;
+        lastSuccess = DateTime.now();
+        return;
+      }
+      if (canonical['status'] != 'active' ||
+          canonical['state'] is! Map<String, dynamic>) {
+        throw StateError('Account access needs attention.');
+      }
+      final cursor = BigInt.parse(canonical['cursor'].toString());
+      final epoch = canonical['epoch'] as int;
+      await db.transaction(() async {
+        final meta = await db.select(db.vaultMetaTable).getSingle();
+        if (epoch != meta.restoreEpoch) {
+          throw RestoreReviewRequired(epoch);
+        }
+        if (cursor < meta.lastCursor) {
+          throw StateError(
+            'Server history moved backwards. Your records are kept.',
+          );
+        }
+        var state = LedgerCodec.decode(
+          canonical['state'] as Map<String, dynamic>,
+        );
+        final unsent =
+            await (db.select(db.outboxTable)
+                  ..where((t) => t.status.equals('pending'))
+                  ..orderBy([
+                    (t) => OrderingTerm.asc(t.createdAtMs),
+                    (t) => OrderingTerm.asc(t.rowId),
+                  ]))
+                .get();
+        for (final item in unsent) {
+          try {
+            state = LedgerCommands.apply(
+              state,
+              item.opId,
+              item.commandKind,
+              jsonDecode(item.payloadJson) as Map<String, dynamic>,
+            ).state;
+          } catch (e) {
+            await _review(
+              item,
+              e is DomainValidationException
+                  ? e.message
+                  : 'This change no longer fits the current records.',
+            );
+          }
+        }
+        await db.replaceProjection(state, cursor: cursor, epoch: epoch);
+        await db.setPreference('syncNeedsProjection', 'false');
+      });
+      await changed();
+      requiresSignIn = false;
+      recoveryEpoch = null;
+      _failures = 0;
+      lastSuccess = DateTime.now();
+    } on SyncAccessRequired {
+      requiresSignIn = true;
+      error = 'Sign in again to verify account access. Your device records are kept.';
+    } on RestoreReviewRequired catch (e) {
+      recoveryEpoch = e.epoch;
+      error = 'The service recovered an earlier copy. Review before reconciling your device changes.';
+    } catch (_) {
+      _failures++;
+      error = 'Offline or sync unavailable. Your device changes are kept.';
+    } finally {
+      busy = false;
+      if (!_closed) {
+        if (error != null &&
+            await db.preference('syncNeedsProjection') == 'true') {
+          try {
+            await changed();
+          } catch (_) {
+            /* Finance state and review intent are already durable. */
+          }
+        }
+        await refreshCounts();
+        _timer?.cancel();
+        if (!_paused) {
+          _timer = Timer(
+            Duration(
+              seconds: _failures == 0
+                  ? 60
+                  : (10 * (1 << _failures.clamp(0, 5))).clamp(20, 300),
+            ),
+            run,
+          );
+        }
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<void> acceptRecovery() async {
+    final epoch = recoveryEpoch;
+    if (epoch == null || busy) return;
+    await db.transaction(() async {
+      await (db.update(db.outboxTable)
+            ..where((t) => t.status.equals('accepted')))
+          .write(const OutboxTableCompanion(status: Value('pending')));
+      await db
+          .update(db.vaultMetaTable)
+          .write(
+            VaultMetaTableCompanion(
+              restoreEpoch: Value(epoch),
+              lastCursor: Value(BigInt.zero),
+            ),
+          );
+    });
+    recoveryEpoch = null;
+    await run();
+  }
+
+  Future<void> stop() async {
+    _closed = true;
+    _timer?.cancel();
+    await _active;
+  }
+}

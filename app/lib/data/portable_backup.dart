@@ -161,6 +161,7 @@ class PortableBackup {
       'vaultId': vaultId,
       'ownerId': ownerId,
       'tables': await _tables(),
+      'profile': jsonDecode(await db.preference('syncedProfile') ?? '{}'),
     }),
   );
 
@@ -176,7 +177,7 @@ class PortableBackup {
     }
     if (d['format'] != 'hisaab-snapshot' ||
         d['version'] != 1 ||
-        d['schemaVersion'] != db.schemaVersion) {
+        !{1, db.schemaVersion}.contains(d['schemaVersion'])) {
       throw const BackupProblem(
         'This backup needs a compatible Hisaab version.',
       );
@@ -440,7 +441,7 @@ class PortableBackup {
             state.accounts[r.accountId]?.name,
             state.accounts[r.counterAccountId]?.name,
             state.people[r.personId]?.name,
-            state.categories[r.categoryId]?.name,
+            state.categories[state.effectiveCategoryOf(r)]?.name,
             amount(r.ownCostMinor),
             amount(r.recoverableMinor),
             amount(r.netWorthDeltaMinor),
@@ -518,10 +519,30 @@ class PortableBackup {
     }
     // Ask before re-enabling reminder delivery on a restored device.
     await db.customStatement('UPDATE reminders_table SET enabled=0');
-    // Photos are not embedded in a financial backup. A device path cannot be
-    // carried to another device or used as an imported file reference.
-    await db.customStatement('UPDATE people_table SET photo_path=NULL');
+    // Inline bounded PNGs travel inside the authenticated encrypted snapshot;
+    // arbitrary file paths from historical formats are never imported.
+    await db.customStatement(
+      "UPDATE people_table SET photo_path=NULL WHERE photo_path IS NOT NULL AND photo_path NOT LIKE 'data:image;base64,%'",
+    );
+    final profile = review.document['profile'];
+    if (profile is Map<String, dynamic> && profile.isNotEmpty) {
+      LedgerState.withDefaults().updateProfile(
+        name: profile['name'] as String,
+        color: profile['color'] as String,
+        photo: profile['photo'] as String?,
+      );
+      if (profile['revision'] is! int || (profile['revision'] as int) < 1) {
+        throw const BackupProblem('Invalid profile revision.');
+      }
+      await db.setPreference('syncedProfile', jsonEncode(profile));
+      await db.setPreference('profileName', profile['name'] as String);
+      await db.setPreference('profileColor', profile['color'] as String);
+      await db.setPreference('profilePhoto', profile['photo'] as String? ?? '');
+    }
     final state = await db.loadLedgerState(vaultId: vaultId);
+    for (final person in state.people.values) {
+      LedgerState.validatePhoto(person.photoPath);
+    }
     for (final a in state.accounts.values) {
       if (a.kind != AccountKind.bank && a.balanceMinor.isNegative) {
         throw const BackupProblem('Backup has an invalid account balance.');
@@ -558,7 +579,10 @@ class PortableBackup {
     final sequences = <int>{};
     for (final entry in state.entries) {
       _date(entry.effectiveDate);
-      if (!operationIds.contains(entry.opId) ||
+      // Incoming accepted entries can originate on another device. Only local
+      // and pending entries require an original local outbox command.
+      if ((!operationIds.contains(entry.opId) &&
+              entry.syncStatus != SyncItemStatus.accepted) ||
           !sequences.add(entry.seq) ||
           entry.seq < 1 ||
           (entry.accountId != null &&

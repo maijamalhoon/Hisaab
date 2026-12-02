@@ -1,3 +1,5 @@
+import 'ui/device_lock_gate.dart';
+
 import 'dart:async';
 
 import 'package:flutter/services.dart';
@@ -137,7 +139,44 @@ class _HisaabAppState extends State<HisaabApp> {
                       .colorScheme
                       .surface,
                 ),
-        child: child ?? const SizedBox.shrink(),
+        child: ListenableBuilder(
+          listenable: _active?.sync ?? const AlwaysStoppedAnimation<int>(0),
+          builder: (context, _) {
+            if (_active?.sync?.requiresSignIn == true) {
+              return Scaffold(
+                body: SafeArea(
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(28),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.lock_outline_rounded, size: 48),
+                          const SizedBox(height: 20),
+                          const Text(
+                            'Account access needs verification. Your retained device records stay protected.',
+                          ),
+                          const SizedBox(height: 16),
+                          FilledButton(
+                            onPressed: widget.onSignOut,
+                            child: const Text('Return to sign in'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }
+            return _active?.deviceLock != null && _active?.isDemo != true
+                ? DeviceLockGate(
+                    key: ValueKey(_active!.activeVaultId),
+                    lock: _active!.deviceLock!,
+                    child: child ?? const SizedBox.shrink(),
+                  )
+                : child ?? const SizedBox.shrink();
+          },
+        ),
       ),
       home: Builder(
         builder: (context) {

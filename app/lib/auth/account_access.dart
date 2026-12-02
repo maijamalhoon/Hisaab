@@ -4,6 +4,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+abstract interface class GoogleAccess {
+  Future<void> signInGoogle();
+}
+
 abstract interface class AccountAccess {
   String? get userId;
   Stream<String?> get identities;
@@ -48,7 +52,7 @@ class ProtectedPkceStorage extends GotrueAsyncStorage {
       ProtectedSessionStorage.store.delete(key: 'hisaab.pkce.$key');
 }
 
-class SupabaseAccountAccess implements AccountAccess {
+class SupabaseAccountAccess implements AccountAccess, GoogleAccess {
   SupabaseAccountAccess(this.client);
   final SupabaseClient client;
   @override
@@ -68,6 +72,15 @@ class SupabaseAccountAccess implements AccountAccess {
       type: OtpType.email,
     );
     if (response.session == null) throw StateError('No verified session');
+  }
+
+  @override
+  Future<void> signInGoogle() async {
+    final launched = await client.auth.signInWithOAuth(
+      OAuthProvider.google,
+      redirectTo: 'app.hisaab.mobile://auth/callback',
+    );
+    if (!launched) throw StateError('Google sign-in could not open.');
   }
 
   @override

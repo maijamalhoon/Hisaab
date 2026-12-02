@@ -1,3 +1,5 @@
+import '../domain/spending_comparison.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../application/finance_controller.dart';
@@ -49,10 +51,22 @@ class _MonthlySpendingCardState extends State<MonthlySpendingCard> {
     final positive = parts.where((p) => p.amount > BigInt.zero).toList();
     final selected = parts.where((p) => p.id == _selected).firstOrNull;
     final hidden = c.hideAmounts;
+    final comparison = spendingComparison(
+      c.state,
+      widget.month,
+      DateTime.now(),
+    );
     return Surface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (comparison != null && !hidden) ...[
+            Text(
+              'First ${comparison.days} days: ${money(c, (comparison.current - comparison.previous).abs())} '
+              '${comparison.current >= comparison.previous ? 'more' : 'less'} than the same days last month.',
+            ),
+            const SizedBox(height: 14),
+          ],
           if (parts.isEmpty) ...[
             const Icon(Icons.donut_large_rounded, size: 48),
             const SizedBox(height: 12),
@@ -94,7 +108,9 @@ class _MonthlySpendingCardState extends State<MonthlySpendingCard> {
                         child: Icon(
                           hidden
                               ? Icons.visibility_off_outlined
-                              : positive.isEmpty ? Icons.undo_rounded : positive.single.icon,
+                              : positive.isEmpty
+                              ? Icons.undo_rounded
+                              : positive.single.icon,
                           size: 38,
                         ),
                       )

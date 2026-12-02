@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -181,14 +182,28 @@ class PersonAvatar extends StatelessWidget {
       ),
       borderRadius: BorderRadius.circular(size * .36),
     ),
-    child: Text(
-      person.name.characters.first.toUpperCase(),
-      style: TextStyle(
-        fontWeight: FontWeight.w700,
-        fontSize: size * .4,
-        color: HisaabColors.ink,
-      ),
-    ),
+    child: person.photoPath?.startsWith('data:image;base64,') == true
+        ? ClipRRect(
+            borderRadius: BorderRadius.circular(size * .36),
+            child: Image.memory(
+              base64Decode(person.photoPath!.split(',').last),
+              width: size,
+              height: size,
+              cacheWidth: (size * 2).round(),
+              cacheHeight: (size * 2).round(),
+              fit: BoxFit.cover,
+              gaplessPlayback: true,
+              errorBuilder: (_, _, _) => const Icon(Icons.person_rounded),
+            ),
+          )
+        : Text(
+            person.name.characters.first.toUpperCase(),
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              fontSize: size * .4,
+              color: HisaabColors.ink,
+            ),
+          ),
   );
 }
 

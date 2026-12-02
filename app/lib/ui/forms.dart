@@ -1,4 +1,9 @@
+import 'dart:ui' as ui;
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -13,6 +18,7 @@ import 'interaction_feedback.dart';
 
 part 'obligation_forms.dart';
 part 'account_adjustment_form.dart';
+part 'management_forms.dart';
 
 Future<void> accountForm(BuildContext context, FinanceController controller) =>
     showModalBottomSheet<void>(
@@ -43,6 +49,8 @@ Future<void> entryForm(
   String? personId,
   String? accountId,
   String? obligationId,
+  LedgerEntry? correction,
+  LedgerEntry? draft,
 }) => showModalBottomSheet<void>(
   context: context,
   isScrollControlled: true,
@@ -55,11 +63,15 @@ Future<void> entryForm(
     personId: personId,
     accountId: accountId,
     obligationId: obligationId,
+    correction: correction,
+    draft: draft,
   ),
 );
 
 String movementLabel(MovementKind kind) => switch (kind) {
   MovementKind.expense => 'Spent',
+  MovementKind.refund => 'Got a refund',
+  MovementKind.recoverable => 'Paid for someone',
   MovementKind.income => 'Earned',
   MovementKind.lend => 'I lent money',
   MovementKind.borrow => 'I borrowed',
@@ -351,10 +363,13 @@ class _EntryForm extends StatefulWidget {
     this.personId,
     this.accountId,
     this.obligationId,
+    this.correction,
+    this.draft,
   });
   final FinanceController controller;
   final MovementKind kind;
   final String? personId, accountId, obligationId;
+  final LedgerEntry? correction, draft;
   @override
   State<_EntryForm> createState() => _EntryFormState();
 }
@@ -362,12 +377,17 @@ class _EntryForm extends StatefulWidget {
 class _EntryFormState extends State<_EntryForm> {
   final _form = GlobalKey<FormState>();
   final _amount = TextEditingController();
+  final _recoverable = TextEditingController();
   final _note = TextEditingController();
   final _operationId = FinanceController.newId();
   late MovementKind _kind = widget.kind;
   late String? _person = widget.personId;
   late String? _account =
-      widget.accountId ?? widget.controller.state.accounts.keys.firstOrNull;
+      widget.accountId ??
+      widget.controller.state.accounts.values
+          .where((a) => !a.archived)
+          .firstOrNull
+          ?.id;
   String? _toAccount;
   String? _category;
   String _date = FinanceController.today();
@@ -384,6 +404,7 @@ class _EntryFormState extends State<_EntryForm> {
     spec: CurrencySpec.byCode(widget.controller.state.currencyCode),
   );
   bool get _needsPerson =>
+      _kind == MovementKind.recoverable ||
       _isSettlement ||
       _kind == MovementKind.lend ||
       _kind == MovementKind.borrow;
@@ -398,6 +419,23 @@ class _EntryFormState extends State<_EntryForm> {
     }
   }
 
+  LedgerState get _recordingState {
+    final original = widget.correction;
+    if (original == null) return widget.controller.state;
+    try {
+      return widget.controller.state
+          .reverseEntry(
+            opId: 'preview',
+            entryId: original.id,
+            effectiveDate: _date,
+            reversalId: 'preview_reversal',
+          )
+          .state;
+    } catch (_) {
+      return widget.controller.state;
+    }
+  }
+
   List<PaymentAllocation> get _allocations {
     if (!_isSettlement || _person == null) return [];
     if (_customAllocations != null) {
@@ -407,7 +445,7 @@ class _EntryFormState extends State<_EntryForm> {
             PaymentAllocation(obligationId: e.key, amountMinor: e.value),
       ];
     }
-    return widget.controller.state.suggestAllocations(
+    return _recordingState.suggestAllocations(
       personId: _person!,
       direction: _direction,
       amountMinor: _parsedAmount,
@@ -418,13 +456,45 @@ class _EntryFormState extends State<_EntryForm> {
   @override
   void dispose() {
     _amount.dispose();
+    _recoverable.dispose();
     _note.dispose();
     super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    final e = widget.correction ?? widget.draft;
+    if (e != null) {
+      _amount.text = MoneyCodec.toDecimalString(e.amountMinor);
+      _note.text = e.note;
+      _account =
+          widget.controller.state.accounts[e.accountId]?.archived == false
+          ? e.accountId
+          : null;
+      _toAccount = e.counterAccountId;
+      _person = widget.controller.state.people[e.personId]?.archived == false
+          ? e.personId
+          : null;
+      final category = widget.controller.state.effectiveCategoryOf(e);
+      _category =
+          widget.controller.state.categories[category]?.archived == false
+          ? category
+          : null;
+      _dueDate = widget.controller.state.obligations[e.obligationId]?.dueDate;
+      _date = e.effectiveDate;
+      if (e.recoverableMinor != null) {
+        _recoverable.text = MoneyCodec.toDecimalString(e.recoverableMinor!);
+      }
+    }
   }
 
   Future<void> _review() async {
     if (!_form.currentState!.validate()) return;
     final amount = _parsedAmount;
+    final recoverable = _kind == MovementKind.recoverable
+        ? MoneyCodec.parseMinorUnits(_recoverable.text)
+        : BigInt.zero;
     final allocations = _allocations;
     final allocated = allocations.fold(
       BigInt.zero,
@@ -468,8 +538,27 @@ class _EntryFormState extends State<_EntryForm> {
               ] else
                 Text(controller.state.accounts[_account]!.name),
               if (_needsPerson) Text(controller.state.people[_person]!.name),
+              if (widget.correction != null)
+                const Text(
+                  'The original stays in history as reversed. This replacement saves with it.',
+                ),
+              if (_kind == MovementKind.expense ||
+                  _kind == MovementKind.recoverable ||
+                  _kind == MovementKind.refund)
+                Text(
+                  'Category: ${controller.state.categories[_category]?.name ?? 'Uncategorized'}',
+                ),
               Text('Date · $_date'),
-              if (_isLoan && _dueDate != null) Text('Due · $_dueDate'),
+              if (_kind == MovementKind.recoverable) ...[
+                const SizedBox(height: 12),
+                Text('Your expense: ${_format(amount - recoverable)}'),
+                Text('Owed to you: ${_format(recoverable)}'),
+              ],
+              if (_kind == MovementKind.refund)
+                const Text('Reduces category spending in the month received.'),
+              if ((_isLoan || _kind == MovementKind.recoverable) &&
+                  _dueDate != null)
+                Text('Due · $_dueDate'),
               if (_isSettlement) ...[
                 const SizedBox(height: 14),
                 Text('Debt settled: ${_format(allocated)}'),
@@ -512,13 +601,17 @@ class _EntryFormState extends State<_EntryForm> {
     try {
       await controller.record(
         kind: _kind,
+        correctionEntryId: widget.correction?.id,
         accountId: _account!,
         amount: amount,
         date: _date,
         personId: _person,
         categoryId: _category,
         toAccountId: _toAccount,
-        dueDate: _isLoan ? _dueDate : null,
+        dueDate: _isLoan || _kind == MovementKind.recoverable ? _dueDate : null,
+        recoverableAmount: _kind == MovementKind.recoverable
+            ? recoverable
+            : null,
         note: _note.text.trim(),
         allocations: _isSettlement ? allocations : null,
         confirmExcess: excess > BigInt.zero,
@@ -540,7 +633,7 @@ class _EntryFormState extends State<_EntryForm> {
 
   Future<void> _editAllocations() async {
     final open =
-        widget.controller.state.obligations.values
+        _recordingState.obligations.values
             .where(
               (o) =>
                   o.personId == _person &&
@@ -637,8 +730,32 @@ class _EntryFormState extends State<_EntryForm> {
       final people = widget.controller.state.people.values
           .where((p) => !p.archived)
           .toList();
+      var changedSelection = false;
+      if (_account != null && !accounts.any((a) => a.id == _account)) {
+        _account = null;
+        changedSelection = true;
+      }
+      if (_toAccount != null && !accounts.any((a) => a.id == _toAccount)) {
+        _toAccount = null;
+        changedSelection = true;
+      }
+      if (_person != null && !people.any((p) => p.id == _person)) {
+        _person = null;
+        _customAllocations = null;
+        changedSelection = true;
+      }
+      if (_category != null &&
+          widget.controller.state.categories[_category]?.archived != false) {
+        _category = null;
+        changedSelection = true;
+      }
+      if (changedSelection) {
+        _error = 'A selected record changed. Choose again before saving.';
+      }
       return _FormLayout(
-        title: movementLabel(_kind),
+        title: widget.correction == null
+            ? movementLabel(_kind)
+            : 'Correct entry',
         dirty: () =>
             _amount.text.isNotEmpty ||
             _note.text.isNotEmpty ||
@@ -763,10 +880,38 @@ class _EntryFormState extends State<_EntryForm> {
                     ),
                   ),
                 ],
-                if (_kind == MovementKind.expense) ...[
+                if (_kind == MovementKind.recoverable) ...[
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    key: const Key('recoverable-amount'),
+                    controller: _recoverable,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: const InputDecoration(
+                      labelText: 'Amount owed back to you',
+                    ),
+                    onChanged: (_) => setState(() {}),
+                    validator: (v) {
+                      final error = _amountError(v);
+                      if (error != null) return error;
+                      return MoneyCodec.parseMinorUnits(v!) > _parsedAmount
+                          ? 'Cannot exceed the total paid.'
+                          : null;
+                    },
+                  ),
+                ],
+                if (_kind == MovementKind.expense ||
+                    _kind == MovementKind.refund ||
+                    _kind == MovementKind.recoverable) ...[
                   const SizedBox(height: 14),
                   DropdownButtonFormField<String>(
+                    key: const Key('entry-category'),
                     initialValue: _category,
+                    isExpanded: true,
+                    validator: (v) => _kind == MovementKind.refund && v == null
+                        ? 'Choose the refunded category.'
+                        : null,
                     decoration: const InputDecoration(labelText: 'Category'),
                     items: [
                       const DropdownMenuItem(
@@ -814,6 +959,7 @@ class _EntryFormState extends State<_EntryForm> {
                 const SizedBox(height: 14),
                 TextFormField(
                   controller: _note,
+                  maxLength: 2000,
                   decoration: const InputDecoration(
                     labelText: 'Note (optional)',
                   ),
@@ -824,7 +970,7 @@ class _EntryFormState extends State<_EntryForm> {
                   date: _date,
                   onChanged: (v) => setState(() => _date = v),
                 ),
-                if (_isLoan)
+                if (_isLoan || _kind == MovementKind.recoverable)
                   Row(
                     children: [
                       Expanded(

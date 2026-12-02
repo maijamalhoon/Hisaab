@@ -4,6 +4,10 @@
 <dict>
 	<key>CFBundleURLTypes</key>
 	<array><dict><key>CFBundleURLSchemes</key><array><string>app.hisaab.mobile</string></array></dict></array>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Unlock your private Hisaab records.</string>
+	<key>CFBundleURLTypes</key>
+	<array><dict><key>CFBundleURLSchemes</key><array><string>app.hisaab.mobile</string></array></dict></array>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

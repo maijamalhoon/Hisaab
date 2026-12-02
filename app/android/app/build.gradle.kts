@@ -4,6 +4,18 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val productionStore = providers.environmentVariable("HISAAB_KEYSTORE_PATH").orNull
+val productionAlias = providers.environmentVariable("HISAAB_KEY_ALIAS").orNull
+val productionStorePassword = providers.environmentVariable("HISAAB_KEYSTORE_PASSWORD").orNull
+val productionKeyPassword = providers.environmentVariable("HISAAB_KEY_PASSWORD").orNull
+val productionSigningReady = listOf(productionStore, productionAlias, productionStorePassword, productionKeyPassword).all { !it.isNullOrBlank() }
+
+gradle.taskGraph.whenReady {
+    if (!productionSigningReady && allTasks.any { it.project.path == ":app" && it.name.contains("release", ignoreCase = true) }) {
+        throw GradleException("Release signing is required. Supply the four HISAAB_KEYSTORE signing environment variables.")
+    }
+}
+
 android {
     namespace = "app.hisaab.hisaab"
     compileSdk = flutter.compileSdkVersion
@@ -31,6 +43,17 @@ android {
         manifestPlaceholders["hisaabAppLabel"] = "Hisaab"
     }
 
+    signingConfigs {
+        if (productionSigningReady) {
+            create("production") {
+                storeFile = file(productionStore!!)
+                storePassword = productionStorePassword
+                keyAlias = productionAlias
+                keyPassword = productionKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         debug {
             val reviewBuild = providers.environmentVariable("HISAAB_REVIEW_BUILD").orNull == "true"
@@ -40,8 +63,9 @@ android {
         }
         release {
             manifestPlaceholders["hisaabAppLabel"] = "Hisaab"
-            // Production signing is intentionally not configured for a local alpha.
-            // Never publish an application signed with the development debug key.
+            if (productionSigningReady) signingConfig = signingConfigs.getByName("production")
+            isMinifyEnabled = true
+            isShrinkResources = true
         }
     }
 }

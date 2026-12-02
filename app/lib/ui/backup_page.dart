@@ -213,7 +213,7 @@ class _BackupPageState extends State<BackupPage> {
               ),
               const SizedBox(height: 12),
               const Text(
-                'Original history is preserved. Re-enable any reminders after restoring. Profile photos are not included.',
+                'Original history, profile and selected photos are preserved in new encrypted backups. Re-enable reminders after restoring.',
               ),
             ],
           ),

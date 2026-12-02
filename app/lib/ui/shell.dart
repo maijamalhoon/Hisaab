@@ -1,3 +1,8 @@
+import 'account_data_page.dart';
+import 'sync_page.dart';
+import 'device_lock_gate.dart';
+import 'manage_records_page.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../application/finance_controller.dart';
@@ -28,11 +33,13 @@ class HisaabShell extends StatefulWidget {
   State<HisaabShell> createState() => _HisaabShellState();
 }
 
-class _HisaabShellState extends State<HisaabShell> {
+class _HisaabShellState extends State<HisaabShell> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     DeviceReminderDelivery.tapped.addListener(_reminderTap);
+    c.deviceLock?.addListener(_reminderTap);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _reminderTap();
     });
@@ -40,7 +47,26 @@ class _HisaabShellState extends State<HisaabShell> {
 
   void _reminderTap() {
     final tap = DeviceReminderDelivery.tapped.value;
-    if (tap == null || c.isDemo || tap.vault != c.activeVaultId || !mounted) {
+    if (tap == null ||
+        c.isDemo ||
+        c.deviceLock?.locked == true ||
+        tap.vault != c.activeVaultId ||
+        !mounted) {
+      return;
+    }
+    if (tap.obligation == '__budget__') {
+      DeviceReminderDelivery.tapped.value = null;
+      Navigator.push(
+        context,
+        MaterialPageRoute<void>(builder: (_) => BudgetsPage(controller: c)),
+      );
+      return;
+    }
+    if (tap.action == 'snooze_hour') {
+      DeviceReminderDelivery.tapped.value = null;
+      c.snoozeReminder(tap.obligation).catchError((Object e) {
+        if (mounted) showFailure(context, e);
+      });
       return;
     }
     final ob = c.state.obligations[tap.obligation];
@@ -56,6 +82,16 @@ class _HisaabShellState extends State<HisaabShell> {
     }
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      c.sync?.resume();
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      c.sync?.pause();
+    }
+  }
+
   int _tab = 0;
   String _search = '';
   int _peopleFilter = 0;
@@ -63,7 +99,9 @@ class _HisaabShellState extends State<HisaabShell> {
   final _scroll = ScrollController();
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     DeviceReminderDelivery.tapped.removeListener(_reminderTap);
+    c.deviceLock?.removeListener(_reminderTap);
     _scroll.dispose();
     super.dispose();
   }
@@ -124,7 +162,57 @@ class _HisaabShellState extends State<HisaabShell> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Your space', style: Theme.of(context).textTheme.titleLarge),
+          ListTile(
+            leading: const Icon(Icons.person_outline_rounded),
+            title: const Text('Your profile'),
+            onTap: () => profileForm(context, c),
+          ),
+          ListTile(
+            leading: const Icon(Icons.edit_note_rounded),
+            title: const Text('Manage records'),
+            subtitle: const Text('Edit, archive and restore'),
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.push(
+                this.context,
+                MaterialPageRoute<void>(
+                  builder: (_) => ManageRecordsPage(controller: c),
+                ),
+              );
+            },
+          ),
+          if (c.deviceLock != null)
+            ListTile(
+              leading: const Icon(Icons.lock_outline_rounded),
+              title: const Text('App lock'),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(
+                  this.context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => DeviceLockSettings(lock: c.deviceLock!),
+                  ),
+                );
+              },
+            ),
           const SizedBox(height: 20),
+          if (!c.isDemo)
+            ListenableBuilder(
+              listenable: c,
+              builder: (context, _) => SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Budget alerts'),
+                subtitle: const Text('Once at 80% and 100% each month'),
+                value: c.budgetAlertsEnabled,
+                onChanged: (v) async {
+                  try {
+                    await c.setBudgetAlerts(v);
+                  } catch (e) {
+                    if (context.mounted) showFailure(context, e);
+                  }
+                },
+              ),
+            ),
           if (!c.isDemo)
             ListenableBuilder(
               listenable: c,
@@ -157,16 +245,43 @@ class _HisaabShellState extends State<HisaabShell> {
               },
             ),
           ),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.phone_android_rounded),
-            title: const Text('On this device'),
-            subtitle: Text(
-              c.activeOwnerId == FinanceController.ownerId
-                  ? 'Records save on this phone. Online sync is not connected.'
-                  : 'Signed in. Records save on this phone. Online sync is not connected.',
+          if (c.sync != null)
+            ListenableBuilder(
+              listenable: c.sync!,
+              builder: (context, _) => ListTile(
+                leading: Icon(
+                  c.sync!.error != null
+                      ? Icons.cloud_off_rounded
+                      : Icons.cloud_sync_rounded,
+                ),
+                title: Text(
+                  c.sync!.busy
+                      ? 'Syncing...'
+                      : '${c.sync!.pendingCount} pending / ${c.sync!.reviewCount} to review',
+                ),
+                subtitle: Text(c.sync!.error ?? 'Automatic sync is on'),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.push(
+                    this.context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => SyncPage(controller: c),
+                    ),
+                  );
+                },
+              ),
             ),
-          ),
+          if (c.sync == null)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.phone_android_rounded),
+              title: const Text('On this device'),
+              subtitle: Text(
+                c.activeOwnerId == FinanceController.ownerId
+                    ? 'Records save on this phone. Online sync is not connected.'
+                    : 'Signed in. Records save on this phone. Online sync is not connected.',
+              ),
+            ),
           if (!c.isDemo)
             ListTile(
               contentPadding: EdgeInsets.zero,
@@ -228,6 +343,23 @@ class _HisaabShellState extends State<HisaabShell> {
             ),
             child: const Text('Licences'),
           ),
+          if (widget.onSignOut != null)
+            ListTile(
+              leading: const Icon(Icons.manage_accounts_outlined),
+              title: const Text('Account & data'),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(
+                  this.context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => AccountDataPage(
+                      controller: c,
+                      signOut: widget.onSignOut,
+                    ),
+                  ),
+                );
+              },
+            ),
           if (widget.onSignOut != null)
             TextButton.icon(
               onPressed: () async {
@@ -322,6 +454,25 @@ class _HisaabShellState extends State<HisaabShell> {
                                       .headlineMedium,
                                 ),
                               ),
+                              if (c.sync != null)
+                                ListenableBuilder(
+                                  listenable: c.sync!,
+                                  builder: (context, _) => IconButton(
+                                    tooltip:
+                                        '${c.sync!.pendingCount} pending, ${c.sync!.reviewCount} conflicts',
+                                    icon: Icon(
+                                      c.sync!.reviewCount > 0
+                                          ? Icons.cloud_off_rounded
+                                          : Icons.cloud_sync_rounded,
+                                    ),
+                                    onPressed: () => Navigator.push(
+                                      context,
+                                      MaterialPageRoute<void>(
+                                        builder: (_) => SyncPage(controller: c),
+                                      ),
+                                    ),
+                                  ),
+                                ),
                               IconButton(
                                 tooltip: c.hideAmounts
                                     ? 'Show amounts'

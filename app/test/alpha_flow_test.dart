@@ -96,7 +96,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Your space'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byType(SwitchListTile));
+      await tester.ensureVisible(
+        find.widgetWithText(SwitchListTile, 'Touch feedback'),
+      );
+      await tester.tap(find.widgetWithText(SwitchListTile, 'Touch feedback'));
       await tester.pumpAndSettle();
       expect(controller.hapticsEnabled, isFalse);
       await tester.ensureVisible(find.text('Licences'));

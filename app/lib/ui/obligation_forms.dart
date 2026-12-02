@@ -4,13 +4,15 @@ Future<void> billForm(
   BuildContext context,
   FinanceController controller, {
   String? billId,
+  LedgerEntry? correction,
 }) => showModalBottomSheet<void>(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
   isDismissible: false,
   enableDrag: false,
-  builder: (_) => _ObligationForm(controller, billId: billId),
+  builder: (_) =>
+      _ObligationForm(controller, billId: billId, correction: correction),
 );
 
 Future<void> openingDebtForm(
@@ -29,9 +31,15 @@ Future<void> openingDebtForm(
 /// Creation and payment use separate validated commands, with a shared draft
 /// layout and review. No money is written when opening or reviewing the form.
 class _ObligationForm extends StatefulWidget {
-  const _ObligationForm(this.controller, {this.billId, this.personId});
+  const _ObligationForm(
+    this.controller, {
+    this.billId,
+    this.personId,
+    this.correction,
+  });
   final FinanceController controller;
   final String? billId, personId;
+  final LedgerEntry? correction;
   @override
   State<_ObligationForm> createState() => _ObligationFormState();
 }
@@ -49,7 +57,12 @@ class _ObligationFormState extends State<_ObligationForm> {
   bool get _payment => widget.billId != null;
   bool get _opening => widget.personId != null;
   FinanceController get c => widget.controller;
-  String get _heading => _payment
+  BigInt get _remaining =>
+      c.state.obligations[widget.billId]!.remainingMinor +
+      (widget.correction?.amountMinor ?? BigInt.zero);
+  String get _heading => widget.correction != null
+      ? 'Correct bill payment'
+      : _payment
       ? 'Record bill payment'
       : _opening
       ? 'Existing debt'
@@ -58,10 +71,19 @@ class _ObligationFormState extends State<_ObligationForm> {
   @override
   void initState() {
     super.initState();
+    final original = widget.correction;
+    if (original != null) {
+      _amount.text = MoneyCodec.toDecimalString(original.amountMinor);
+      _date = original.effectiveDate;
+    }
     _account = c.state.accounts.values
         .where((a) => !a.archived)
         .firstOrNull
         ?.id;
+    if (original?.accountId != null &&
+        c.state.accounts[original!.accountId]?.archived == false) {
+      _account = original.accountId;
+    }
   }
 
   @override
@@ -107,7 +129,7 @@ class _ObligationFormState extends State<_ObligationForm> {
               if (_payment) ...[
                 Text('From · ${c.state.accounts[_account]!.name}'),
                 Text(
-                  'Remaining · ${MoneyCodec.format(c.state.obligations[widget.billId]!.remainingMinor - amount, spec: CurrencySpec.byCode(c.state.currencyCode))}',
+                  'Remaining · ${MoneyCodec.format(_remaining - amount, spec: CurrencySpec.byCode(c.state.currencyCode))}',
                 ),
               ],
               Text('Date · $_date'),
@@ -145,6 +167,7 @@ class _ObligationFormState extends State<_ObligationForm> {
         await c.payBill(
           operationId: _operationId,
           billId: widget.billId!,
+          correctionEntryId: widget.correction?.id,
           accountId: _account!,
           amount: amount,
           date: _date,
@@ -197,9 +220,7 @@ class _ObligationFormState extends State<_ObligationForm> {
             c.state.obligations[widget.billId]!.title,
             style: Theme.of(context).textTheme.titleMedium,
           ),
-          Text(
-            '${money(c, c.state.obligations[widget.billId]!.remainingMinor)} remaining',
-          ),
+          Text('${money(c, _remaining)} remaining'),
           const SizedBox(height: 16),
         ],
         Form(
@@ -259,9 +280,7 @@ class _ObligationFormState extends State<_ObligationForm> {
                 validator: (v) {
                   final error = _amountError(v);
                   if (error != null) return error;
-                  return _payment &&
-                          MoneyCodec.parseMinorUnits(v!) >
-                              c.state.obligations[widget.billId]!.remainingMinor
+                  return _payment && MoneyCodec.parseMinorUnits(v!) > _remaining
                       ? 'More than the remaining bill. Check the amount.'
                       : null;
                 },

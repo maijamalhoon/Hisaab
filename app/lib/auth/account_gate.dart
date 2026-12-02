@@ -291,6 +291,25 @@ class _EmailAccessPageState extends State<EmailAccessPage> {
                     ),
                   ),
                 ],
+                if (!_draft.sent && widget.access is GoogleAccess)
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.login_rounded),
+                    label: const Text('Continue with Google'),
+                    onPressed:
+                        _draft.busy ||
+                            !const bool.fromEnvironment('HISAAB_GOOGLE_READY')
+                        ? null
+                        : () async {
+                            try {
+                              await (widget.access as GoogleAccess)
+                                  .signInGoogle();
+                            } catch (e) {
+                              if (context.mounted) {
+                                showFailure(context, accessError(e));
+                              }
+                            }
+                          },
+                  ),
                 if (_draft.busy)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 16),

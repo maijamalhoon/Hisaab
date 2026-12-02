@@ -55,6 +55,13 @@ class _MoneyActions extends StatelessWidget {
               HisaabColors.mint,
             ),
             (
+              MovementKind.refund,
+              'Got a refund',
+              'Money returned by a merchant',
+              Icons.undo_rounded,
+              HisaabColors.mint,
+            ),
+            (
               MovementKind.transfer,
               'Moved',
               'Between your accounts',
@@ -67,6 +74,13 @@ class _MoneyActions extends StatelessWidget {
         const _ActionGroup(
           label: 'With someone',
           actions: [
+            (
+              MovementKind.recoverable,
+              'Paid for someone',
+              'Your share and what they owe you',
+              Icons.receipt_long_rounded,
+              HisaabColors.mango,
+            ),
             (
               MovementKind.lend,
               'I lent money',

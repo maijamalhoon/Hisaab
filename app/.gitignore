@@ -46,3 +46,7 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Generated Android compiler/registration files.
+/android/.kotlin/
+/android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
