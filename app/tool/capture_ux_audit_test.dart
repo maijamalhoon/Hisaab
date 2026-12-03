@@ -24,6 +24,7 @@ import 'package:hisaab/ui/budgets_page.dart';
 import 'package:hisaab/ui/design.dart';
 import 'package:hisaab/ui/detail_pages.dart';
 import 'package:hisaab/ui/device_lock_gate.dart';
+import 'package:hisaab/ui/device_migration_page.dart';
 import 'package:hisaab/ui/forms.dart';
 import 'package:hisaab/ui/manage_records_page.dart';
 import 'package:hisaab/ui/money_actions.dart';
@@ -51,6 +52,17 @@ class AuditBio implements BiometricAccess {
   Future<bool> available() async => false;
   @override
   Future<bool> authenticate() async => false;
+}
+
+class AuditMigrationTransport implements CanonicalTransport {
+  static const owner = '11111111-1111-4111-8111-111111111111';
+  @override
+  Future<Map<String, dynamic>> call(Map<String, dynamic> request) async => {
+    'status': request['action'] == 'pull' ? 'active' : 'ready',
+    'ownerId': owner,
+    'epoch': 1,
+    'cursor': '0',
+  };
 }
 
 class AuditTransport implements CanonicalTransport {
@@ -409,7 +421,56 @@ void main() {
     await c.sync!.run();
     await page(SyncPage(controller: c));
     await capture('sync-conflict');
+    final migrationSource = await tester.runAsync(
+      () => FinanceController.attach(HisaabDatabase(NativeDatabase.memory())),
+    );
+    final migrationTarget = await tester.runAsync(
+      () => FinanceController.attach(
+        HisaabDatabase(NativeDatabase.memory()),
+        ownerIdentity: AuditMigrationTransport.owner,
+        vaultIdentity: 'user-${AuditMigrationTransport.owner}-v1',
+      ),
+    );
+    await tester.runAsync(() async {
+      await migrationSource!.addAccount(
+        'Original bank',
+        AccountKind.bank,
+        BigInt.from(1000000),
+        '2026-11-30',
+      );
+      await migrationSource.addPerson('Ayesha', 'Friend');
+      await migrationSource.record(
+        kind: MovementKind.lend,
+        accountId: migrationSource.state.accounts.keys.single,
+        personId: migrationSource.state.people.keys.single,
+        amount: BigInt.from(200000),
+        date: '2026-12-01',
+      );
+    });
+    await page(
+      DeviceMigrationPage(
+        source: migrationSource!,
+        target: migrationTarget!,
+        transport: AuditMigrationTransport(),
+        isCurrentOwner: (id) => id == AuditMigrationTransport.owner,
+        onComplete: () async {},
+        onSkip: () async {},
+      ),
+    );
+    await capture('device-migration-intro');
+    await tapVisible(find.text('Review device copy'));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    expect(find.text('Review this copy'),findsOneWidget);
+    await capture('device-migration-review');
     await tester.pumpWidget(const SizedBox.shrink());
+    await tester.runAsync(() async {
+      await migrationSource.close();
+      migrationSource.dispose();
+      await migrationTarget.close();
+      migrationTarget.dispose();
+    });
     await lockStore.write(
       'hisaab_app_lock_audit',
       'policy',

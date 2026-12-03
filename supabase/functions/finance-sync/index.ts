@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.99.2";
 import "./engine.js";
 import { journal } from "./journal_store.ts";
+import { migrateDevice } from "./device_migration.ts";
 
 declare global {
   var hisaabApply: (request: string) => string;
@@ -58,7 +59,7 @@ Deno.serve(
         const { value, done } = await reader.read();
         if (done) break;
         size += value.length;
-        if (size > 262144) {
+        if (size > 2097152) {
           await reader.cancel();
           return reply(413, { error: "Request is too large." });
         }
@@ -71,6 +72,9 @@ Deno.serve(
         offset += chunk.length;
       }
       const body = JSON.parse(new TextDecoder().decode(bytes));
+      if (body.action !== "migrate" && size > 262144) {
+        return reply(413, { error: "Request is too large." });
+      }
       let revocation;
       let registry;
       try {
@@ -122,6 +126,18 @@ Deno.serve(
           });
         }
         return reply(200, data);
+      }
+      if (body.action === "migrate") {
+        return reply(
+          200,
+          await migrateDevice(
+            body,
+            identity.user.id,
+            session,
+            (name, args) => service.rpc(name, args),
+            apply,
+          ),
+        );
       }
       if (!["pull", "submit"].includes(body.action)) {
         return reply(400, {

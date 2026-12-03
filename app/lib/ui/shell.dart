@@ -24,11 +24,13 @@ class HisaabShell extends StatefulWidget {
     this.onExitDemo,
     this.onSignOut,
     this.onExitDevice,
+    this.onDeviceMigration,
   });
   final FinanceController controller;
   final VoidCallback? onExitDemo;
   final Future<void> Function()? onSignOut;
   final VoidCallback? onExitDevice;
+  final Future<void> Function()? onDeviceMigration;
   @override
   State<HisaabShell> createState() => _HisaabShellState();
 }
@@ -138,6 +140,7 @@ class _HisaabShellState extends State<HisaabShell> with WidgetsBindingObserver {
     ),
   );
   Future<void> _add() async {
+    if (c.recoverySealed) return;
     SetupAction? setup;
     final kind = await chooseMoneyAction(
       context,
@@ -346,6 +349,15 @@ class _HisaabShellState extends State<HisaabShell> with WidgetsBindingObserver {
             ),
             child: const Text('Licences'),
           ),
+          if (widget.onDeviceMigration != null)
+            ListTile(
+              leading: const Icon(Icons.phone_android_rounded),
+              title: const Text('Device records'),
+              onTap: () {
+                Navigator.pop(context);
+                widget.onDeviceMigration!();
+              },
+            ),
           if (widget.onSignOut != null)
             ListTile(
               leading: const Icon(Icons.manage_accounts_outlined),
@@ -424,6 +436,16 @@ class _HisaabShellState extends State<HisaabShell> with WidgetsBindingObserver {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          if (c.deviceMigrationOwner != null)
+                            const Padding(
+                              padding: EdgeInsets.only(bottom: 12),
+                              child: VisualFact(
+                                icon: Icons.lock_outline_rounded,
+                                label: 'Original copy · Read-only',
+                                value:
+                                    'Use the signed-in account for new records',
+                              ),
+                            ),
                           if (c.isDemo)
                             Padding(
                               padding: const EdgeInsets.only(bottom: 16),
@@ -627,7 +649,7 @@ class _HisaabShellState extends State<HisaabShell> with WidgetsBindingObserver {
                   const SizedBox(width: 8),
                   IconButton.filled(
                     tooltip: 'Add a record',
-                    onPressed: _add,
+                    onPressed: c.recoverySealed ? null : _add,
                     style: IconButton.styleFrom(
                       minimumSize: const Size(54, 54),
                     ),

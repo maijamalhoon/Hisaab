@@ -1,7 +1,7 @@
 # Reviewed empty-pilot database rollout
 
 This operator workflow is restricted to Hisaab project dbabgqndqrfsjusljmmo,
-the recorded three- or five-migration baseline and **zero application rows**. It is not
+the recorded three-, five- or six-migration baseline and **zero application rows**. It is not
 a general production migration or restore tool. The operator credential stays
 in current-user DPAPI outside Git and must never become a scheduled-job credential.
 
@@ -90,8 +90,14 @@ The operations suite additionally verifies encrypted identity binding, tamper
 rejection, fixed native TLS environments, bounded child output and redaction.
 For the three-entry baseline, the reviewed plan is canonical sync plus the
 independent journal. For the five-entry baseline, it is only the archive-worker
-access migration. Unknown baselines never select a generic SQL file. The latter
+access migration. The six-entry baseline selects only the atomic device-migration
+batch function. Unknown baselines never select a generic SQL file. The role
 rehearsal also verifies NOLOGIN/NOBYPASSRLS, exact recovery-only SELECT grants,
 client-role isolation and narrow finalizer access before applying the same
 atomic rollout protocol. Ordinary read-only operator verification recognizes
-the completed six-entry history; this rollout helper accepts no further stage.
+the completed seven-entry history. The six-entry rehearsal recreates the known
+NOLOGIN archive principal with NOINHERIT, NOBYPASSRLS and its two-connection
+limit, verifies migration-RPC denial for clients and that principal, then proves
+that transaction rollback removes only the new functions while preserving the
+existing restricted role and complete baseline inventory. No runtime password
+is copied into the rehearsal.

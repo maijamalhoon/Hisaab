@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-03T11:43:20.395Z",
+  "checkedAt": "2026-12-03T13:38:05.049Z",
   "results": [
     {
       "name": "actual Deno bootstrap, command receipt and duplicate acknowledgment",
@@ -11,6 +11,10 @@
     },
     {
       "name": "stale edits, invalid money and restored epochs never silently post",
+      "status": "PASS"
+    },
+    {
+      "name": "Deno migration is bounded, authenticated and atomic across retries",
       "status": "PASS"
     },
     {

@@ -4,6 +4,44 @@ import 'models.dart';
 /// Versioned wire representation. Money is always a decimal integer string.
 /// Device lock preferences and private encryption keys never enter sync.
 class LedgerCodec {
+  /// The batch engine enforces the same int64 boundary after every operation,
+  /// while avoiding repeated full JSON serialization of an expanding history.
+  static void validateChangedMoney(LedgerState next, LedgerState previous) {
+    final low = BigInt.parse('-9223372036854775808'),
+        high = BigInt.parse('9223372036854775807');
+    void check(BigInt? n) {
+      if (n != null && (n < low || n > high)) {
+        throw const FormatException('Money exceeds the supported range.');
+      }
+    }
+
+    for (final a in next.accounts.values) {
+      if (!identical(a, previous.accounts[a.id])) check(a.balanceMinor);
+    }
+    for (final o in next.obligations.values) {
+      if (!identical(o, previous.obligations[o.id])) {
+        check(o.originalMinor);
+        check(o.remainingMinor);
+      }
+    }
+    final budgets = {for (final b in previous.budgetRules) b.id: b};
+    for (final b in next.budgetRules) {
+      if (!identical(b, budgets[b.id])) check(b.limitMinor);
+    }
+    final entries = {for (final e in previous.entries) e.id: e};
+    for (final e in next.entries) {
+      if (!identical(e, entries[e.id])) {
+        check(e.amountMinor);
+        check(e.ownCostMinor);
+        check(e.recoverableMinor);
+        check(e.netWorthDeltaMinor);
+        for (final a in e.allocations) {
+          check(a.amountMinor);
+        }
+      }
+    }
+  }
+
   static Map<String, dynamic> encode(LedgerState s) => {
     'version': 1,
     'currency': s.currencyCode,

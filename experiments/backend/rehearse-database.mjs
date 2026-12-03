@@ -16,6 +16,7 @@ import {
 import {
   reviewedMigrationPlan,
   verifyArchiveWorkerAccess,
+  verifyDeviceMigrationAccess,
 } from "../../supabase/operations/database_rollout.mjs";
 let cluster, db, directory, started = false, phase = "input";
 const root = path.resolve(
@@ -115,7 +116,11 @@ try {
     if (role !== "postgres") {
       await db.query(
         `CREATE ROLE "${role}" NOLOGIN${
-          role === "service_role" ? " BYPASSRLS" : ""
+          role === "service_role"
+            ? " BYPASSRLS"
+            : role === "hisaab_archive_worker"
+            ? " NOINHERIT NOBYPASSRLS CONNECTION LIMIT 2"
+            : ""
         }`,
       );
     }
@@ -187,6 +192,9 @@ try {
     .rows[0];
   if (grants.direct || grants.client || !grants.server) throw Error();
   if (pending.length === 1) await verifyArchiveWorkerAccess(db);
+  if (pending[0].version === "20261203124320") {
+    await verifyDeviceMigrationAccess(db);
+  }
   await db.query("ROLLBACK");
   const after = await databaseInventory(db);
   phase = "rollback-inventory";
@@ -197,7 +205,7 @@ try {
           .rows[0].spaces !== null) ||
     (await db.query(
         "SELECT count(*)::int AS n FROM pg_roles WHERE rolname='hisaab_archive_worker'",
-      )).rows[0].n !== 0
+      )).rows[0].n !== (payload.roles.includes("hisaab_archive_worker") ? 1 : 0)
   ) throw Object.assign(Error(), { failedChecks: ["rollback-inventory"] });
   await db.end();
   db = null;

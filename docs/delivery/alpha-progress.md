@@ -328,3 +328,36 @@ role source passed full CI run 47101092396 at dcdbc1f. The new staged helper
 extension and orderly temporary-cluster shutdown need their follow-up CI.
 Owner secure-note hidden readback remains pending. Six earlier failed private
 rehearsal directories remain preserved; all-copy cleanup/retention is unproved.
+
+## Device-only account migration — 2026-12-03
+
+The app now offers a separate Device records review after sign-in and from
+settings. It proves that original operation history reproduces exact balances,
+shows counts and dates, requires explicit acceptance, and preserves the original
+encrypted copy. A durable owner/batch claim makes that copy read-only and blocks
+other accounts or signed-out use. Source/target protection, changed local intent,
+background interruption, late identity changes and verified deletion have
+explicit guards. Lost acknowledgements retry the same batch and operation IDs.
+
+The shared compiled engine validates intermediate int64 values. A new service-
+only SQL batch commits the empty target and all receipts atomically; portable
+backup owner checks remain unchanged. Four real PostgreSQL migration contract
+groups, the existing 11 canonical and five Deno HTTP groups pass. Thirteen
+focused Flutter migration tests and eight auth tests pass. The staged rollout
+helper now recognizes the exact six-entry baseline, preserves the restricted
+archive role through rehearsal/rollback and checks migration RPC denial.
+Six real PostgreSQL rollout groups and four encrypted-checkpoint unit groups
+pass. The prior recovery-note checkpoint 25c19ea passed full CI run 47106770337.
+
+The complete renderer passed 54 screen/dialog states in six viewport/text
+configurations (324 states), including the new migration review. Changed
+migration screens were visually inspected; earlier unchanged-screen visual
+review is retained. The fresh six-entry encrypted preimage, isolated restore,
+access checks and migration rollback passed with unchanged two Auth users and
+zero sessions/financial rows. [Evidence](../feasibility/device-migration-checkpoint.json).
+
+This seventh migration and updated Edge bundle are not yet deployed at this
+source checkpoint. Full CI, hosted valid-owner migration,
+native interrupted upgrade and real-device acceptance remain separate gates.
+Independent owner-note readback and backup runtime activation remain pending;
+no billing, runtime archive password, release or merge was enabled.

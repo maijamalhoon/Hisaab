@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-03T11:57:26.599Z",
+  "checkedAt": "2026-12-03T13:19:28.541Z",
   "results": [
     {
       "name": "anonymous and direct financial mutation denied",
@@ -18,7 +18,7 @@
       "status": "PASS"
     },
     {
-      "pilotRoundTripMs": 329,
+      "pilotRoundTripMs": 736,
       "limitation": "Local sequential PostgreSQL, not hosted concurrent capacity proof"
     },
     {
@@ -34,11 +34,11 @@
       "status": "PASS"
     },
     {
-      "restoreDurationMs": 61,
-      "checkpoint": "2026-12-03T11:57:10.996Z",
-      "archiveBytes": 3767,
+      "restoreDurationMs": 117,
+      "checkpoint": "2026-12-03T13:19:12.606Z",
+      "archiveBytes": 3818,
       "rawSnapshotBytes": 59486,
-      "estimatedThirtyDayUploadBytesAt15Minutes": 10848960,
+      "estimatedThirtyDayUploadBytesAt15Minutes": 10995840,
       "estimatedThirtyDayDatabasePayloadBytesAt15Minutes": 171319680,
       "capacityLimitation": "Synthetic sparse data; excludes SQL/protocol overhead, storage readback, normal sync, photos at pilot scale and retries. Compression occurs after the database query.",
       "recoveryNegativeControls": [

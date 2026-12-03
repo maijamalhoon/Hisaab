@@ -200,6 +200,19 @@ try {
             body.p_result,
           ],
         );
+      } else if (req.url === "/rest/v1/rpc/hisaab_migrate_device") {
+        result = await client.query(
+          "SELECT public.hisaab_migrate_device($1,$2,$3,$4,$5,$6,$7) r",
+          [
+            body.p_owner,
+            body.p_session,
+            body.p_batch,
+            body.p_hash,
+            body.p_epoch,
+            body.p_state == null ? null : JSON.stringify(body.p_state),
+            body.p_receipts == null ? null : JSON.stringify(body.p_receipts),
+          ],
+        );
       } else if (req.url === "/rest/v1/rpc/hisaab_finalize_account_deletion") {
         if (finalizeFailOnce) {
           finalizeFailOnce = false;
@@ -354,7 +367,10 @@ try {
         "both accepted",
       );
       const state = (await request({ action: "pull" })).body;
-      assert(state.ownerId === owner, "accepted projection is bound to the verified owner");
+      assert(
+        state.ownerId === owner,
+        "accepted projection is bound to the verified owner",
+      );
       assert(
         state.cursor === "3" && state.state.accounts[0].balance === "70000",
         "both movements preserved",
@@ -419,6 +435,98 @@ try {
       assert(
         (await request({ action: "pull" })).body.cursor === "3",
         "reviews did not post money",
+      );
+    },
+  );
+  await check(
+    "Deno migration is bounded, authenticated and atomic across retries",
+    async () => {
+      const id = randomUUID(), sid = randomUUID();
+      await admin.query("INSERT INTO auth.users VALUES($1)", [id]);
+      await admin.query("INSERT INTO auth.sessions VALUES($1,$2,null)", [
+        sid,
+        id,
+      ]);
+      const bearer = token.split(".")[0] + "." +
+        Buffer.from(
+          JSON.stringify({
+            sub: id,
+            session_id: sid,
+            role: "authenticated",
+            aud: "authenticated",
+            exp: Math.floor(Date.now() / 1000) + 3600,
+          }),
+        ).toString("base64url") + ".synthetic";
+      tokens.set(bearer, { owner: id, session: sid });
+      const body = {
+        action: "migrate",
+        batch: "device-migration-" + "d".repeat(64),
+        epoch: 1,
+        commands: [{
+          op: "legacy-account",
+          kind: "create_account",
+          payload: {
+            id: "legacy-bank",
+            name: "Bank",
+            kind: "bank",
+            amountMinor: "9007199254740993",
+            date: "2026-12-01",
+            _currency: "PKR",
+            _expected: {},
+          },
+        }],
+      };
+      assert(
+        (await request(body, null)).status === 401,
+        "anonymous migration denied",
+      );
+      assert(
+        (await request({ ...body, padding: "x".repeat(2100000) }, bearer))
+          .status === 413,
+        "migration body bounded",
+      );
+      assert(
+        (await request({ action: "pull", padding: "x".repeat(300000) }, bearer))
+          .status === 413,
+        "ordinary request bound retained",
+      );
+      assert(
+        (await request(
+          { ...body, preview: true, padding: "x".repeat(300000) },
+          bearer,
+        )).body.status === "ready",
+        "bounded migration preview supported",
+      );
+      assert(
+        (await admin.query(
+          "SELECT count(*)::int AS n FROM hisaab.sync_receipts WHERE owner_id=$1",
+          [id],
+        )).rows[0].n === 0,
+        "preview created no financial receipt",
+      );
+      const accepted = await request({
+        ...body,
+        state: { accounts: [{ balance: "1" }] },
+      }, bearer);
+      assert(
+        accepted.status === 200 &&
+          accepted.body.state.accounts[0].balance === "9007199254740993",
+        "shared engine decides exact projection",
+      );
+      assert(
+        (await request(body, bearer)).body.cursor === "1",
+        "lost acknowledgement deduplicates",
+      );
+      journalDown = true;
+      assert(
+        (await request(body, bearer)).status === 503,
+        "independent status outage blocks retry",
+      );
+      journalDown = false;
+      await admin.query("DELETE FROM auth.sessions WHERE id=$1", [sid]);
+      assert(
+        (await request(body, bearer)).body.status !== "accepted",
+        "revoked live session denied",
       );
     },
   );
@@ -495,9 +603,19 @@ try {
         "revoked access",
       );
       assert(
-        (await admin.query("SELECT count(*)::int n FROM hisaab.sync_spaces"))
+        (await admin.query(
+          "SELECT count(*)::int n FROM hisaab.sync_spaces WHERE owner_id=$1",
+          [owner],
+        ))
           .rows[0].n === 0,
         "active financial copy cleared",
+      );
+      assert(
+        (await admin.query(
+          "SELECT count(*)::int AS n FROM hisaab.sync_spaces WHERE owner_id<>$1 AND state->'accounts'->0->>'balance'='9007199254740993'",
+          [owner],
+        )).rows[0].n === 1,
+        "deletion preserves the other migrated account",
       );
       // Simulate a database snapshot rollback including a fresh session. The
       // independent journal still prevents access and new financial commands.

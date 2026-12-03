@@ -12,6 +12,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../data/local_database.dart';
 import '../security/device_lock.dart';
 import '../security/vault_registry.dart';
+import '../security/secure_key_store.dart';
 import '../sync/canonical_sync.dart';
 
 import '../data/portable_backup.dart';
@@ -68,6 +69,8 @@ class FinanceController extends ChangeNotifier {
   bool _eraseOnClose = false;
   bool accountDeleted = false;
   bool recoverySealed = false;
+  String? deviceMigrationOwner;
+  bool get hasDeviceFile => _vaultFile != null;
   bool _isClosed = false;
   Future<void>? _closeFuture;
   static const vaultId = 'alpha-local-v1';
@@ -116,6 +119,27 @@ class FinanceController extends ChangeNotifier {
     return _openDeviceSlot(selection.active);
   }
 
+  /// Existing device-only copy; never create an empty legacy file during sign-in.
+  static Future<FinanceController?> openDeviceMigrationSource({
+    required String authenticatedOwnerId,
+  }) async {
+    if (!VaultSlot.validOwner(authenticatedOwnerId) ||
+        authenticatedOwnerId == ownerId) {
+      throw ArgumentError('A verified account is required.');
+    }
+    final selected = await VaultRegistry().read(ownerId);
+    final folder = await getApplicationSupportDirectory();
+    if (!await File(p.join(folder.path, '${selected.active.id}.sqlite'))
+        .exists()) {
+      return null;
+    }
+    return _openDeviceSlot(
+      selected.active,
+      services: false,
+      migrationOwner: authenticatedOwnerId,
+    );
+  }
+
   /// Staging never schedules reminders, sync or changes the selected vault.
   static Future<FinanceController> openRecoveryCandidate(VaultSlot slot) async {
     if (slot.id == VaultSlot.original(slot.owner).id) {
@@ -161,12 +185,63 @@ class FinanceController extends ChangeNotifier {
         store,
       );
     }
+    // The original device-only copy becomes an associated user-held copy after
+    // explicit migration. Erase only claims verified inside that encrypted DB.
+    if (owner != ownerId) {
+      final local = await VaultRegistry().read(ownerId);
+      for (final slot in {
+        for (final s in [VaultSlot.original(ownerId), ...local.all]) s.id: s,
+      }.values) {
+        final file = File(p.join(folder.path, '${slot.id}.sqlite'));
+        final marker = 'hisaab.erase-device.${slot.id}';
+        var pending = await store.read(key: marker);
+        if (pending != null && pending != owner) continue;
+        if (pending == null) {
+          final key = await store.read(key: slot.keyName);
+          if (key == null || !await file.exists()) continue;
+          final original = HisaabDatabase(
+            HisaabDatabase.openEncrypted(file, hexKey64: key),
+          );
+          bool matches = false;
+          try {
+            final claim = await original.preference('deviceMigrationClaim');
+            final meta = await original
+                .select(original.vaultMetaTable)
+                .getSingle();
+            matches =
+                meta.ownerId == ownerId &&
+                claim != null &&
+                (jsonDecode(claim) as Map)['owner'] == owner;
+          } finally {
+            await original.close();
+          }
+          if (!matches) continue;
+          await store.write(key: marker, value: owner);
+          if (await store.read(key: marker) != owner) {
+            throw StateError('Migrated-copy cleanup needs retry.');
+          }
+          pending = owner;
+        }
+        if (pending == owner) {
+          await _eraseDeletedVault(file, slot.keyName, store);
+          await const FlutterSecureKeyStore().delete(
+            'hisaab_app_lock_${slot.id}',
+            'policy',
+          );
+          await store.delete(key: marker);
+          if (await store.read(key: marker) != null) {
+            throw StateError('Migrated-copy cleanup needs retry.');
+          }
+        }
+      }
+    }
   }
 
   static Future<FinanceController> _openDeviceSlot(
     VaultSlot slot, {
     bool staging = false,
     bool services = true,
+    String? migrationOwner,
   }) async {
     final authenticatedOwnerId = slot.owner == ownerId ? null : slot.owner;
     final localVault = VaultSlot.original(slot.owner).id;
@@ -176,6 +251,24 @@ class FinanceController extends ChangeNotifier {
     const store = FlutterSecureStorage(
       aOptions: AndroidOptions(resetOnError: false),
     );
+    if (slot.owner == ownerId) {
+      final marker = 'hisaab.erase-device.${slot.id}';
+      final pending = await store.read(key: marker);
+      if (pending != null) {
+        if (!VaultSlot.validOwner(pending) || pending == ownerId) {
+          throw StateError('Device-copy cleanup ownership is unavailable.');
+        }
+        await _eraseDeletedVault(file, slot.keyName, store);
+        await const FlutterSecureKeyStore().delete(
+          'hisaab_app_lock_${slot.id}',
+          'policy',
+        );
+        await store.delete(key: marker);
+        if (await store.read(key: marker) != null) {
+          throw StateError('Device-copy cleanup needs retry.');
+        }
+      }
+    }
     if (authenticatedOwnerId != null &&
         await store.read(key: 'hisaab.revoked.$authenticatedOwnerId') ==
             'true') {
@@ -227,6 +320,12 @@ class FinanceController extends ChangeNotifier {
       controller._keyName = keyName;
       controller.deviceLock = DeviceLock(identity: slot.id);
       await controller.deviceLock!.load();
+      if (controller.deviceMigrationOwner != null &&
+          controller.deviceMigrationOwner != migrationOwner) {
+        throw StateError(
+          'This device copy belongs to its signed-in account. Sign in to open it.',
+        );
+      }
       if (!staging &&
           slot.id != localVault &&
           !controller.deviceLock!.enabled) {
@@ -234,7 +333,7 @@ class FinanceController extends ChangeNotifier {
           'The recovery lock is unavailable. Your records are kept.',
         );
       }
-      if (staging || !services) return controller;
+      if (staging || !services || controller.recoverySealed) return controller;
       await controller.activateDeviceServices();
       return controller;
     } catch (e) {
@@ -281,6 +380,21 @@ class FinanceController extends ChangeNotifier {
     result.hideAmounts = meta.hideAmounts;
     result.hapticsEnabled = meta.hapticsEnabled;
     result.soundsEnabled = meta.soundsEnabled;
+    final migration = await db.preference('deviceMigrationClaim');
+    if (migration != null) {
+      final claim = jsonDecode(migration) as Map<String, dynamic>;
+      if (ownerIdentity != ownerId ||
+          !VaultSlot.validOwner(claim['owner'] as String) ||
+          claim['owner'] == ownerId ||
+          !RegExp(r'^device-migration-[a-f0-9]{64}$')
+              .hasMatch(claim['batch'] as String)) {
+        throw StateError(
+          'Device migration ownership is unavailable. Records are kept.',
+        );
+      }
+      result.deviceMigrationOwner = claim['owner'] as String;
+      result.recoverySealed = true;
+    }
     if (reminderDelivery != null) {
       result.reminders = PaymentReminders(
         db: db,
@@ -358,7 +472,11 @@ class FinanceController extends ChangeNotifier {
   }) async {
     if (accountDeleted) throw StateError('Account deleted.');
     if (_isClosed || recoverySealed) {
-      throw StateError('Recovery is in progress. Records are kept.');
+      throw StateError(
+        deviceMigrationOwner != null
+            ? 'This original device copy is read-only. Open its signed-in account.'
+            : 'Recovery is in progress. Records are kept.',
+      );
     }
     if (sync?.requiresSignIn == true) {
       throw StateError('Verify your account before recording more changes.');
@@ -620,6 +738,19 @@ class FinanceController extends ChangeNotifier {
       throw StateError('Deletion status could not be verified.');
     }
     await _clearDeletedAccount();
+  }
+
+  /// Hide an associated original immediately; its claim stays intact until the
+  /// authenticated owner's cleanup closes and erases the encrypted file.
+  void hideDeletedMigrationCopy(String owner) {
+    if (deviceMigrationOwner != owner) return;
+    accountDeleted = true;
+    recoverySealed = true;
+    profileName = '';
+    profilePhoto = null;
+    state = LedgerState.withDefaults();
+    deviceLock?.lock();
+    notifyListeners();
   }
 
   Future<void> _clearDeletedAccount() async {
@@ -1017,6 +1148,19 @@ class FinanceController extends ChangeNotifier {
     await reminders?.close();
   }
 
+  Future<void> reloadAfterMigration() async {
+    state = await database.loadLedgerState(vaultId: activeVaultId);
+    profileName = state.profile['name'] as String? ?? '';
+    profileColor = state.profile['color'] as String? ?? '#A798FF';
+    profilePhoto = state.profile['photo'] as String?;
+    final meta = await database.select(database.vaultMetaTable).getSingle();
+    hideAmounts = meta.hideAmounts;
+    themePreference = meta.themePreference;
+    soundsEnabled = meta.soundsEnabled;
+    hapticsEnabled = meta.hapticsEnabled;
+    notifyListeners();
+  }
+
   Future<void> sealForRecovery() async {
     if (_isClosed || isDemo || saving || accountDeleted) {
       throw StateError('Finish the current save before recovery.');
@@ -1030,6 +1174,7 @@ class FinanceController extends ChangeNotifier {
 
   Future<void> resumeAfterRecovery() async {
     if (accountDeleted || _isClosed) return;
+    if (deviceMigrationOwner != null) return;
     recoverySealed = false;
     sync?.resume();
     try {

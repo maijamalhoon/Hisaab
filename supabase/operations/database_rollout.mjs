@@ -16,7 +16,9 @@ export async function reviewedMigrationPlan(versions = checkpointVersions) {
         "20261202062302_canonical_command_sync.sql",
         "20261202114456_independent_deletion_journal.sql",
       ]
-      : ["20261203114728_archive_worker_access.sql"])
+      : stage === 1
+      ? ["20261203114728_archive_worker_access.sql"]
+      : ["20261203124320_device_migration_batch.sql"])
   ) {
     const sql = await fs.readFile(
       new URL(`../migrations/${filename}`, import.meta.url),
@@ -110,6 +112,25 @@ export async function verifyCanonicalDatabase(db) {
   return result;
 }
 
+export async function verifyDeviceMigrationAccess(db) {
+  const result = (await db.query(`SELECT
+    NOT EXISTS(SELECT 1 FROM unnest(ARRAY['anon','authenticated','hisaab_archive_worker']) r,
+      unnest(ARRAY['public.hisaab_migrate_device(uuid,uuid,text,text,integer,jsonb,jsonb)',
+        'hisaab.migrate_device(uuid,uuid,text,text,integer,jsonb,jsonb)']) f
+      WHERE has_function_privilege(r,f,'EXECUTE')) AS clients_and_archive_denied,
+    has_function_privilege('service_role','public.hisaab_migrate_device(uuid,uuid,text,text,integer,jsonb,jsonb)','EXECUTE') AND
+      has_function_privilege('service_role','hisaab.migrate_device(uuid,uuid,text,text,integer,jsonb,jsonb)','EXECUTE') AS server_allowed,
+    (SELECT prosecdef AND proconfig @> ARRAY['search_path=pg_catalog'] FROM pg_proc
+      WHERE oid='hisaab.migrate_device(uuid,uuid,text,text,integer,jsonb,jsonb)'::regprocedure) AS private_definer,
+    (SELECT NOT prosecdef AND proconfig @> ARRAY['search_path=pg_catalog'] FROM pg_proc
+      WHERE oid='public.hisaab_migrate_device(uuid,uuid,text,text,integer,jsonb,jsonb)'::regprocedure) AS public_invoker
+  `)).rows[0];
+  if (Object.values(result).some((value) => value !== true)) {
+    throw Error("Device migration access verification failed.");
+  }
+  return result;
+}
+
 export async function deployReviewedMigrations(
   db,
   checkpoint,
@@ -127,7 +148,11 @@ export async function deployReviewedMigrations(
     verifiedPlan.length !== (stage === 0 ? 2 : 1) ||
     JSON.stringify(verifiedPlan.map((row) => row.version)) !==
       JSON.stringify(
-        stage === 0 ? ["20261202062302", "20261202114456"] : ["20261203114728"],
+        stage === 0
+          ? ["20261202062302", "20261202114456"]
+          : stage === 1
+          ? ["20261203114728"]
+          : ["20261203124320"],
       )
   ) throw Error("Fresh verified checkpoint required.");
   const expected = [
@@ -176,8 +201,11 @@ export async function deployReviewedMigrations(
       }
     }
     const verification = await verifyCanonicalDatabase(db);
-    const archiveWorker = stage === 1
+    const archiveWorker = stage >= 1
       ? await verifyArchiveWorkerAccess(db)
+      : undefined;
+    const deviceMigration = stage === 2
+      ? await verifyDeviceMigrationAccess(db)
       : undefined;
     const final = await databaseInventory(db);
     if (
@@ -205,6 +233,7 @@ export async function deployReviewedMigrations(
       migrations: final.migrations,
       verification,
       archiveWorker,
+      deviceMigration,
     };
   } catch (error) {
     await db.query("ROLLBACK").catch(() => {});

@@ -441,6 +441,11 @@ class HisaabDatabase extends _$HisaabDatabase {
     bool injectFault = false,
   }) {
     return transaction(() async {
+      if (await preference('deviceMigrationClaim') != null) {
+        throw StateError(
+          'This device copy is kept read-only after account migration. Open the signed-in account.',
+        );
+      }
       final hash = commandPayloadHash(commandKind, payload);
       final prior = await (select(
         outboxTable,

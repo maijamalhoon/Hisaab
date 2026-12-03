@@ -19,6 +19,7 @@ class HisaabApp extends StatefulWidget {
     this.controller,
     this.onSignOut,
     this.onExitDevice,
+    this.onDeviceMigration,
     this.onRecovered,
     this.onReopen,
     this.recoveryIdentityFactory,
@@ -26,6 +27,7 @@ class HisaabApp extends StatefulWidget {
   final FinanceController? controller;
   final Future<void> Function()? onSignOut;
   final VoidCallback? onExitDevice;
+  final Future<void> Function()? onDeviceMigration;
   final Future<void> Function(FinanceController)? onRecovered;
   final Future<void> Function()? onReopen;
   final RecoveryIdentity Function()? recoveryIdentityFactory;
@@ -265,6 +267,7 @@ class _HisaabAppState extends State<HisaabApp> {
               onExitDemo: _active!.isDemo ? _leaveDemo : null,
               onSignOut: _active!.isDemo ? null : widget.onSignOut,
               onExitDevice: widget.onExitDevice,
+              onDeviceMigration: widget.onDeviceMigration,
             );
           }
           if (_error != null && _active == null) {

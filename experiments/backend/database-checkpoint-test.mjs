@@ -171,6 +171,40 @@ try {
     rolbypassrls: false,
     rolconnlimit: 2,
   });
+  const migrationCheckpoint = {
+    capturedAt: new Date().toISOString(),
+    inventory: await databaseInventory(db),
+  };
+  const migrationPlan = await reviewedMigrationPlan(
+    migrationCheckpoint.inventory.migrations.map((r) => r.version),
+  );
+  await db.query("BEGIN");
+  await db.query(migrationPlan[0].sql);
+  await db.query("ROLLBACK");
+  assert.deepEqual(await databaseInventory(db), migrationCheckpoint.inventory);
+  assert.equal(
+    (await db.query(
+      "SELECT to_regprocedure('public.hisaab_migrate_device(uuid,uuid,text,text,integer,jsonb,jsonb)') AS f",
+    )).rows[0].f,
+    null,
+  );
+  const migrationRollout = await deployReviewedMigrations(
+    db,
+    migrationCheckpoint,
+    migrationPlan,
+  );
+  assert.equal(
+    migrationRollout.deviceMigration.clients_and_archive_denied,
+    true,
+  );
+  assert.equal(
+    (await deployReviewedMigrations(db, migrationCheckpoint, migrationPlan))
+      .alreadyApplied,
+    true,
+  );
+  console.log(
+    "PASS device migration rollout preserves the restricted role, denies direct clients and reconciles lost acknowledgements",
+  );
   await db.query(
     "INSERT INTO hisaab.sync_spaces(owner_id,cursor) VALUES($1,9007199254740993)",
     [owner],

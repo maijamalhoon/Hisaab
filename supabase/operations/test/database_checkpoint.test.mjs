@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import {
+  archiveCheckpointVersions,
   canonicalCheckpointVersions,
   checkpointProject,
   checkpointVersions,
@@ -46,6 +47,13 @@ test("operator checkpoint authenticates exact project, full dump and independent
   canonical.inventory.migrations = canonicalCheckpointVersions.map(
     (version) => ({ version }),
   );
+  assert.deepEqual(
+    openCheckpoint(sealCheckpoint(canonical, key), key),
+    canonical,
+  );
+  canonical.inventory.migrations = archiveCheckpointVersions.map((version) => ({
+    version,
+  }));
   assert.deepEqual(
     openCheckpoint(sealCheckpoint(canonical, key), key),
     canonical,

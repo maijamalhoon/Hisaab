@@ -9,6 +9,10 @@ import '../hisaab_app.dart';
 import '../ui/design.dart';
 import 'account_access.dart';
 import 'recovery_identity.dart';
+import '../ui/device_migration_page.dart';
+import '../sync/canonical_sync.dart';
+
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class AccountGate extends StatefulWidget {
   const AccountGate({
@@ -18,6 +22,8 @@ class AccountGate extends StatefulWidget {
     this.googleReady = false,
     this.recoveryIdentityFactory,
     this.openVault = FinanceController.openDevice,
+    this.migrationSourceFactory,
+    this.migrationTransportFactory,
   });
   final AccountAccess access;
   final bool emailReady;
@@ -26,6 +32,10 @@ class AccountGate extends StatefulWidget {
   recoveryIdentityFactory;
   final Future<FinanceController> Function({String? authenticatedOwnerId})
   openVault;
+  final Future<FinanceController?> Function(String owner)?
+  migrationSourceFactory;
+  final CanonicalTransport Function(FinanceController target)?
+  migrationTransportFactory;
   @override
   State<AccountGate> createState() => _AccountGateState();
 }
@@ -33,6 +43,10 @@ class AccountGate extends StatefulWidget {
 class _AccountGateState extends State<AccountGate> {
   StreamSubscription<String?>? _identities;
   FinanceController? _vault;
+  FinanceController? _migrationSource;
+  bool _migrationOpen = false;
+  bool _migrationLoading = false;
+  String? _migrationMessage;
   String? _owner;
   int _generation = 0;
   bool _opening = false;
@@ -55,9 +69,14 @@ class _AccountGateState extends State<AccountGate> {
     if (owner == _owner && (_vault != null || _opening)) return;
     final generation = ++_generation;
     final previous = _vault;
+    final previousSource = _migrationSource;
     setState(() {
       _owner = owner;
       _vault = null;
+      _migrationSource = null;
+      _migrationOpen = false;
+      _migrationLoading = false;
+      _migrationMessage = null;
       _opening = owner != null;
       _legacy = false;
       _error = null;
@@ -65,6 +84,10 @@ class _AccountGateState extends State<AccountGate> {
     });
     // Keep its handle alive until old route descendants have been unmounted.
     await WidgetsBinding.instance.endOfFrame;
+    if (previousSource != null) {
+      await previousSource.close();
+      previousSource.dispose();
+    }
     if (previous != null) {
       try {
         await previous.pauseReminders();
@@ -87,6 +110,12 @@ class _AccountGateState extends State<AccountGate> {
         _vault = opened;
         _opening = false;
       });
+      if ((widget.migrationSourceFactory != null || opened.hasDeviceFile) &&
+          await opened.database.preference('deviceMigrationBatch') == null &&
+          await opened.database.preference('deviceMigrationOfferDismissed') !=
+              'true') {
+        await _offerMigration(generation: generation, automatic: true);
+      }
     } catch (e) {
       if (mounted && generation == _generation) {
         setState(() {
@@ -96,6 +125,109 @@ class _AccountGateState extends State<AccountGate> {
         });
       }
     }
+  }
+
+  Future<void> _offerMigration({
+    int? generation,
+    bool automatic = false,
+  }) async {
+    final target = _vault, owner = _owner;
+    if (_migrationLoading ||
+        target == null ||
+        owner == null ||
+        widget.access.userId != owner) {
+      return;
+    }
+    _migrationLoading = true;
+    final currentGeneration = generation ?? _generation;
+    FinanceController? source;
+    try {
+      source =
+          await (widget.migrationSourceFactory?.call(owner) ??
+              FinanceController.openDeviceMigrationSource(
+                authenticatedOwnerId: owner,
+              ));
+      if (source == null) {
+        if (!automatic && mounted && currentGeneration == _generation) {
+          setState(() {
+            _migrationOpen = true;
+            _migrationMessage = 'No device-only records found.';
+          });
+        }
+        return;
+      }
+      if (!mounted ||
+          currentGeneration != _generation ||
+          widget.access.userId != owner ||
+          (source.deviceMigrationOwner != null &&
+              source.deviceMigrationOwner != owner)) {
+        await source.close();
+        source.dispose();
+        return;
+      }
+      if (!source.state.hasFinancialRecords &&
+          source.state.people.isEmpty &&
+          source.state.profile.isEmpty) {
+        await source.close();
+        source.dispose();
+        return;
+      }
+      if (automatic && target.state.hasFinancialRecords) {
+        await source.close();
+        source.dispose();
+        return;
+      }
+      await target.sync?.pauseAndWait();
+      if (!mounted || currentGeneration != _generation) {
+        await source.close();
+        source.dispose();
+        return;
+      }
+      setState(() {
+        _migrationSource = source;
+        _migrationOpen = true;
+        _migrationMessage = null;
+      });
+    } catch (_) {
+      if (source != null) {
+        await source.close();
+        source.dispose();
+      }
+      if (!automatic && mounted && currentGeneration == _generation) {
+        setState(() {
+          _migrationOpen = true;
+          _migrationMessage = 'Device copy unavailable. Its original is kept.';
+        });
+      }
+    } finally {
+      if (currentGeneration == _generation) _migrationLoading = false;
+    }
+  }
+
+  Future<void> _finishMigration({bool skipped = false}) async {
+    final source = _migrationSource, target = _vault;
+    if (target == null) return;
+    if (skipped && !target.accountDeleted) {
+      await target.database.setPreference(
+        'deviceMigrationOfferDismissed',
+        'true',
+      );
+    }
+    if (!mounted) return;
+    setState(() {
+      _migrationOpen = false;
+      _migrationSource = null;
+      _migrationMessage = null;
+    });
+    await WidgetsBinding.instance.endOfFrame;
+    await source?.close();
+    source?.dispose();
+    if (target.accountDeleted) {
+      await _signOut();
+      return;
+    }
+    target.sync?.resume();
+    await target.activateDeviceServices();
   }
 
   Future<void> _signOut() async {
@@ -177,7 +309,10 @@ class _AccountGateState extends State<AccountGate> {
   void dispose() {
     ++_generation;
     unawaited(_identities?.cancel());
-    unawaited(_vault?.close());
+    final vault = _vault;
+    if (vault != null) unawaited(vault.close().whenComplete(vault.dispose));
+    final source = _migrationSource;
+    if (source != null) unawaited(source.close().whenComplete(source.dispose));
     super.dispose();
   }
 
@@ -196,12 +331,59 @@ class _AccountGateState extends State<AccountGate> {
       );
     }
     if (_vault != null) {
+      if (_migrationOpen && _migrationSource == null) {
+        return MaterialApp(
+          theme: hisaabTheme(Brightness.light),
+          darkTheme: hisaabTheme(Brightness.dark),
+          home: Scaffold(
+            appBar: AppBar(title: const Text('Device records')),
+            body: SafeArea(
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.phone_android_rounded, size: 40),
+                      Text(_migrationMessage ?? 'Your original is kept.'),
+                      FilledButton(
+                        onPressed: () => _finishMigration(),
+                        child: const Text('Back to account'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+      if (_migrationOpen && _migrationSource != null) {
+        return MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: hisaabTheme(Brightness.light),
+          darkTheme: hisaabTheme(Brightness.dark),
+          home: DeviceMigrationPage(
+            source: _migrationSource!,
+            target: _vault!,
+            transport:
+                widget.migrationTransportFactory?.call(_vault!) ??
+                _vault!.sync?.transport ??
+                SupabaseCanonicalTransport(Supabase.instance.client),
+            isCurrentOwner: (owner) =>
+                mounted && _owner == owner && widget.access.userId == owner,
+            onComplete: () => _finishMigration(),
+            onSkip: () => _finishMigration(skipped: true),
+          ),
+        );
+      }
       return HisaabApp(
         key: ValueKey('$_owner:${_vault!.deviceVaultId}'),
         controller: _vault,
         onSignOut: _signOut,
         onRecovered: _replaceRecovery,
         onReopen: () => _replaceRecovery(null),
+        onDeviceMigration: () => _offerMigration(),
         recoveryIdentityFactory: widget.recoveryIdentityFactory == null
             ? null
             : () => widget.recoveryIdentityFactory!(

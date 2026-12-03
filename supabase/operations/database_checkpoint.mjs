@@ -19,8 +19,16 @@ export const canonicalCheckpointVersions = [
   "20261202062302",
   "20261202114456",
 ];
+export const archiveCheckpointVersions = [
+  ...canonicalCheckpointVersions,
+  "20261203114728",
+];
 export function checkpointStage(versions) {
-  return [checkpointVersions, canonicalCheckpointVersions].findIndex(
+  return [
+    checkpointVersions,
+    canonicalCheckpointVersions,
+    archiveCheckpointVersions,
+  ].findIndex(
     (expected) => JSON.stringify(versions) === JSON.stringify(expected),
   );
 }
