@@ -94,3 +94,24 @@ legacy S3 path. No control service is deployed. B2 archive-reference
 integration, Vercel schedule, independent monitor,
 current-revocation restore, production keys and measured free capacity remain
 unfinished. Auth/sync readiness flags remain false.
+
+## Cloudflare Free preparation
+
+The owner completed Cloudflare account signup. The dashboard confirmed account
+`02a0dd5f376c0c84afe56d588b826fe3`, Free as the current Workers plan, and an empty
+Workers inventory. D1 showed 0/10 databases, hard limits of 5 million rows read
+and 100,000 rows written daily, and 5 GB account storage. Created exactly one
+empty database `hisaab-independent-control`, UUID
+`52a343bf-e1a5-4d48-82d4-bd0e59fdbd4e`; its overview showed zero tables/queries.
+No upgrade, billing setup, production tokens, schema or Worker deployment occurred.
+
+Allocated stable independent registry UUID
+`656a2090-8e8a-440e-83a9-cf3127cc5a66` in reviewed configuration and a separate
+first-initialization SQL file. The deployment bundle dry-run passed. An additional
+local workerd/D1 integration group passed identity/missing-setting failures,
+roles, concurrent CAS, indexed listings and SQL immutability. This adds real
+local runtime coverage, not hosted CPU/quota or recovery acceptance.
+
+The preceding source checkpoint `9eba230` passed all three jobs in
+[CI run 47078343151](https://github.com/maijamalhoon/Hisaab/actions/runs/47078343151),
+including Windows DPAPI tests, Flutter/contracts and universal Android verification.

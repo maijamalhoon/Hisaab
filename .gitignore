@@ -27,6 +27,9 @@ artifacts/
 .env
 .env.*
 !.env.example
+**/.dev.vars
+**/.dev.vars.*
+**/.wrangler/
 **/key.properties
 *.jks
 *.keystore

@@ -50,6 +50,14 @@ jobs:
           npm exec --yes --package=deno@2.9.6 -- deno check --lock=../supabase/functions/finance-sync/deno.lock --frozen-lockfile ../supabase/functions/finance-sync/index.ts
           npm exec --yes --package=deno@2.9.6 -- node ../experiments/backend/edge-http-test.mjs
 
+      - name: Verify independent control in workerd with local D1
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          npm ci --ignore-scripts --prefix ../recovery/control
+          npm test --prefix ../recovery/control
+          npm run check --prefix ../recovery/control
+
   protected-operations-windows:
     # Standard public-repository runner; no real provider credentials or uploads.
     if: github.event.repository.private == false

@@ -1,6 +1,8 @@
 # Independent control service
 
-Source integration; not deployed. The Node/Deno control client and explicit D1
+Source integration; Worker not deployed. An empty dedicated D1 database has been
+created on the owner's verified Free account; schema/registry are not installed.
+The Node/Deno control client and explicit D1
 journal driver are wired in source; B2 archive-reference publication remains
 unfinished. The financial ledger stays in Supabase. This Worker/D1 database is
 only for small encrypted revocations, journal identity, current archive pointer,
@@ -77,8 +79,11 @@ verified control/epoch continuity before reopening access.
   S3 path retains its GetBucketVersioning rejection, including through the new
   `assertSafeStorage` capability check. Do not run both old/new journals without
   a reviewed complete migration and verified current revocation union.
-- Provision only on Workers/D1 Free, without billing/card upgrade. No account,
-  binding, credential or deployed endpoint is created by these files.
+- Provision only on Workers/D1 Free, without billing/card upgrade. The committed
+  Wrangler configuration binds the observed dedicated database UUID explicitly;
+  it must not automatically create a substitute database. The independently
+  allocated registry UUID in configuration and `initialize-registry.sql` is stable.
+  No credential or deployed endpoint is created by these files.
 - Measure actual request CPU against the 10 ms Free limit, primary-read latency,
   database rows/storage/requests and outage/quota behavior. Synthetic timings
   are not Cloudflare measurements. No financial archive/compression work belongs
@@ -92,6 +97,27 @@ a D1 interface adapter. They exercise SQL
 constraints, conditional concurrency, primary access, indexed pagination,
 scope/registry failures, immutability, body limits and outages. They do not prove
 Cloudflare runtime compatibility, free CPU/capacity or a live recovery service.
+
+## Deployment tooling and local runtime check
+
+Run `npm ci --ignore-scripts`, `npm test`, and `npm run check` here. Wrangler is
+pinned to 4.170.0 and its Miniflare runtime to 5.20261129.0-beta. The test uses
+Wrangler's own exported V4-options converter, matching this Miniflare version.
+It runs the actual Worker module in local `workerd` with a real local D1 binding,
+including schema/triggers, missing registry, identity mismatch, role denial,
+concurrent CAS, indexed listing and immutable revocations. It does not contact
+or mutate the hosted database and uses disposable synthetic bytes/tokens only.
+Dry-run verifies bundling and exact binding configuration without deployment.
+
+Before remote schema execution, independently verify the account/database IDs
+and that no user tables exist. Apply `schema.sql` once, verify zero control rows
+and zero registry rows, then apply `initialize-registry.sql` once. An existing
+or mismatched registry stops setup; never use replace/upsert or delete it.
+Generate distinct production role tokens and the independent journal encryption
+key outside Git, protect them in the owner's OS store, and install only role
+hashes in Worker secret `HISAAB_ROLE_HASHES`. Do not send raw credentials in chat.
+OAuth/credential consent is an owner step. Restrict deployment authorization to
+Workers/D1; do not request billing, R2, Pages, zones, KV or unrelated products.
 
 Primary documentation: [D1 prepared statements](https://developers.cloudflare.com/d1/worker-api/prepared-statements/),
 [atomic batches](https://developers.cloudflare.com/d1/worker-api/d1-database/),
