@@ -49,9 +49,9 @@ try {
       child.stdin.end(JSON.stringify(hashes));
     });
     console.log(JSON.stringify({ status: "control-hashes-installed", recoveryId, registryId }));
-  } else if (action === "install-edge") {
+  } else if (action === "install-edge" || action === 'deploy-edge') {
     phase = "install-edge";
-    console.log(JSON.stringify(await installEdgeSecrets(config)));
+    console.log(JSON.stringify(await installEdgeSecrets(config,{deploy:action==='deploy-edge'})));
   } else if (action === "probe") {
     const stores = Object.fromEntries(roles.map(role => [role, new D1ControlStore({
       endpoint, role, token: config.tokens[role], recoveryId, registryId,

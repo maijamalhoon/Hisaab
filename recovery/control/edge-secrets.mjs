@@ -75,7 +75,10 @@ async function cli(args, env) {
   });
 }
 
-export async function installEdgeSecrets(config) {
+export async function installEdgeSecrets(
+  config,
+  { deploy = false, run = cli } = {},
+) {
   const secrets = edgeSecretEnvironment(config);
   const env = {
     ...process.env,
@@ -84,7 +87,7 @@ export async function installEdgeSecrets(config) {
   };
   delete env.NODE_DEBUG;
   delete env.NODE_OPTIONS;
-  await cli([
+  await run([
     "secrets",
     "set",
     `--remote=${config.recoveryId}`,
@@ -95,7 +98,7 @@ export async function installEdgeSecrets(config) {
   // list exposes digests only. Verify every intended value, ignoring reserved
   // provider-managed keys and preserving unrelated existing project secrets.
   const listing = JSON.parse(
-    await cli([
+    await run([
       "secrets",
       "list",
       `--remote=${config.recoveryId}`,
@@ -114,11 +117,52 @@ export async function installEdgeSecrets(config) {
         .length !== 1
     ) throw Error();
   }
+  let deployed;
+  if (deploy) {
+    await run([
+      "functions",
+      "deploy",
+      "finance-sync",
+      `--remote=${config.recoveryId}`,
+      "--use-api",
+      "--yes",
+      "--output-format",
+      "json",
+    ], env);
+    const functions = JSON.parse(
+      await run([
+        "functions",
+        "list",
+        `--remote=${config.recoveryId}`,
+        "--output-format",
+        "json",
+      ], env),
+    );
+    const matches = functions.functions?.filter((f) =>
+      f.slug === "finance-sync"
+    );
+    if (
+      functions.target?.project_ref !== config.recoveryId ||
+      matches?.length !== 1 || matches[0].verify_jwt !== true ||
+      matches[0].status !== "ACTIVE"
+    ) throw Error();
+    const f = matches[0];
+    deployed = {
+      id: f.id,
+      version: f.version,
+      status: f.status,
+      verifyJwt: f.verify_jwt,
+      bundleSha256: f.ezbr_sha256,
+    };
+  }
   return {
-    status: "edge-journal-secrets-installed",
+    status: deploy
+      ? "verified-edge-journal-deployment"
+      : "edge-journal-secrets-installed",
     projectId: config.recoveryId,
     secretNames: Object.keys(secrets),
     digestsVerified: true,
     operatorDatabaseCredentialSent: false,
+    ...(deployed ? { function: deployed } : {}),
   };
 }

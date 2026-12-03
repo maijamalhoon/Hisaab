@@ -151,3 +151,13 @@ secret digests against the intended values and preserves provider-managed keys.
 Run the four control tests before this explicit operator action. Platform JWT
 verification remains enabled for finance-sync. Its live unauthenticated checks
 do not establish valid-owner journal/sync acceptance.
+# Protected Edge updates
+
+`pwsh -NoProfile -File recovery/control/protected-control.ps1 -Action deploy-edge`
+reuses the existing DPAPI control envelope, verifies the six scoped journal
+settings by provider digests, and deploys only finance-sync through the pinned
+official CLI. Keys reach config `env(...)` references in a private child
+environment, never arguments or plaintext files. The helper then requires the
+correct project, ACTIVE function and JWT verification before reporting success.
+It does not forward the database operator credential, prune other functions,
+enable financial sync or activate scheduled recovery.

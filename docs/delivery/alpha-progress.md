@@ -372,3 +372,23 @@ owner before accepting an outbox item or projection. Four new isolation tests,
 the four fresh-identity tests and nine protected-vault recovery tests pass;
 the five real Deno HTTP groups pass with owner-bound replies. This is source
 evidence, not physical or hosted valid-owner financial acceptance.
+
+## Device migration backend hosted — 2026-12-03
+
+The seventh migration is now applied using the fresh encrypted six-entry
+preimage and verified isolated rollback. Live checks retain 15 forced-RLS
+tables, service-only migration access and the restricted NOLOGIN archive role;
+existing Auth users/sessions and empty financial data are unchanged.
+Owner-bound Edge source 99736a2 passed complete CI run 47119381551 and is now
+ACTIVE as finance-sync version 3 with JWT verification on and scoped journal
+secret digests verified. Anonymous and invalid-token probes return 401.
+[Hosted evidence](../feasibility/hosted-device-migration-2026-12-03.json).
+
+The protected Edge deployment helper keeps existing control keys in private
+child environment references, checks target/function/JWT state after deployment
+and emits only metadata. A success-status allowlist omission in its PowerShell
+wrapper initially reported failure after the remote deployment; direct remote
+inspection confirmed version 3 and the wrapper now recognizes that status.
+No financial runtime, app readiness, billing, valid-owner/native acceptance or
+independent key escrow is claimed. Versioned sync/photo transport remains a
+separate in-progress source change.
