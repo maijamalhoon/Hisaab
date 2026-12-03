@@ -15,6 +15,13 @@ const master = "synthetic-master-private", secret = "synthetic-new-key-private";
 const harness = String.raw`
 param($Target, $Subdirectory, $Trace, $Mode, $Role)
 $ErrorActionPreference = 'Stop'
+$script:aclCalls = 0
+function Set-Acl {
+  param($LiteralPath, $AclObject)
+  $script:aclCalls++
+  [IO.File]::WriteAllText(($Trace + '.acl'), [string]$script:aclCalls)
+  Microsoft.PowerShell.Security\Set-Acl -LiteralPath $LiteralPath -AclObject $AclObject -ErrorAction Stop
+}
 function Read-Host {
   param($Prompt, [switch]$AsSecureString)
   if (-not $AsSecureString) { throw 'Secret must be read without echo.' }
@@ -54,6 +61,10 @@ function Invoke-RestMethod {
 }
 & $Target -Role $Role -CredentialSubdirectory $Subdirectory
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
+if ($Mode -eq 'repeat') {
+  & $Target -Role $Role -CredentialSubdirectory $Subdirectory
+  if ($LASTEXITCODE) { exit $LASTEXITCODE }
+}
 `;
 
 async function run(mode = "success", role = "writer", whatIf = false) {
@@ -145,6 +156,12 @@ try {
       ...result,
       receipt,
       setupStatus,
+      receiptCount: names.filter((name) =>
+        name.endsWith(".receipt.json")
+      ).length,
+      aclCalls: Number(
+        await fs.readFile(trace + ".acl", "utf8").catch(() => "0"),
+      ),
       privateName,
       calls: (await fs.readFile(trace, "utf8").catch(() => "")).trim().split(
         /\r?\n/,
@@ -205,6 +222,21 @@ test(
         "/b2api/v4/b2_create_key",
       ]);
     }
+  },
+);
+
+test(
+  "B2 owner setup reuses a verified owner-only folder without rewriting its ACL",
+  windows,
+  async () => {
+    const result = await run("repeat");
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.equal(result.receiptCount, 2);
+    assert.equal(result.aclCalls, 1);
+    assert.equal(
+      result.calls.filter((c) => c.endsWith("create_key")).length,
+      2,
+    );
   },
 );
 

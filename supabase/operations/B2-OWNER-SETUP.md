@@ -52,6 +52,13 @@ records entered input, authorization headers or raw provider errors. Empty input
 and a pasted public key ID are rejected before any network call. This makes a
 closed prompt diagnosable without asking the owner to remember its console text.
 
+An existing protected directory is verified for the current owner's SID, full
+inheritable access and absence of other principals before reuse. It is not
+rewritten merely to reapply the same ACL. When protection is needed, only the
+existing DACL/owner is changed and verified. This avoids requesting audit/SACL
+privileges on an already-protected folder; administrator elevation and weaker
+permissions are not required.
+
 DPAPI storage is a protected local handoff, not an independent recovery-key
 backup. It cannot be moved to another Windows user/computer as plaintext config.
 After configuring the intended host through a separate protected workflow,
@@ -59,10 +66,11 @@ verify runtime scope/readback and preserve an owner-controlled recovery path.
 Never send the DPAPI file, password or secret to chat. These files are not
 automatically loaded by an app or deployed anywhere.
 
-Five Windows tests use synthetic B2 responses and real Windows DPAPI: no-effect
+Six Windows tests use synthetic B2 responses and real Windows DPAPI: no-effect
 preview, writer/reader scope and encryption round trips, quarantined unexpected
 rights, lost acknowledgement without retry/secret disclosure, and diagnostic
-statuses for empty input/public key IDs. They do not
+statuses for empty input/public key IDs, and safe reuse of a protected folder.
+They do not
 use a live master key or establish hosted upload/deletion acceptance. Standard
 public-repository Windows CI runs the same tests without provider credentials.
 [GitHub standard public runners remain free](https://docs.github.com/en/billing/concepts/product-billing/github-actions).

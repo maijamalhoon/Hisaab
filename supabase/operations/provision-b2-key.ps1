@@ -54,6 +54,22 @@ function Write-SetupStatus([string]$State) {
   }
   [IO.File]::WriteAllText($statusFile, ($status | ConvertTo-Json -Depth 4), [Text.UTF8Encoding]::new($false))
 }
+function Test-OwnerOnlyDirectory([string]$Directory, [Security.Principal.SecurityIdentifier]$Sid) {
+  $acl = Get-Acl -LiteralPath $Directory
+  if (-not $acl.AreAccessRulesProtected -or
+    $acl.GetOwner([Security.Principal.SecurityIdentifier]).Value -ne $Sid.Value) { return $false }
+  $rules = @($acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]))
+  $fullInheritedAccess = $false
+  foreach ($rule in $rules) {
+    if ($rule.IdentityReference.Value -ne $Sid.Value -or $rule.AccessControlType -ne 'Allow') { return $false }
+    if (($rule.FileSystemRights -band [Security.AccessControl.FileSystemRights]::FullControl) -eq
+        [Security.AccessControl.FileSystemRights]::FullControl -and
+      ($rule.InheritanceFlags -band [Security.AccessControl.InheritanceFlags]'ContainerInherit, ObjectInherit') -eq
+        [Security.AccessControl.InheritanceFlags]'ContainerInherit, ObjectInherit' -and
+      $rule.PropagationFlags -eq 'None') { $fullInheritedAccess = $true }
+  }
+  return $fullInheritedAccess
+}
 $masterSecret = $null
 $masterPlain = $null
 $basic = $null
@@ -71,14 +87,26 @@ try {
     }
   }
   $ownerSid = [Security.Principal.WindowsIdentity]::GetCurrent().User
-  $directoryAcl = [Security.AccessControl.DirectorySecurity]::new()
-  $directoryAcl.SetOwner($ownerSid)
-  $directoryAcl.SetAccessRuleProtection($true, $false)
-  $inheritance = [Security.AccessControl.InheritanceFlags]'ContainerInherit, ObjectInherit'
-  $directoryAcl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new(
-    $ownerSid, 'FullControl', $inheritance, 'None', 'Allow'
-  ))
-  Set-Acl -LiteralPath $privateDirectory -AclObject $directoryAcl
+  if (-not (Test-OwnerOnlyDirectory $privateDirectory $ownerSid)) {
+    # Modify only the existing DACL/owner. Replacing a fresh descriptor on an
+    # already-protected folder can unnecessarily request SeSecurityPrivilege.
+    $directoryAcl = Get-Acl -LiteralPath $privateDirectory
+    $directoryAcl.SetAccessRuleProtection($true, $false)
+    foreach ($rule in @($directoryAcl.GetAccessRules($true, $false, [Security.Principal.SecurityIdentifier]))) {
+      $null = $directoryAcl.RemoveAccessRuleSpecific($rule)
+    }
+    if ($directoryAcl.GetOwner([Security.Principal.SecurityIdentifier]).Value -ne $ownerSid.Value) {
+      $directoryAcl.SetOwner($ownerSid)
+    }
+    $inheritance = [Security.AccessControl.InheritanceFlags]'ContainerInherit, ObjectInherit'
+    $directoryAcl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new(
+      $ownerSid, 'FullControl', $inheritance, 'None', 'Allow'
+    ))
+    Set-Acl -LiteralPath $privateDirectory -AclObject $directoryAcl
+  }
+  if (-not (Test-OwnerOnlyDirectory $privateDirectory $ownerSid)) {
+    throw 'Owner-only directory permissions could not be verified.'
+  }
 
   if ($Pause) {
     try { $Host.UI.RawUI.WindowTitle = 'Hisaab B2 Private Setup' } catch { }

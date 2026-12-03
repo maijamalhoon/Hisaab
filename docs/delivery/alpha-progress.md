@@ -30,7 +30,10 @@ checkpoint `47454b2` passed the **55-test** local operations suite and complete
 [CI run 47066220956](https://github.com/maijamalhoon/Hisaab/actions/runs/47066220956),
 including its separate standard public Windows job. The diagnostic follow-up
 adds a non-secret current/final status file and rejects empty input/public key
-IDs before network access; all **five** focused Windows cases pass locally.
+IDs before network access. Its status exposed an unnecessary ACL rewrite asking
+for Windows `SeSecurityPrivilege` on an already owner-only directory. The helper
+now verifies/reuses that ACL and changes only DACL/owner when needed, without
+elevation or weakening access. All **six** focused Windows cases pass locally.
 [Owner setup](../../supabase/operations/B2-OWNER-SETUP.md). The real helper has
 not yet verified a real owner credential or provisioned a runtime key. The first
 interactive window was closed without a receipt, so its result is unverified;
