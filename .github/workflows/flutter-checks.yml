@@ -50,6 +50,19 @@ jobs:
           npm exec --yes --package=deno@2.9.6 -- deno check --lock=../supabase/functions/finance-sync/deno.lock --frozen-lockfile ../supabase/functions/finance-sync/index.ts
           npm exec --yes --package=deno@2.9.6 -- node ../experiments/backend/edge-http-test.mjs
 
+  protected-operations-windows:
+    # Standard public-repository runner; no real provider credentials or uploads.
+    if: github.event.repository.private == false
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.21.0'
+      - name: Verify scoped key setup and Windows DPAPI with synthetic provider
+        run: node --test supabase/operations/test/provision_b2_key.test.mjs
+
   android-build:
     runs-on: ubuntu-latest
     timeout-minutes: 30

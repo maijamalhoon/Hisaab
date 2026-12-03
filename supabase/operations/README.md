@@ -4,6 +4,8 @@ The source now includes changed-owner encrypted recovery, a conditional manifest
 
 The approved free route is B2 archives + Cloudflare Workers/D1 control + an isolated Vercel scheduled capture job. The new [`B2ArchiveVersions`](b2_archive_versions.mjs) primitive verifies exact file IDs and inventories/deletes all versions. It is **not yet connected to the worker or journal**: B2 does not replace the conditional store interface. Do not point the S3 configuration below at B2 or override its versioning check. [ADR 0005](../../docs/architecture/adr/0005-b2-version-aware-archives.md) records the control/CAS, lifecycle and hosted gates. The configuration below describes the existing strictly unversioned S3 path, not a provisioned B2 deployment.
 
+The private B2 bucket and earlier lifecycle fallback are now saved, with zero-dollar caps unchanged. No financial object is uploaded. Use the reviewed [owner-only scoped credential setup](B2-OWNER-SETUP.md), never a master key in runtime. The separate [D1 control source](../../recovery/control/README.md) remains a tested prototype awaiting client/integration and hosted verification. [Observed setup](../../docs/delivery/hosted-recovery-2026-12-03.md).
+
 ## Install and protect configuration
 
 Use Node **24.21.0**, then run from the repository root:

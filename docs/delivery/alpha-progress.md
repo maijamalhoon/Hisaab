@@ -22,6 +22,15 @@ connected to the archive/journal. B2 replication envelope/preflight follow-up ha
 13 groups; the combined operations suite now has **51 tests**.
 [Control protocol and remaining gates](../../recovery/control/README.md).
 
+The owner credential helper now previews without side effects, creates only one
+bucket/prefix-scoped 90-day key, and saves it using Windows DPAPI outside Git.
+Four synthetic-provider tests exercise actual Windows encryption, role scopes,
+quarantine and lost-acknowledgement handling without real credentials. Local
+operations coverage is **55 passing tests**; the new standard public Windows CI
+job verifies those four Windows-specific cases separately from Linux checks.
+[Owner setup](../../supabase/operations/B2-OWNER-SETUP.md). The real helper has
+not yet consumed an owner credential or provisioned a runtime key.
+
 Native B2 exact-file-ID upload/readback, SHA-256 references, complete version
 inventory and expired all-version deletion now have 12 synthetic HTTP contract
 groups. The full local operations suite passes **39 tests**. The existing S3
