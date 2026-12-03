@@ -15,7 +15,8 @@ The organization displays the Free plan. No billing or card setup was changed.
   and the Save button disabled. The redirect allow list already contains exactly
   that one callback, without wildcards.
 - Email confirmation and secure email change are enabled. Anonymous sign-in and
-  manual identity linking are disabled. Google is disabled.
+  manual identity linking are disabled. Google was initially disabled; its saved
+  configuration is recorded below.
 - Observed token verification and sign-up/sign-in limits of 30 requests per five
   minutes per IP; token refresh limit is 150 per five minutes per IP. These were
   not changed. Post-SMTP readback confirmed 30 emails/hour for the project and
@@ -46,7 +47,17 @@ code verification, stable delivery, other mailbox providers, native autofill,
 expiry, replay protection or pilot capacity. No OTP, response session or SMTP
 secret was read or logged. Do not treat a send response alone as delivery proof.
 
-## Next provider work
+## Outlook delivery attempt — 2026-12-03, 12:42 Asia/Karachi
+
+One request for the owner-supplied Outlook address returned HTTP 200 at
+07:41:55 UTC. Brevo recorded **Sent**, followed by **Hard bounce** at 12:42.
+Microsoft's receiving server returned `550 5.5.0`, **mailbox unavailable**.
+This is a failed delivery, not a provider-readiness pass. No resend or automatic
+suppression override was attempted. The owner chose to continue with Gmail;
+successful Outlook/Yahoo delivery remains outstanding. No OTP was used and no
+session was established during this attempt.
+
+## Google provider work
 
 Created a separate Google Cloud project **Hisaab**, ID `hisaab-516606`, under
 the signed-in owner's account, with no organization. Did not attach billing,

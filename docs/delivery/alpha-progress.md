@@ -6,6 +6,16 @@ Updated 2026-12-03. User authorized implementation after confirming the complete
 
 The owner requested the entire approved app, professional GitHub/code/architecture maintenance, then a screen-by-screen/user-flow UX audit with playful purposeful motion. Sequence remains **app/code first → existing Supabase/provider setup → connected Redmi/final testing**. Owner-assisted email/Google configuration has begun; physical acceptance waits for the relevant build. [Open pilot acceptance tracker #2](https://github.com/maijamalhoon/Hisaab/issues/2) preserves the remaining work; it does not reduce the scope.
 
+### Version-aware B2 primitive — 2026-12-03
+
+Native B2 exact-file-ID upload/readback, SHA-256 references, complete version
+inventory and expired all-version deletion now have 12 synthetic HTTP contract
+groups. The full local operations suite passes **39 tests**. The existing S3
+versioning rejection remains unchanged; the B2 primitive has no conditional-write
+facade and is not wired to production. D1 control/CAS integration, accounts,
+hosting, lifecycle/all-copy retention and free-capacity evidence remain open.
+[ADR 0005](../architecture/adr/0005-b2-version-aware-archives.md).
+
 ### Access recovery and hosted authentication — 2026-12-03
 
 Forgot PIN now builds a separate encrypted physical copy with a new PIN after
@@ -23,6 +33,12 @@ user, identity-only scopes, a matching saved Supabase client and successful PKCE
 routing preflight. These do not prove native login/code verification or hosted
 sync/recovery. [Provider evidence](hosted-auth-2026-12-03.md). Readiness flags
 remain false; no canonical deployment, new APK release or merge is claimed.
+
+Committed recovery/provider checkpoint `5ee46f8` passed the complete
+[GitHub CI run 47059174817](https://github.com/maijamalhoon/Hisaab/actions/runs/47059174817),
+including universal Android release verification. The later owner-supplied
+Outlook delivery attempt hard-bounced with Microsoft's mailbox-unavailable 550;
+the owner chose to proceed with Gmail. It is not an Outlook delivery pass.
 
 The published download is still 0.1.3. The 0.2.0 source is under review on `feature/finance-completion-2026-12-02`; it is not a hosted deployment or a final release. The earlier sections below are historical evidence for their labelled versions.
 

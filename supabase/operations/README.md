@@ -2,6 +2,8 @@
 
 The source now includes changed-owner encrypted recovery, a conditional manifest publisher, S3 adapter, retrying worker, independent health command and nonrepeating restore-generation registry. **No external bucket, always-on worker, independent alert delivery or hosted restore drill is provisioned. The one-hour RPO is not achieved yet.** Identity-provider recovery and hosted acceptance of the independent deletion journal remain required before real-user rollout.
 
+The approved free route is B2 archives + Cloudflare Workers/D1 control + an isolated Vercel scheduled capture job. The new [`B2ArchiveVersions`](b2_archive_versions.mjs) primitive verifies exact file IDs and inventories/deletes all versions. It is **not yet connected to the worker or journal**: B2 does not replace the conditional store interface. Do not point the S3 configuration below at B2 or override its versioning check. [ADR 0005](../../docs/architecture/adr/0005-b2-version-aware-archives.md) records the control/CAS, lifecycle and hosted gates. The configuration below describes the existing strictly unversioned S3 path, not a provisioned B2 deployment.
+
 ## Install and protect configuration
 
 Use Node **24.21.0**, then run from the repository root:
