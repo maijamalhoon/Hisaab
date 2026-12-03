@@ -1,0 +1,47 @@
+# Private scheduled capture
+
+Source preparation only; no Vercel project/deployment/schedule or database
+credential is provisioned. Use a dedicated Hisaab recovery project in the
+owner-verified Hobby account. Existing projects share its quotas and must be
+included in the capacity budget. No card, billing upgrade or paid trial.
+
+The configuration uses new Vercel Schedules, not legacy Hobby daily Cron:
+one private schedule/v1beta function every 15 minutes. Hobby has a 15-minute
+jitter window and 5,000 shared runs per billing period, including manual runs.
+Function failures have no provider retry. The handler allows three serial
+attempts of at most 55 seconds with 30/60-second waits and a 275-second overall
+signal, under the 300-second platform limit. PostgreSQL closes on cancellation,
+interrupting queries and rolling back an active transaction. An aborted/late
+result cannot be reported healthy. Atomic control publication handles duplicates
+and concurrent invocations; no financial command is replayed.
+
+Run npm ci --ignore-scripts then npm test here. The pretest builds only the
+reviewed relative operations/shared source into dist; package dependencies remain
+external and pinned. The SDK rejects ordinary requests before the callback.
+Five focused groups cover configuration/project/role/driver/database boundaries,
+retry/redaction, warning handling, cancellation and the real schedule SDK.
+The backend contract suite separately verifies active-query cancellation and
+rollback against real isolated PostgreSQL.
+
+Production capture is disabled unless HISAAB_CAPTURE_ENABLED is exactly true
+and all protected configuration validates. Configure the explicit B2/D1/journal
+drivers from the operations runbook, the independently preserved archive/journal
+keys, scoped writer/archive-role tokens and HISAAB_OPERATIONS_DB_URL. Only the
+exact project database or project-bound Supabase pooler is accepted; certificate
+verification cannot be weakened through sslmode. No secrets belong in source,
+command arguments or logs. No production healthy head is written during setup.
+
+Before deployment, verify the built function has its private schedule trigger
+and the project root is recovery/job, with source files outside that root
+included for the reviewed build. Preview schedules start inactive; do not enable
+or promote to Production until migration inventory/recovery copy/rollback,
+canonical deployment, current independent journal continuity and protected
+configuration are verified. Never make the capture function a public fallback.
+After deployment, prove scheduled execution/readback, duplicate/lost-ack behavior,
+CPU/memory/runtime and shared quota use. The independent five-minute monitor,
+weekly full verify, before-restore full verification, current revocation union,
+physical-copy retention and one-hour RPO remain separate acceptance gates.
+
+Primary documentation: [private functions](https://vercel.com/docs/schedules/quickstart),
+[handling failures](https://vercel.com/docs/schedules/handle-runs),
+[Hobby limits](https://vercel.com/docs/schedules/limits).

@@ -23,7 +23,7 @@ import {
 } from "../../supabase/operations/incremental_backup.mjs";
 import { MemoryStore } from "../../supabase/operations/test/support/memory_archive_store.mjs";
 import { RevocationJournal } from "../../supabase/functions/_shared/revocation_journal.mjs";
-import { reconcileDeletions } from "../../supabase/operations/recovery_worker.mjs";
+import { reconcileDeletions, endDatabaseOnAbort } from "../../supabase/operations/recovery_worker.mjs";
 const root = path.dirname(fileURLToPath(import.meta.url));
 globalThis.self = globalThis;
 await import("../../supabase/functions/finance-sync/engine.js");
@@ -930,6 +930,34 @@ try {
       );
     },
   );
+  await check("recovery cancellation disconnects a running PostgreSQL query and rolls back its transaction", async () => {
+    await db.query("CREATE TABLE public.hisaab_abort_probe (value integer)");
+    const client = new pg.Client({ host: "127.0.0.1", port: 56443, user: "test_admin",
+      password: "synthetic-only", database: "postgres", application_name: "hisaab-abort-contract" });
+    const controller = new AbortController();
+    await client.connect();
+    const detach = endDatabaseOnAbort(client, controller.signal);
+    let rejected = false;
+    const running = client.query("BEGIN; INSERT INTO public.hisaab_abort_probe VALUES (1); SELECT pg_sleep(15)")
+      .catch(() => { rejected = true; });
+    try {
+      let active = false;
+      for (let i = 0; i < 50; i++) {
+        const state = await db.query("SELECT count(*)::int n FROM pg_stat_activity WHERE application_name = 'hisaab-abort-contract' AND wait_event = 'PgSleep'");
+        if (state.rows[0].n === 1) { active = true; break; }
+        await new Promise(resolve => setTimeout(resolve, 20));
+      }
+      assert(active, "query reached real server sleep");
+      const start = Date.now();
+      controller.abort();
+      await running;
+      assert(rejected && Date.now() - start < 2000, "active query was interrupted promptly");
+      assert((await db.query("SELECT count(*)::int n FROM public.hisaab_abort_probe")).rows[0].n === 0,
+        "interrupted transaction rolled back");
+    } finally {
+      detach(); await client.end(); await db.query("DROP TABLE public.hisaab_abort_probe");
+    }
+  });
   await fs.writeFile(
     path.join(root, "../../docs/feasibility/canonical-sync-results.json"),
     JSON.stringify(

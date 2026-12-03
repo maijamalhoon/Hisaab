@@ -185,3 +185,20 @@ control package's three runtime/privacy/Windows DPAPI groups, frozen-lock Edge
 typecheck and four actual Deno HTTP groups also pass. The preceding independent
 control checkpoint 7d48a69 passed complete CI run 47083264662. Canonical Supabase
 source is still not deployed; all app readiness flags remain false.
+
+## Private scheduled-job preparation
+
+The existing Vercel Hobby account is now verified through its displayed owner
+Gmail, GitHub username and authenticated CLI identity. It is the owner's account,
+with other unrelated projects; those resources are not modified and their usage
+shares the Hobby quota. No new signup or CLI access grant was needed.
+
+The dedicated job source now uses a private new-Schedules function every 15
+minutes, configuration disabled by default, strict project/database/role binding,
+three serial attempts with linked 55-second cancellation and 30/60-second waits,
+and fixed redacted diagnostics. Five focused tests and the source bundle pass.
+An eleventh real local PostgreSQL contract proves abort closes an active query
+promptly and rolls back its open transaction. This is preparation, not a deployed
+or running recovery schedule. Protected live DB configuration, canonical migration
+inventory/recovery-copy/rollback, runtime measurements and monitored execution
+remain required.

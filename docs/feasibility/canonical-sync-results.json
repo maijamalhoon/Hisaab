@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-02T14:13:06.760Z",
+  "checkedAt": "2026-12-03T10:32:12.353Z",
   "results": [
     {
       "name": "anonymous and direct financial mutation denied",
@@ -18,7 +18,7 @@
       "status": "PASS"
     },
     {
-      "pilotRoundTripMs": 676,
+      "pilotRoundTripMs": 259,
       "limitation": "Local sequential PostgreSQL, not hosted concurrent capacity proof"
     },
     {
@@ -34,11 +34,11 @@
       "status": "PASS"
     },
     {
-      "restoreDurationMs": 176,
-      "checkpoint": "2026-12-02T14:13:05.511Z",
-      "archiveBytes": 3804,
+      "restoreDurationMs": 51,
+      "checkpoint": "2026-12-03T10:31:56.737Z",
+      "archiveBytes": 3782,
       "rawSnapshotBytes": 59486,
-      "estimatedThirtyDayUploadBytesAt15Minutes": 10955520,
+      "estimatedThirtyDayUploadBytesAt15Minutes": 10892160,
       "estimatedThirtyDayDatabasePayloadBytesAt15Minutes": 171319680,
       "capacityLimitation": "Synthetic sparse data; excludes SQL/protocol overhead, storage readback, normal sync, photos at pilot scale and retries. Compression occurs after the database query.",
       "recoveryNegativeControls": [
@@ -69,6 +69,10 @@
     },
     {
       "name": "segmented checkpoint restores exact history and receipts with independent revocation and fresh epoch",
+      "status": "PASS"
+    },
+    {
+      "name": "recovery cancellation disconnects a running PostgreSQL query and rolls back its transaction",
       "status": "PASS"
     }
   ],

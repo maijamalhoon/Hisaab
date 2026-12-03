@@ -68,6 +68,13 @@ function storeFromEnvironment(signal, purpose = "ARCHIVE") {
   });
 }
 
+export function endDatabaseOnAbort(db, signal) {
+  const stop = () => { void db.end().catch(() => {}); };
+  if (signal.aborted) stop();
+  else signal.addEventListener("abort", stop, { once: true });
+  return () => signal.removeEventListener("abort", stop);
+}
+
 // Finish requests that were durably journaled before a database outage or a
 // lost response. The periodic worker makes completion independent of a device.
 export async function reconcileDeletions(db, source) {
@@ -121,7 +128,7 @@ export async function execute(
     key: process.env.HISAAB_SERVICE_BACKUP_KEY,
     recoveryId: process.env.HISAAB_RECOVERY_ID,
   };
-  let db;
+  let db, detachDatabaseAbort;
   try {
     if (["download-revocations", "initialize-journal"].includes(command)) {
       const journal = new RevocationJournal({
@@ -190,6 +197,8 @@ export async function execute(
       query_timeout: 35000,
       application_name: "hisaab-recovery",
     });
+    detachDatabaseAbort = endDatabaseOnAbort(db, operationSignal);
+    operationSignal.throwIfAborted();
     await db.connect();
     const journalStore = storeFactory(operationSignal, "JOURNAL");
     try {
@@ -208,6 +217,7 @@ export async function execute(
       forceRefresh: command === "refresh",
     });
   } finally {
+    detachDatabaseAbort?.();
     await db?.end();
     store.close();
   }

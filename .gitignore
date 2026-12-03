@@ -30,6 +30,8 @@ artifacts/
 **/.dev.vars
 **/.dev.vars.*
 **/.wrangler/
+**/.vercel/
+recovery/job/dist/
 **/key.properties
 *.jks
 *.keystore

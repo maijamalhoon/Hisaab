@@ -57,6 +57,10 @@ jobs:
           npm ci --ignore-scripts --prefix ../recovery/control
           npm test --prefix ../recovery/control
           npm run check --prefix ../recovery/control
+      - name: Verify private scheduled capture
+        run: |
+          npm ci --ignore-scripts --prefix ../recovery/job
+          npm test --prefix ../recovery/job
 
   protected-operations-windows:
     # Standard public-repository runner; no real provider credentials or uploads.
