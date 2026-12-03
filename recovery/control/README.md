@@ -50,11 +50,10 @@ Unknown 404s, quota, corruption and network errors never become absence.
 | monitor | Encrypted control/reference reads and bounded listings | None |
 | operator | Encrypted control/reference reads and bounded listings | Create journal identity; create/CAS restore generation |
 
-Values use canonical base64 transport, maximum 16 KiB decoded; clients supply
-archive references with an optional 13-digit capture-time prefix before the
+Reference keys accept an optional 13-digit capture-time prefix before the
 64-digit opaque hash. The combined transport always uses the timed form; legacy
 untimed references remain available for disposable control probes.
-Values contain
+Values use canonical base64 transport, maximum 16 KiB decoded, containing
 authenticated encrypted bytes. Base64 alone is not encryption. Create accepts
 `{key,value}` and returns a record or HTTP 412 for an existing key. CAS accepts
 `{key,value,etag}`; only one concurrent matching revision can succeed. Removal

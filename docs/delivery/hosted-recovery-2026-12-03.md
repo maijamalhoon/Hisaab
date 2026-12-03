@@ -177,3 +177,11 @@ changed-owner verification, competing publication, retention/orphans, interrupte
 deletion, missing/corrupt settings, provider-erased references and operator epochs.
 Production capture, scheduled execution, independent monitoring and hosted restore
 acceptance remain pending. The complete Windows operations suite passes 82 groups.
+
+The timed-reference Worker update at source checkpoint 3ea2da0 was deployed as
+version 3f15961e-afb0-48b7-b3fe-d75a4d69d869. The timed live reference probe passed
+again at 10:24:44 UTC with the same journal/registry and zero revocations. The
+control package's three runtime/privacy/Windows DPAPI groups, frozen-lock Edge
+typecheck and four actual Deno HTTP groups also pass. The preceding independent
+control checkpoint 7d48a69 passed complete CI run 47083264662. Canonical Supabase
+source is still not deployed; all app readiness flags remain false.

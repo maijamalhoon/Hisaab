@@ -8,6 +8,9 @@
   "registryId": "656a2090-8e8a-440e-83a9-cf3127cc5a66",
   "initialWorkerVersionId": "2bd2158f-f00c-4bbd-ba9a-0781d315d7be",
   "activeVersionPrefixAfterSecretInstall": "f3db5ea7",
+  "timedReferenceWorkerVersionId": "3f15961e-afb0-48b7-b3fe-d75a4d69d869",
+  "timedReferenceSourceCheckpoint": "3ea2da0",
+  "timedReferenceLiveProbeAtUtc": "2026-12-03T10:24:44.239Z",
   "deployedWorkerSourceCheckpoint": "fd17a42cbb8b4f64f4033c9f1871d4a479acd957",
   "schemaReadback": {
     "beforeSchemaUserTables": 0,

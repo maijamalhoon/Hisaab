@@ -62,7 +62,7 @@ try {
       const unknownOwner = randomUUID();
       assert.equal(await edge.get(unknownOwner), null);
       phase = "encrypted-reference";
-      const key = `hisaab/${recoveryId}/archive-refs/${randomBytes(32).toString("hex")}.hisaab-service`;
+      const key = `hisaab/${recoveryId}/archive-refs/${Date.now()}-${randomBytes(32).toString("hex")}.hisaab-service`;
       const encrypted = await operator.encode({ format: "hisaab-disposable-control-probe", nonce: randomUUID() });
       let created = false;
       try {
