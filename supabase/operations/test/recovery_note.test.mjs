@@ -1,0 +1,70 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+test(
+  "Windows recovery-note keys survive retry/corruption and redirected reveal is always denied",
+  {
+    skip: process.platform !== "win32",
+  },
+  async () => {
+    const temp = await fs.mkdtemp(path.join(os.tmpdir(), "hisaab-note-dpapi-"));
+    const directory = path.join(temp, "Hisaab", "Operations");
+    const target = fileURLToPath(
+      new URL("../recovery-note.ps1", import.meta.url),
+    );
+    const invoke = (args) =>
+      spawnSync(
+        "pwsh.exe",
+        ["-NoProfile", "-NonInteractive", "-File", ...args],
+        {
+          encoding: "utf8",
+          timeout: 15000,
+          env: { ...process.env, LOCALAPPDATA: temp },
+        },
+      );
+    try {
+      const setup = invoke([
+        fileURLToPath(new URL("./recovery_note_harness.ps1", import.meta.url)),
+        directory,
+      ]);
+      assert.ifError(setup.error);
+      assert.equal(setup.status, 0, setup.stderr);
+      const first = invoke([target, "-Action", "Prepare"]);
+      assert.ifError(first.error);
+      assert.equal(first.status, 0, first.stdout);
+      const file = path.join(
+        directory,
+        "hisaab-service-archive-key-v1.dpapi.json",
+      );
+      const before = await fs.readFile(file);
+      assert.equal(invoke([target, "-Action", "Prepare"]).status, 0);
+      assert.deepEqual(await fs.readFile(file), before);
+      const reveal = invoke([target, "-Action", "SaveAndVerify"]);
+      assert.equal(reveal.status, 1);
+      assert.ok(!reveal.stdout.includes("a".repeat(64)));
+      assert.ok(!reveal.stdout.includes("b".repeat(64)));
+      assert.equal(reveal.stderr, "");
+      assert.deepEqual(await fs.readFile(file), before);
+      await fs.writeFile(
+        file,
+        '{"format":"hisaab-service-archive-key-dpapi-v1","keyDpapi":"corrupt"}',
+      );
+      const corrupt = await fs.readFile(file);
+      assert.equal(invoke([target, "-Action", "Prepare"]).status, 1);
+      assert.deepEqual(await fs.readFile(file), corrupt);
+      await assert.rejects(
+        fs.stat(path.join(directory, "owner-recovery-note.receipt.json")),
+        { code: "ENOENT" },
+      );
+    } finally {
+      assert.equal(path.dirname(path.resolve(temp)), path.resolve(os.tmpdir()));
+      assert.ok(path.basename(temp).startsWith("hisaab-note-dpapi-"));
+      await fs.rm(temp, { recursive: true, force: true });
+    }
+  },
+);

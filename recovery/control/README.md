@@ -151,4 +151,3 @@ secret digests against the intended values and preserves provider-managed keys.
 Run the four control tests before this explicit operator action. Platform JWT
 verification remains enabled for finance-sync. Its live unauthenticated checks
 do not establish valid-owner journal/sync acceptance.
-

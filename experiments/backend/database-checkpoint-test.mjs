@@ -65,9 +65,12 @@ try {
       [name.slice(0, 14), name.slice(15, -4), [sql]],
     );
   }
-  const owner=randomUUID();
+  const owner = randomUUID();
   await db.query("INSERT INTO auth.users VALUES($1)", [owner]);
-  await db.query("INSERT INTO auth.sessions VALUES($1,$2,'2030-01-01T12:34:56Z')",[randomUUID(),owner]);
+  await db.query(
+    "INSERT INTO auth.sessions VALUES($1,$2,'2030-01-01T12:34:56Z')",
+    [randomUUID(), owner],
+  );
   await db.query("SET TIME ZONE 'Asia/Karachi'");
   const checkpoint = {
     capturedAt: new Date().toISOString(),
@@ -116,6 +119,80 @@ try {
   await assert.rejects(deployReviewedMigrations(db, checkpoint, plan));
   console.log(
     "PASS exact rollout denies clients and reconciles lost acknowledgements without replay",
+  );
+  const workerSql = await fs.readFile(
+    new URL(
+      "../../supabase/migrations/20261203114728_archive_worker_access.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  await db.query("BEGIN");
+  await db.query(workerSql);
+  await db.query("ROLLBACK");
+  assert.equal(
+    (await db.query(
+      "SELECT count(*)::int AS n FROM pg_roles WHERE rolname='hisaab_archive_worker'",
+    )).rows[0].n,
+    0,
+  );
+  await db.query(workerSql);
+  const role = (await db.query(
+    "SELECT rolcanlogin,rolsuper,rolcreatedb,rolcreaterole,rolinherit,rolreplication,rolbypassrls,rolconnlimit FROM pg_roles WHERE rolname='hisaab_archive_worker'",
+  )).rows[0];
+  assert.deepEqual(role, {
+    rolcanlogin: false,
+    rolsuper: false,
+    rolcreatedb: false,
+    rolcreaterole: false,
+    rolinherit: false,
+    rolreplication: false,
+    rolbypassrls: false,
+    rolconnlimit: 2,
+  });
+  await db.query(
+    "INSERT INTO hisaab.sync_spaces(owner_id,cursor) VALUES($1,9007199254740993)",
+    [owner],
+  );
+  await db.query("SET ROLE hisaab_archive_worker");
+  assert.equal(
+    (await db.query("SELECT cursor::text FROM hisaab.sync_spaces")).rows[0]
+      .cursor,
+    "9007199254740993",
+  );
+  await db.query("SELECT * FROM hisaab.sync_receipts");
+  await db.query("SELECT * FROM hisaab.deletion_register");
+  for (
+    const sql of [
+      "UPDATE hisaab.sync_spaces SET cursor=0",
+      "SELECT * FROM auth.users",
+      "SELECT * FROM auth.sessions",
+      "DROP TABLE hisaab.sync_spaces",
+    ]
+  ) {
+    await assert.rejects(db.query(sql), (error) => error.code === "42501");
+  }
+  assert.equal(
+    (await db.query(
+      "SELECT has_function_privilege(current_user,'public.hisaab_finalize_account_deletion(uuid,timestamptz)','EXECUTE') AS allowed",
+    )).rows[0].allowed,
+    true,
+  );
+  assert.equal(
+    (await db.query(
+      "SELECT has_function_privilege(current_user,'public.hisaab_sync_commit(uuid,uuid,text,text,bigint,jsonb,jsonb)','EXECUTE') AS allowed",
+    )).rows[0].allowed,
+    false,
+  );
+  await db.query("RESET ROLE");
+  await db.query("SET ROLE authenticated");
+  await assert.rejects(
+    db.query("SELECT * FROM hisaab.sync_spaces"),
+    (error) => error.code === "42501",
+  );
+  await db.query("RESET ROLE");
+  console.log(
+    "PASS archive worker keeps forced RLS and exact reads while financial writes and Auth access remain denied",
   );
 } finally {
   await db?.end().catch(() => {});

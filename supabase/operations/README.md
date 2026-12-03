@@ -26,6 +26,16 @@ migrations. It does not enable client sync, deploy Edge or install the operator
 credential into runtime. Local copies/DPAPI alone do not prove independent escrow
 or hosted disaster recovery.
 
+The owner chose an independent password-manager secure note for recovery-key
+escrow. `recovery-note.ps1 -Action Prepare` exclusively creates a distinct archive
+key under current-user DPAPI and validates existing journal/checkpoint keys.
+`-Action SaveAndVerify` requires the owner's interactive console: it reveals the
+recovery JSON locally, asks for a masked readback from the saved note, and records
+only a non-secret receipt after exact verification and explicit owner attestation.
+Redirected/agent/CI reveal is rejected before decryption. Existing or corrupt
+keys are preserved on retries. This receipt is owner save/readback evidence,
+not a physical disaster restore or a retention proof. No secret belongs in chat.
+
 Use Node **24.21.0**, then run from the repository root:
 
 ```shell

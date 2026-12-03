@@ -77,6 +77,8 @@ jobs:
         run: node --test supabase/operations/test/provision_b2_key.test.mjs
       - name: Verify protected control keys with Windows DPAPI
         run: node --test recovery/control/test/protected-control.test.mjs
+      - name: Verify owner recovery note and redirected-reveal denial
+        run: node --test supabase/operations/test/recovery_note.test.mjs
 
   android-build:
     runs-on: ubuntu-latest

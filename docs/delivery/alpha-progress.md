@@ -294,3 +294,25 @@ See [observations](hosted-recovery-2026-12-03.md) and
 [rollback runbook](database-rollout-runbook.md). Two failed rehearsal folders
 remain protected after automatic review rejected their cleanup; do not count
 all-copy cleanup as complete.
+
+## Hosted backend checkpoint — 2026-12-03
+
+Canonical/journal migrations are now deployed atomically with their verified
+encrypted preimage. All five history entries, 15 forced-RLS tables, client denial,
+server grants and unchanged existing Auth data passed live checks. finance-sync
+version 1 is ACTIVE with JWT verification on, scoped D1 journal settings verified
+by provider digests, and anonymous/invalid-token HTTP 401s. Valid-owner/native
+sync remains untested. Checkpoint 103842f passed complete CI run 47099773572;
+7862c3a also passed run 47098117839.
+
+A sixth, **unapplied** migration now prepares a separate NOLOGIN/NOBYPASSRLS
+archive worker with only three table SELECT policies and narrow finalization.
+The job rejects postgres/operator principals. Five real-PostgreSQL rollout/role
+groups and six job groups pass; the complete existing 11 canonical contracts
+also pass. The protected owner-note helper validates independent recovery keys,
+refuses redirected reveal and preserves key material on retry/corruption in a
+real Windows DPAPI test. The owner chose a password-manager secure note; the
+independent-save/readback receipt is still required. Production capture, alerts,
+hosted restore/retention and native/pilot acceptance remain open. Four failed
+local rehearsal directories are preserved; two were in the rejected cleanup
+attempt. No merge, release, signed upgrade or one-hour RPO is claimed.

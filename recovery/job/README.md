@@ -32,6 +32,14 @@ exact project database or project-bound Supabase pooler is accepted; certificate
 verification cannot be weakened through sslmode. No secrets belong in source,
 command arguments or logs. No production healthy head is written during setup.
 
+The validator now also requires the dedicated `hisaab_archive_worker` principal,
+database `postgres`, and port 5432. Operator/postgres credentials are rejected.
+The reviewed access migration creates a NOLOGIN/NOBYPASSRLS role with SELECT
+policies only on the three recovery tables and the narrow deletion-finalizer
+EXECUTE grants. It does not create a password or grant client-role membership.
+The role migration/credential still need their separate protected hosted rollout;
+source tests do not prove a live runtime connection.
+
 Before deployment, verify the built function has its private schedule trigger
 and the project root is recovery/job, with source files outside that root
 included for the reviewed build. Preview schedules start inactive; do not enable

@@ -330,3 +330,28 @@ Four failed rehearsal directories are protected locally; automatic review reject
 the attempted removal of two of them. The earlier references to two folders
 describe that rejected action, not a completed inventory/cleanup result.
 [Hosted evidence](../feasibility/hosted-canonical-deployment-2026-12-03.json).
+
+## Worker access and owner escrow preparation
+
+The CLI-generated 20261203114728_archive_worker_access migration remains
+**unapplied**. It creates a separate NOLOGIN/NOBYPASSRLS/NOINHERIT principal,
+two-connection limit, three explicit recovery-table SELECT policies and only
+the narrow journal-finalization RPC grants. Real PostgreSQL verifies rollback
+of role creation, exact int64 reads through forced RLS, client isolation and
+denial of financial updates, Auth/session reads and schema deletion. The job's
+six groups now reject operator/postgres credentials and foreign database/ports.
+No runtime login/password has been provisioned.
+
+The owner selected an independent password-manager secure note. The local
+helper has prepared a separate stable archive encryption key under current-user
+DPAPI and validates the existing journal/operator/checkpoint recovery material.
+Interactive owner reveal plus masked readback are required to create its
+non-secret escrow receipt; piped/redirected reveal is blocked before decryption.
+A Windows DPAPI test proves retry/corruption preservation and redirected-reveal
+denial. Independent account save/readback is still pending; this step has not
+enabled production capture or claimed a physical disaster recovery test.
+
+The deployed backend checkpoint 103842f passed full CI run 47099773572. This
+subsequent access/escrow preparation needs its own CI. Platform Auth settings,
+identity mappings, hosted deletion/recovery drills, independent five-minute
+monitoring, local-copy/provider retention and measured free capacity remain gates.
