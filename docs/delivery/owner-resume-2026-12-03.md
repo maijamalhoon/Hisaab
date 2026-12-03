@@ -1,0 +1,94 @@
+# Owner resume: protected recovery and native acceptance
+
+The code checkpoint and all automated checks are not release acceptance.
+Continue in the existing checkout/branch; do not create a substitute project,
+delete original records, regenerate existing keys or enable billing.
+
+## First owner-only step: saved recovery note
+
+The password-manager note was saved, but its hidden readback receipt is missing.
+The improved helper accepts the entire copied JSON, including wrapped lines.
+In an owner-controlled PowerShell console, from the repository, run:
+
+```powershell
+pwsh -NoProfile -File supabase/operations/recovery-note.ps1 -Action VerifySavedNote
+```
+
+Copy the **whole saved note, from its first `{` to its final `}`**, not the note
+title or a single key. Paste only into the helper's hidden prompt, finish with
+Enter twice and complete its `SAVED` attestation. Do not paste it into chat or
+send a screenshot. It contains `archiveKey`, `revocationKey`,
+`controlOperatorToken`, `databaseCheckpointKey` and destination metadata. An
+incorrect/partial paste must preserve existing keys; it is not a reason to
+reset them. The health key is derived from existing material and requires no
+new independent master secret.
+
+An owner-controlled alert destination and private support route still need to
+be selected. The Gmail OTP test mailbox is not automatically a public support
+address. Use protected local prompts for provider secrets; never reuse control
+tokens as notification credentials. Validate actual owner receipt and recovery
+notifications, not just a successful provider response.
+
+## Finish hosted recovery before financial cloud acceptance
+
+The eighth migration and Edge v5 are deployed. The independent health Worker
+is staged with empty health tables, no financial head and monitoring disabled.
+The restricted archive database role remains NOLOGIN; no runtime password is
+configured. Vercel capture and its 15-minute schedule remain inactive.
+
+After verified escrow/alert setup, configure only the restricted worker runtime,
+run encrypted exact-version capture/readback, prove scheduled execution and
+bounded retries, and measure CPU, request counts, storage/traffic and caps.
+Activate the separate five-minute monitor only after those checks. Exercise
+45/60-minute freshness, stopped monitor, corruption/quota/outage, delivery
+failure/retry and recovery. Then drill a clean restore with verified Auth UUID
+mapping, fresh epoch, current independent revocation union and exact receipts.
+All-copy deletion/retention, including preserved private rehearsal copies,
+remains an acceptance gate. App/owner admission flags must stay closed until
+these prerequisites pass; admit the exact owner UUID first, not a matching email.
+
+## Native APK selection and data preservation
+
+Inventory installed package IDs, versions, signing certificates and actual
+records before choosing an APK. The historical public 0.1.1 package is
+`app.hisaab.hisaab.alpha`, certificate
+`85e8d7d4622606280f36b0b09592a51b0210648f1b0b0460b22fde06f8dda24e`.
+Review builds use `app.hisaab.hisaab.alpha.review` and their separate certificate.
+Production is `app.hisaab.hisaab`, certificate
+`ef1adc4bedff08632d1a039d2e5e539df35de85117f1e286beb40ac4ad86222b`.
+Different application IDs are separate Android vaults, not in-place updates.
+Do not uninstall/clear an original to work around incompatibility or claim an
+automatic cross-app migration. Preview verified supported migration/export
+paths against the actual installed version and preserve original copies.
+
+The old production-signed 0.2 baseline is preserved locally with SHA-256
+`799e67ec62a2a79b6fa112cbc35ac054f301794cd991cad404644a2a7e7a1318`.
+Use it only for a controlled empty-device/profile upgrade test or where it is
+already the installed version. Never install an older baseline over newer real
+records. A fresh installation alone does not prove in-place upgrade safety.
+The current owner QA APK must pass manifest/ABI/original-certificate checks;
+it is now verified locally as `artifacts/Hisaab-0.2.0-owner-qa.apk`, SHA-256
+`fc24d2fe704e99d6f5662e7687712e6decdfb0b6c45e9fe5037b04b3396aba59`.
+It is not uploaded to Releases or installed automatically. Email/Google QA
+controls may be enabled for native verification while financial sync remains
+disabled. Preserve an independent protected signing-key/password copy before
+publication.
+
+## Final physical and pilot gates
+
+On Redmi 13 plus a second Android, prove OTP expiry/resend/replay/paste/autofill,
+Google cancellation/callback/account linking, lock/background/strong biometrics,
+key invalidation, forgotten-PIN recovery and preserved unsynced originals.
+Financial cloud testing then covers independent/stale edits, lost acknowledgments,
+offline reconnect, force-close/restart, exact totals and no duplicate operations.
+Verify gallery/removal, notification permission/reboot/tap/snooze/privacy,
+TalkBack/contrast/touch targets/200% text/reduced motion and signed upgrade.
+Measure release performance on Redmi 6 or an explicitly agreed physical
+equivalent with a declared dataset. The 100 ms feedback/500 ms save values are
+targets, not passed measurements.
+
+Run the approved ten-person comprehension/task/timing study with actual counts.
+Expansion to 50 remains conditional on measured free capacity; the heavy local
+volume scenario still does not show enough margin. Finish landing visual and
+keyboard checks when supported browser access works, verify privacy/support and
+the final APK/version/checksum, and only then consider public launch/merge.

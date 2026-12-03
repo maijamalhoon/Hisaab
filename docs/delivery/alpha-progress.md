@@ -462,3 +462,49 @@ alerts and stale-monitor detection have local SQL/crypto/runtime coverage.
 Cron/capture remain disabled; owner note readback, actual alert destination,
 hosted CPU/quota/trigger tests, restore/retention and physical/pilot gates remain
 open. A staged derived key is not owner escrow or a healthy backup.
+
+## Owner QA artifact and protected landing — 2026-12-03
+
+Monitor checkpoint 39aef2c passed all required CI jobs in run 47142321494.
+Cloudflare Worker version 233dd84f-a300-4840-b666-d649e01a94ec is deployed with
+the additive health schema and derived health-only secret. Primary readback
+shows zero health/monitor rows, zero financial heads, one existing journal and
+zero revocations. Four-role encrypted-reference/CAS/cleanup regression checks
+still pass. Monitoring's enable flag is false and Cron configuration is empty.
+This is staging, not an operational backup/monitor or RPO pass.
+
+The original production signing material was located in its existing protected
+folder, without printing or regenerating it. The older signed 0.2 baseline is
+preserved. A current owner-only QA APK builds and verifies at 69,072,073 bytes,
+SHA-256 `fc24d2fe704e99d6f5662e7687712e6decdfb0b6c45e9fe5037b04b3396aba59`,
+with the original certificate and all three complete release ABIs. Email and
+Google controls are enabled only in this local QA artifact for native testing;
+financial sync remains disabled. It is neither installed nor uploaded/released.
+[Artifact evidence](../feasibility/owner-qa-apk-2026-12-03.json).
+
+Release inspection corrected the handoff: 0.1.3 is a draft containing a checksum
+file but no APK. Actual public prerelease is 0.1.1. Its downloaded bytes match the
+provider/checksum file, manifest and development signature. Alpha, Review and
+production have different package/certificate identities; do not infer an
+in-place update between them or uninstall an original to bypass a mismatch.
+
+The new static landing has privacy/support pages and an explicitly historical
+download card. It is staged behind All Deployments Vercel Authentication, with
+domain promotion skipped; anonymous requests redirect to login. Authenticated
+page/content/header and external-link checks pass. Documented browser access
+timed out, so website visual/keyboard acceptance remains open. No private test
+mailbox is published as support. [Staging observations](../feasibility/owner-independent-staging-2026-12-03.json).
+
+The revised local 50-owner model includes real wire/asset/compute RPCs, extra
+unchanged polls, wire-state storage and weekly full verification. Heavy-case
+backup plus versioned PostgreSQL reads still total roughly 5.734 GB/month before
+other overhead; it is not safe-Free or hosted capacity evidence. Current primary
+Backblaze pricing lists A/B/C transactions as free; verify the existing caps'
+actual behavior rather than treating older B/C prices as current. No limits were
+relaxed and Event Notifications remain off.
+[Measurements and assumptions](../feasibility/versioned-pilot-capacity-results.json).
+
+The [owner resume guide](owner-resume-2026-12-03.md) preserves the remaining order:
+saved-note readback and alert/support ownership, live recovery/retention/capacity,
+then real native sessions/financial journeys, signed upgrade and tester study.
+No merge, public launch, billing activation or completed physical gate is claimed.

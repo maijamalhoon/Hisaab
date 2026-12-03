@@ -85,5 +85,6 @@
     "app/lib/ui/device_migration_page.dart": "ffe355b45202e1100cf055c51bf56b02f7a9e7830fb89378dbc8ce72a88d8ac7",
     "app/lib/ui/sync_page.dart": "4af845cf0a285288c70a8061072f27c6dfa87cf29b11eb24b05f29f4f92c0523",
     "app/tool/capture_ux_audit_test.dart": "bd2c8f4e2c51a0d8ec5aa06353875add2fc18857ad74990279fa2858ba6396a1"
-  }
+  },
+  "finalVisualReview": "Final four new sync/migration states inspected at 320x568/200% text, first and bottom viewports. Source is unchanged from the full six-configuration renderer pass."
 }
