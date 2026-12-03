@@ -1,17 +1,22 @@
 import fs from "node:fs/promises";
 import {
+  checkpointStage,
   checkpointVersions,
   databaseInventory,
   digest,
 } from "./database_checkpoint.mjs";
 
-export async function reviewedMigrationPlan() {
+export async function reviewedMigrationPlan(versions = checkpointVersions) {
+  const stage = checkpointStage(versions);
+  if (stage < 0) throw Error("Unreviewed migration baseline.");
   const result = [];
   for (
-    const filename of [
-      "20261202062302_canonical_command_sync.sql",
-      "20261202114456_independent_deletion_journal.sql",
-    ]
+    const filename of (stage === 0
+      ? [
+        "20261202062302_canonical_command_sync.sql",
+        "20261202114456_independent_deletion_journal.sql",
+      ]
+      : ["20261203114728_archive_worker_access.sql"])
   ) {
     const sql = await fs.readFile(
       new URL(`../migrations/${filename}`, import.meta.url),
@@ -26,6 +31,48 @@ export async function reviewedMigrationPlan() {
     });
   }
   return result;
+}
+
+export async function verifyArchiveWorkerAccess(db) {
+  const role = (await db.query(
+    "SELECT rolcanlogin,rolsuper,rolcreatedb,rolcreaterole,rolinherit,rolreplication,rolbypassrls,rolconnlimit FROM pg_roles WHERE rolname='hisaab_archive_worker'",
+  )).rows[0];
+  if (
+    !role || role.rolcanlogin || role.rolsuper || role.rolcreatedb ||
+    role.rolcreaterole || role.rolinherit || role.rolreplication ||
+    role.rolbypassrls || role.rolconnlimit !== 2
+  ) throw Error("Worker role verification failed.");
+  const permissions = (await db.query(`SELECT
+    NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname IN ('anon','authenticated','authenticator','service_role')
+      AND pg_has_role(oid,'hisaab_archive_worker','MEMBER')) AS isolated,
+    NOT has_table_privilege('hisaab_archive_worker','auth.users','SELECT') AND
+    NOT has_table_privilege('hisaab_archive_worker','auth.sessions','SELECT') AS auth_denied,
+    NOT EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+      WHERE n.nspname='hisaab' AND c.relkind IN ('r','p') AND
+        (has_any_column_privilege('hisaab_archive_worker',c.oid,'INSERT,UPDATE,REFERENCES') OR
+         has_table_privilege('hisaab_archive_worker',c.oid,'DELETE,TRUNCATE,TRIGGER') OR
+         (c.relname NOT IN ('sync_spaces','sync_receipts','deletion_register') AND
+          has_any_column_privilege('hisaab_archive_worker',c.oid,'SELECT')))) AS only_recovery_reads,
+    has_table_privilege('hisaab_archive_worker','hisaab.sync_spaces','SELECT') AND
+    has_table_privilege('hisaab_archive_worker','hisaab.sync_receipts','SELECT') AND
+    has_table_privilege('hisaab_archive_worker','hisaab.deletion_register','SELECT') AS reads_allowed,
+    NOT has_function_privilege('hisaab_archive_worker','public.hisaab_sync_commit(uuid,uuid,text,text,bigint,jsonb,jsonb)','EXECUTE') AS commit_denied,
+    has_function_privilege('hisaab_archive_worker','public.hisaab_finalize_account_deletion(uuid,timestamptz)','EXECUTE') AND
+    has_function_privilege('hisaab_archive_worker','hisaab.finalize_account_deletion(uuid,timestamptz)','EXECUTE') AS finalizer_allowed
+  `)).rows[0];
+  if (Object.values(permissions).some((value) => value !== true)) {
+    throw Object.assign(Error("Worker grants verification failed."), {
+      failedChecks: Object.entries(permissions).filter(([, value]) =>
+        value !== true
+      ).map(([name]) => name),
+    });
+  }
+  return {
+    noLogin: true,
+    noBypassRls: true,
+    connectionLimit: 2,
+    ...permissions,
+  };
 }
 
 export async function verifyCanonicalDatabase(db) {
@@ -69,15 +116,22 @@ export async function deployReviewedMigrations(
   verifiedPlan,
   now = Date.now(),
 ) {
+  const base = checkpoint.inventory?.migrations?.map((row) => row.version);
+  const stage = checkpointStage(base);
   if (
+    stage < 0 ||
     !Number.isFinite(now) ||
     !Number.isFinite(Date.parse(checkpoint.capturedAt)) ||
     now - Date.parse(checkpoint.capturedAt) > 3600000 ||
     now - Date.parse(checkpoint.capturedAt) < -60000 ||
-    verifiedPlan.length !== 2
+    verifiedPlan.length !== (stage === 0 ? 2 : 1) ||
+    JSON.stringify(verifiedPlan.map((row) => row.version)) !==
+      JSON.stringify(
+        stage === 0 ? ["20261202062302", "20261202114456"] : ["20261203114728"],
+      )
   ) throw Error("Fresh verified checkpoint required.");
   const expected = [
-    ...checkpointVersions,
+    ...base,
     ...verifiedPlan.map((row) => row.version),
   ];
   await db.query("BEGIN");
@@ -122,6 +176,9 @@ export async function deployReviewedMigrations(
       }
     }
     const verification = await verifyCanonicalDatabase(db);
+    const archiveWorker = stage === 1
+      ? await verifyArchiveWorkerAccess(db)
+      : undefined;
     const final = await databaseInventory(db);
     if (
       JSON.stringify(final.migrations.map((row) => row.version)) !==
@@ -143,7 +200,12 @@ export async function deployReviewedMigrations(
       ) throw Error("Identity inventory changed.");
     }
     await db.query("COMMIT");
-    return { alreadyApplied, migrations: final.migrations, verification };
+    return {
+      alreadyApplied,
+      migrations: final.migrations,
+      verification,
+      archiveWorker,
+    };
   } catch (error) {
     await db.query("ROLLBACK").catch(() => {});
     throw error;

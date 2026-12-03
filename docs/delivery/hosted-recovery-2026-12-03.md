@@ -355,3 +355,30 @@ The deployed backend checkpoint 103842f passed full CI run 47099773572. This
 subsequent access/escrow preparation needs its own CI. Platform Auth settings,
 identity mappings, hosted deletion/recovery drills, independent five-minute
 monitoring, local-copy/provider retention and measured free capacity remain gates.
+
+## Archive role deployed without a login
+
+The five-entry canonical state received its own authenticated encrypted preimage
+at 2026-12-03T12:02:01Z. Local restore matches all table digests and definitions,
+and the exact archive role/grants migration passes verification plus transactional
+rollback. The rehearsal now uses the verified vendor pg_ctl for orderly shutdown:
+the embedded package's Windows force-kill leaves a stale postmaster.pid, which
+the cleanup guard correctly refused. New successful rehearsals confirm shutdown
+and remove only their new temporary cluster; six earlier failed private clusters
+remain. The prior cleanup rejection has not been bypassed.
+
+At 12:07:42Z archive_worker_access committed atomically with unchanged identities
+and zero financial data. The hosted history has six entries. Live verification
+proves NOLOGIN/NOBYPASSRLS, two connections, no API-role membership, no Auth reads
+or direct financial writes, exactly the three recovery table SELECT grants, and
+only the narrow finalizer access. Subsequent read-only verification recognizes
+all six migrations. The security advisor now has only its original paid-feature
+password warning; the canonical tables' explicit worker policies preserve client
+denial. finance-sync remains ACTIVE with JWT verification on.
+
+No worker login/password, Vercel runtime credential, active capture, app readiness
+or billing setting changed. Owner note save was reported, but hidden readback
+had not produced its receipt at this checkpoint. VerifyReceipt binds that future
+receipt to the stable current recovery keys. The source worker/escrow checkpoint
+dcdbc1f passed complete CI run 47101092396; the staged rollout extension requires
+its own CI. [Preimage and hosted role proof](../feasibility/hosted-archive-role-2026-12-03.json).

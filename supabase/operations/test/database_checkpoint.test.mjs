@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import {
+  canonicalCheckpointVersions,
   checkpointProject,
   checkpointVersions,
   digest,
@@ -41,6 +42,16 @@ test("operator checkpoint authenticates exact project, full dump and independent
   const wrong = fixture();
   wrong.dumpSha256 = "00".repeat(32);
   assert.throws(() => openCheckpoint(sealCheckpoint(wrong, key), key));
+  const canonical = fixture();
+  canonical.inventory.migrations = canonicalCheckpointVersions.map(
+    (version) => ({ version }),
+  );
+  assert.deepEqual(
+    openCheckpoint(sealCheckpoint(canonical, key), key),
+    canonical,
+  );
+  canonical.inventory.migrations.push({ version: "20261203999999" });
+  assert.throws(() => openCheckpoint(sealCheckpoint(canonical, key), key));
   wrong.dumpSha256 = payload.dumpSha256;
   wrong.inventory.migrations.pop();
   assert.throws(() => openCheckpoint(sealCheckpoint(wrong, key), key));

@@ -1,6 +1,6 @@
 #requires -Version 7.0
 [CmdletBinding()]
-param([ValidateSet('Prepare','SaveAndVerify')][string]$Action='Prepare')
+param([ValidateSet('Prepare','SaveAndVerify','VerifyReceipt')][string]$Action='Prepare')
 $ErrorActionPreference='Stop'
 $directory=Join-Path $env:LOCALAPPDATA 'Hisaab\Operations'
 $keyFile=Join-Path $directory 'hisaab-service-archive-key-v1.dpapi.json'
@@ -66,7 +66,17 @@ try {
     controlOperatorToken=$control.tokens.operator;databaseCheckpointKey=$checkpointKey
   }
   $json=$note | ConvertTo-Json -Compress
-  if ($Action -eq 'Prepare') {
+  $hash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($json))).ToLowerInvariant()
+  if ($Action -eq 'VerifyReceipt') {
+    if ((Get-Item -LiteralPath $receiptFile).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Unexpected receipt path.' }
+    $saved=Get-Content -LiteralPath $receiptFile -Raw | ConvertFrom-Json
+    if ($saved.format -ne 'hisaab-owner-recovery-note-receipt-v1' -or
+        $saved.projectId -ne $note.projectId -or $saved.registryId -ne $note.registryId -or
+        $saved.noteSha256 -cne $hash -or $saved.status -ne 'owner-note-readback-verified' -or
+        $saved.independentSaveOwnerAttested -isnot [bool] -or -not $saved.independentSaveOwnerAttested -or
+        [DateTimeOffset]::Parse($saved.verifiedAt) -gt [DateTimeOffset]::UtcNow.AddMinutes(1)) { throw 'Receipt mismatch.' }
+    $saved | ConvertTo-Json -Compress
+  } elseif ($Action -eq 'Prepare') {
     Write-Host 'Recovery note prepared from existing protected keys. No key is printed or uploaded.'
     Write-Host 'Owner password-manager save/readback remains required. Production capture remains disabled.'
   } else {
@@ -89,7 +99,6 @@ try {
     if ((@($entered.PSObject.Properties.Name | Sort-Object) -join '|') -cne ($expectedNames -join '|')) { throw 'Readback fields differ.' }
     foreach($name in $expectedNames) {if ($entered.$name -cne $note[$name]) {throw 'Readback differs.'}}
     if ((Read-Host 'Is this saved in your independent password-manager account? Type SAVED') -cne 'SAVED') {throw 'Independent save not confirmed.'}
-    $hash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($json))).ToLowerInvariant()
     $receipt=@{format='hisaab-owner-recovery-note-receipt-v1';projectId=$note.projectId;registryId=$note.registryId;
       status='owner-note-readback-verified';verifiedAt=[DateTimeOffset]::UtcNow.ToString('O');
       noteSha256=$hash;independentSaveOwnerAttested=$true;physicalDisasterRestoreTested=$false;secretValuesIncluded=$false}

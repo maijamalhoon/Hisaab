@@ -316,3 +316,15 @@ independent-save/readback receipt is still required. Production capture, alerts,
 hosted restore/retention and native/pilot acceptance remain open. Four failed
 local rehearsal directories are preserved; two were in the rejected cleanup
 attempt. No merge, release, signed upgrade or one-hour RPO is claimed.
+
+## Restricted archive role hosted — 2026-12-03
+
+A fresh five-entry encrypted preimage passed isolated restore and role rollback.
+The archive access migration is now applied: hosted history has six entries,
+with NOLOGIN/NOBYPASSRLS and live verification of recovery-only reads, Auth and
+financial-write denial, and API-role isolation. Client financial access remains
+denied; no runtime password or scheduled capture is configured. The deployed
+role source passed full CI run 47101092396 at dcdbc1f. The new staged helper
+extension and orderly temporary-cluster shutdown need their follow-up CI.
+Owner secure-note hidden readback remains pending. Six earlier failed private
+rehearsal directories remain preserved; all-copy cleanup/retention is unproved.

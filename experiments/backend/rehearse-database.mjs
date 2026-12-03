@@ -13,6 +13,10 @@ import {
   runTool,
   toolEnvironment,
 } from "../../supabase/operations/database_checkpoint.mjs";
+import {
+  reviewedMigrationPlan,
+  verifyArchiveWorkerAccess,
+} from "../../supabase/operations/database_rollout.mjs";
 let cluster, db, directory, started = false, phase = "input";
 const root = path.resolve(
   process.env.LOCALAPPDATA ?? "",
@@ -56,7 +60,30 @@ try {
   directory = path.join(root, `database-rehearsal-${randomUUID()}`);
   await fs.mkdir(directory, { mode: 0o700 });
   const password = randomBytes(32).toString("hex");
-  cluster = new EmbeddedPostgres({
+  // The package's Windows stop uses force-kill and leaves postmaster.pid behind.
+  // Use the verified vendor pg_ctl for an orderly stop of this new cluster only;
+  // its exit hook dispatches through this override without private library state.
+  cluster = new class extends EmbeddedPostgres {
+    async stop() {
+      if (!started) return;
+      await runTool(
+        path.join(
+          config.postgresBin,
+          process.platform === "win32" ? "pg_ctl.exe" : "pg_ctl",
+        ),
+        [
+          "stop",
+          "--pgdata",
+          directory,
+          "--mode=fast",
+          "--wait",
+          "--timeout=15",
+        ],
+        { timeout: 20000 },
+      );
+      started = false;
+    }
+  }({
     databaseDir: directory,
     user: "postgres",
     password,
@@ -144,19 +171,11 @@ try {
   }
   phase = "migration-rollback";
   const migrations = [];
+  const pending = await reviewedMigrationPlan(
+    payload.inventory.migrations.map((row) => row.version),
+  );
   await db.query("BEGIN");
-  for (
-    const name of [
-      "20261202062302_canonical_command_sync.sql",
-      "20261202114456_independent_deletion_journal.sql",
-    ]
-  ) {
-    const sql = await fs.readFile(
-      fileURLToPath(
-        new URL(`../../supabase/migrations/${name}`, import.meta.url),
-      ),
-      "utf8",
-    );
+  for (const { filename: name, sql } of pending) {
     await db.query(sql);
     migrations.push({ name, sha256: digest(sql) });
   }
@@ -167,17 +186,25 @@ try {
     has_function_privilege('service_role','public.hisaab_service_sync_read(uuid,uuid,bigint,integer)','EXECUTE') AS server`))
     .rows[0];
   if (grants.direct || grants.client || !grants.server) throw Error();
+  if (pending.length === 1) await verifyArchiveWorkerAccess(db);
   await db.query("ROLLBACK");
   const after = await databaseInventory(db);
+  phase = "rollback-inventory";
   if (
     JSON.stringify(after) !== JSON.stringify(before) ||
-    (await db.query("SELECT to_regclass('hisaab.sync_spaces') AS spaces"))
-        .rows[0].spaces !== null
-  ) throw Error();
+    (pending.length === 2 &&
+      (await db.query("SELECT to_regclass('hisaab.sync_spaces') AS spaces"))
+          .rows[0].spaces !== null) ||
+    (await db.query(
+        "SELECT count(*)::int AS n FROM pg_roles WHERE rolname='hisaab_archive_worker'",
+      )).rows[0].n !== 0
+  ) throw Object.assign(Error(), { failedChecks: ["rollback-inventory"] });
   await db.end();
   db = null;
+  phase = "local-stop";
   await cluster.stop();
   started = false;
+  phase = "local-cleanup";
   await removeTemporaryCluster();
   console.log(
     JSON.stringify({
@@ -209,6 +236,19 @@ try {
       ? error.category
       : "verification-failed",
     statementKind: error?.statementKind ?? null,
+    failedChecks: Array.isArray(error?.failedChecks)
+      ? error.failedChecks.filter((name) =>
+        [
+          "isolated",
+          "auth_denied",
+          "only_recovery_reads",
+          "reads_allowed",
+          "commit_denied",
+          "finalizer_allowed",
+          "rollback-inventory",
+        ].includes(name)
+      )
+      : [],
   };
   if (directory) {
     await fs.writeFile(

@@ -44,6 +44,13 @@ test(
       const before = await fs.readFile(file);
       assert.equal(invoke([target, "-Action", "Prepare"]).status, 0);
       assert.deepEqual(await fs.readFile(file), before);
+    const receipt=path.join(directory,'owner-recovery-note.receipt.json');
+    const forged=JSON.stringify({format:'hisaab-owner-recovery-note-receipt-v1',projectId:'dbabgqndqrfsjusljmmo',
+      registryId:'656a2090-8e8a-440e-83a9-cf3127cc5a66',status:'owner-note-readback-verified',
+      noteSha256:'0'.repeat(64),independentSaveOwnerAttested:true,verifiedAt:new Date().toISOString()});
+    await fs.writeFile(receipt,forged);
+    assert.equal(invoke([target,'-Action','VerifyReceipt']).status,1);
+    assert.equal(await fs.readFile(receipt,'utf8'),forged);
       const reveal = invoke([target, "-Action", "SaveAndVerify"]);
       assert.equal(reveal.status, 1);
       assert.ok(!reveal.stdout.includes("a".repeat(64)));
@@ -57,10 +64,7 @@ test(
       const corrupt = await fs.readFile(file);
       assert.equal(invoke([target, "-Action", "Prepare"]).status, 1);
       assert.deepEqual(await fs.readFile(file), corrupt);
-      await assert.rejects(
-        fs.stat(path.join(directory, "owner-recovery-note.receipt.json")),
-        { code: "ENOENT" },
-      );
+    assert.equal(await fs.readFile(receipt,'utf8'),forged);
     } finally {
       assert.equal(path.dirname(path.resolve(temp)), path.resolve(os.tmpdir()));
       assert.ok(path.basename(temp).startsWith("hisaab-note-dpapi-"));

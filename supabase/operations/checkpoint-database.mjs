@@ -108,7 +108,9 @@ try {
     const receiptPath = archive.replace(".hisaab-database", ".receipt.json");
     if ((await fs.lstat(receiptPath)).isSymbolicLink()) throw Error();
     const receipt = JSON.parse(await fs.readFile(receiptPath, "utf8"));
-    const plan = await reviewedMigrationPlan();
+    const plan = await reviewedMigrationPlan(
+      payload.inventory.migrations.map((row) => row.version),
+    );
     if (
       receipt.status !== "verified-database-checkpoint" ||
       receipt.projectId !== checkpointProject ||
@@ -148,7 +150,7 @@ try {
       checkpointArchive: path.basename(archive),
       checkpointSha256: digest(readback),
       ...result,
-      edgeDeployed: false,
+      edgeDeploymentChanged: false,
       runtimeCredentialConfigured: false,
       appReadinessChanged: false,
     };

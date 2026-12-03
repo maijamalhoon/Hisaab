@@ -14,6 +14,16 @@ export const checkpointVersions = [
   "20261201105904",
   "20261201110104",
 ];
+export const canonicalCheckpointVersions = [
+  ...checkpointVersions,
+  "20261202062302",
+  "20261202114456",
+];
+export function checkpointStage(versions) {
+  return [checkpointVersions, canonicalCheckpointVersions].findIndex(
+    (expected) => JSON.stringify(versions) === JSON.stringify(expected),
+  );
+}
 const format = "hisaab-database-checkpoint-v1";
 const aad = Buffer.from(`${format}:${checkpointProject}`);
 export const digest = (value) =>
@@ -77,9 +87,8 @@ export function openCheckpoint(bytes, key) {
       result.projectId !== checkpointProject || result.format !== format ||
       !Number.isFinite(Date.parse(result.capturedAt)) ||
       Date.parse(result.capturedAt) > Date.now() + 60000 ||
-      JSON.stringify(
-          result.inventory?.migrations?.map((row) => row.version),
-        ) !== JSON.stringify(checkpointVersions) ||
+      checkpointStage(result.inventory?.migrations?.map((row) => row.version)) <
+        0 ||
       typeof result.dump !== "string" ||
       digest(Buffer.from(result.dump, "base64")) !== result.dumpSha256
     ) invalid();
@@ -281,11 +290,13 @@ export async function captureDatabaseCheckpoint(
   await db.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
   try {
     const inventory = await databaseInventory(db);
+    const stage = checkpointStage(
+      inventory.migrations.map((row) => row.version),
+    );
     if (
-      JSON.stringify(inventory.migrations.map((row) => row.version)) !==
-        JSON.stringify(checkpointVersions) ||
+      stage < 0 ||
       inventory.rows.filter((r) => ["public", "hisaab"].includes(r.schema))
-          .length !== 13 ||
+          .length !== (stage === 0 ? 13 : 15) ||
       inventory.rows.filter((r) => ["public", "hisaab"].includes(r.schema))
         .some((r) => r.count !== "0")
     ) invalid();

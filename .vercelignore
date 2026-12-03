@@ -25,4 +25,7 @@
 /supabase/operations/database_checkpoint.mjs
 /supabase/operations/database_rollout.mjs
 /supabase/operations/checkpoint-database.mjs
+/supabase/operations/prepare-database.mjs
+/supabase/operations/inspect-b2.mjs
+/supabase/operations/build-sync-engine.mjs
 recovery/job/test/**

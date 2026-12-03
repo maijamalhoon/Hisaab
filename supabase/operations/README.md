@@ -35,6 +35,9 @@ only a non-secret receipt after exact verification and explicit owner attestatio
 Redirected/agent/CI reveal is rejected before decryption. Existing or corrupt
 keys are preserved on retries. This receipt is owner save/readback evidence,
 not a physical disaster restore or a retention proof. No secret belongs in chat.
+`-Action VerifyReceipt` revalidates the non-secret receipt against the currently
+protected keys and stable project/registry before any subsequent runtime setup.
+A missing or mismatched receipt fails without revealing or replacing keys.
 
 Use Node **24.21.0**, then run from the repository root:
 

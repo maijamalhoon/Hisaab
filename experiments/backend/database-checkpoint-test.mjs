@@ -136,7 +136,28 @@ try {
     )).rows[0].n,
     0,
   );
-  await db.query(workerSql);
+  await db.query(
+    "UPDATE supabase_migrations.schema_migrations SET statements=$1::text[] WHERE version=$2",
+    [[plan[1].sql], plan[1].version],
+  );
+  const workerCheckpoint = {
+    capturedAt: new Date().toISOString(),
+    inventory: await databaseInventory(db),
+  };
+  const workerPlan = await reviewedMigrationPlan(
+    workerCheckpoint.inventory.migrations.map((row) => row.version),
+  );
+  const workerRollout = await deployReviewedMigrations(
+    db,
+    workerCheckpoint,
+    workerPlan,
+  );
+  assert.equal(workerRollout.archiveWorker.noBypassRls, true);
+  assert.equal(
+    (await deployReviewedMigrations(db, workerCheckpoint, workerPlan))
+      .alreadyApplied,
+    true,
+  );
   const role = (await db.query(
     "SELECT rolcanlogin,rolsuper,rolcreatedb,rolcreaterole,rolinherit,rolreplication,rolbypassrls,rolconnlimit FROM pg_roles WHERE rolname='hisaab_archive_worker'",
   )).rows[0];

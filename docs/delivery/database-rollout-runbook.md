@@ -1,7 +1,7 @@
 # Reviewed empty-pilot database rollout
 
 This operator workflow is restricted to Hisaab project dbabgqndqrfsjusljmmo,
-the three recorded baseline migrations and **zero application rows**. It is not
+the recorded three- or five-migration baseline and **zero application rows**. It is not
 a general production migration or restore tool. The operator credential stays
 in current-user DPAPI outside Git and must never become a scheduled-job credential.
 
@@ -88,3 +88,10 @@ verify UTC inventory stability, changed/stale preimage refusal, all-or-nothing
 failure of the second migration, exact grant denial and lost-ack reconciliation.
 The operations suite additionally verifies encrypted identity binding, tamper
 rejection, fixed native TLS environments, bounded child output and redaction.
+For the three-entry baseline, the reviewed plan is canonical sync plus the
+independent journal. For the five-entry baseline, it is only the archive-worker
+access migration. Unknown baselines never select a generic SQL file. The latter
+rehearsal also verifies NOLOGIN/NOBYPASSRLS, exact recovery-only SELECT grants,
+client-role isolation and narrow finalizer access before applying the same
+atomic rollout protocol. Ordinary read-only operator verification recognizes
+the completed six-entry history; this rollout helper accepts no further stage.
