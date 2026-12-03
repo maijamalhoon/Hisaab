@@ -35,10 +35,29 @@ paid plan, replication or Event Notifications was enabled.
 
 The owner reported generating the Master Application Key; only its public key
 ID/name/capabilities were shared. Its unrestricted scope, key-management and
-retention/bucket mutation rights are unsuitable for runtime. No secret was
-requested in chat, consumed by an operation or committed. No normal scoped
-runtime key has been verified. Prepare a dedicated account/bucket/prefix-bound
-credential through a protected owner workflow before any upload/deployment.
+retention/bucket mutation rights are unsuitable for runtime. The owner later
+entered that master secret only into the reviewed hidden local setup prompt.
+It was used in memory to authenticate, inspect the bucket and create one scoped
+90-day writer key; it was not saved or sent to chat/Git. The new credential is
+restricted to the single bucket/project prefix and verified capabilities, with
+no key-management, bucket mutation, sharing or retention-bypass rights. It is
+stored using Windows current-user DPAPI outside Git.
+
+## Live restricted-key preflight
+
+The read-only inspector opens the scoped DPAPI credential and passes it through
+a private local pipe to the real Node B2 adapter, without arguments, environment
+variables or plaintext temporary files. Authentication, exact one-bucket/prefix
+scope, private access, readable disabled Object Lock/no default retention,
+readable absent replication and both saved 26/1-day lifecycle rules pass.
+
+B2 represents absent replication as `{isClientAuthorizedToRead:true,value:null}`.
+The provider SDK treats that value as empty configuration; the adapter now
+handles that explicit readable absence and still rejects unreadable/missing or
+configured replication. No settings were changed to make preflight pass.
+[Source-bound non-secret evidence](../feasibility/b2-private-preflight-2026-12-03.json).
+The inspector does not upload, delete or read financial objects. Exact-ID
+archive readback/deletion, all-copy retention and capacity remain unverified.
 
 ## Source and CI
 
@@ -53,8 +72,8 @@ using PowerShell's dedicated header-format option. HTTPS/certificate validation,
 redirect rejection and scope checks stay enabled. Eight focused Windows groups
 pass, including five bucket-failure variants and unsafe token rejection. This
 is a diagnosed local transport problem, not evidence of a public/wrong bucket.
-Actual bucket API compatibility and scoped-key creation still require owner
-retry. The master secret was not persisted.
+The owner retry succeeded: scoped-key creation and subsequent Node adapter
+preflight passed. The master secret was not persisted.
 
 Checkpoint `af25fe3` passed the complete
 [CI run 47061526455](https://github.com/maijamalhoon/Hisaab/actions/runs/47061526455),
@@ -68,10 +87,10 @@ The independent [control Worker/client source](../../recovery/control/README.md)
 now connects the encrypted journal through an explicit D1 driver in both Node
 operations and the Deno Edge gate. Eleven Worker groups and eight client/journal
 groups exercise actual local SQLite, registry binding, permissions, crypto,
-concurrency and failure behavior. The integrated suite passed 66 local Node
-tests before the additional opaque-token case, plus frozen-lock Edge typecheck
-and all four Deno HTTP groups on the legacy S3 path. The new focused owner-helper
-suite passes eight cases. No control service is deployed. B2 archive-reference
+concurrency and failure behavior. The complete local operations suite now passes
+69 tests, including two inspection CLI privacy cases and eight owner-helper
+groups, plus frozen-lock Edge typecheck and all four Deno HTTP groups on the
+legacy S3 path. No control service is deployed. B2 archive-reference
 integration, Vercel schedule, independent monitor,
 current-revocation restore, production keys and measured free capacity remain
 unfinished. Auth/sync readiness flags remain false.

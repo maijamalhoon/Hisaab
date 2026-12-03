@@ -1,13 +1,15 @@
 # ADR 0005: Address B2 archive versions explicitly
 
-Status: immutable-object primitive implemented with synthetic HTTP tests;
-control integration and hosted acceptance pending. Date: 2026-12-03.
+Status: immutable-object primitive implemented; live restricted private-access
+preflight verified. Archive/control integration and hosted acceptance pending.
+Date: 2026-12-03.
 
 ## Decision
 
 The approved no-card route uses Backblaze B2 for encrypted financial archives,
 Cloudflare Workers/D1 for small independent control/revocation records, and an
-isolated Vercel scheduled capture job. It is not provisioned. Preserve the S3
+isolated Vercel scheduled capture job. B2 access is configured; the scheduled
+recovery service is not provisioned. Preserve the S3
 adapter's rejection of enabled, suspended and unsupported versioning. B2 is
 versioned storage and cannot be disguised as an unversioned S3 destination.
 
@@ -36,6 +38,11 @@ remain unwired until that complete protocol is implemented and tested.
   retention and no replication configuration. Missing/filtered settings fail.
   Actual response compatibility still needs hosted verification; do not loosen
   checks to make unknown settings pass.
+  Live B2 returned an explicitly readable replication envelope with `value:null`.
+  This means no configuration, matching the provider SDK's empty-value model;
+  an unreadable flag or missing/unknown value still fails. The implementation
+  requires the readable flag to be exactly true for that envelope, rather than
+  adopting the SDK's permissive missing-field defaults.
 - Provider-issued URLs must use HTTPS on recognized Backblaze hosts without URL
   credentials or unexpected ports/paths. Requests reject redirects, bound body
   and metadata sizes, use timeouts/cancellation and suppress provider error text.
@@ -61,18 +68,22 @@ delay, then be verified on the actual account. Custom upload timestamps require
 provider enablement and are not assumed. Retention while the job is stopped,
 deleted-owner copies and all physical/provider copies remain hosted gates.
 
-No B2 account/bucket/key, D1 database/Worker, Vercel schedule, billing, public access
-or deployment was created here. Real exact-ID upload/download, all-version
-deletion, lifecycle readback and measured CPU/runtime/traffic/capacity are required.
+The initial primitive checkpoint created no resources. Subsequent owner setup
+created the private B2 bucket and a restricted DPAPI-protected key, then verified
+scope/privacy/lock/replication/lifecycle through the real adapter. See the
+[source-bound read-only evidence](../../feasibility/b2-private-preflight-2026-12-03.json).
+No D1 deployment, Vercel schedule, billing or public bucket was enabled. Real
+exact-ID upload/download, all-version deletion and measured CPU/runtime/traffic/
+capacity remain required.
 
 ## Evidence
 
-Twelve Node groups cover scope/privacy/configuration failures, credential
+Thirteen Node groups cover scope/privacy/configuration failures, credential
 destination validation, a newer competing name version, tampered identity/bytes,
 reader isolation, paired-cursor inventory, hidden/unfinished copies, verified
 deletion, lost acknowledgements, quota/outage failures and response/cancellation
-bounds. The full operations suite passes 39 tests locally on Node 26.14.0;
-required CI stays pinned to Node 24.21.0. The provider is synthetic HTTP, not B2.
+bounds. These use synthetic HTTP; the separate live preflight covers only
+configuration/authentication. Required CI stays pinned to Node 24.21.0.
 
 Primary documentation checked:
 [authorize](https://www.backblaze.com/apidocs/b2-authorize-account),
@@ -83,3 +94,6 @@ Primary documentation checked:
 [version deletion](https://www.backblaze.com/apidocs/b2-delete-file-version),
 [lifecycle timing](https://www.backblaze.com/docs/cloud-storage-lifecycle-rules),
 [D1 primary reads](https://developers.cloudflare.com/d1/best-practices/read-replication/).
+
+[Provider replication parsing](https://github.com/Backblaze/b2-sdk-python/blob/master/b2sdk/_internal/replication/setting.py)
+corroborates the explicitly readable empty configuration observed on this account.

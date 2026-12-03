@@ -210,10 +210,18 @@ test("B2 checks the replication read-authorization envelope and refuses filtered
     value: { asReplicationSource: null, asReplicationDestination: null },
   };
   await good.client().inspect();
+  const explicitlyEmpty = new NativeB2();
+  explicitlyEmpty.bucket.replicationConfiguration = {
+    isClientAuthorizedToRead: true,
+    value: null,
+  };
+  await explicitlyEmpty.client().inspect();
   for (
     const config of [
       { isClientAuthorizedToRead: false, value: null },
-      { isClientAuthorizedToRead: true, value: null },
+      { value: null },
+      { isClientAuthorizedToRead: true },
+      { isClientAuthorizedToRead: true, value: {} },
       {
         isClientAuthorizedToRead: true,
         value: {

@@ -6,60 +6,43 @@ Updated 2026-12-03. User authorized implementation after confirming the complete
 
 The owner requested the entire approved app, professional GitHub/code/architecture maintenance, then a screen-by-screen/user-flow UX audit with playful purposeful motion. Sequence remains **app/code first → existing Supabase/provider setup → connected Redmi/final testing**. Owner-assisted email/Google configuration has begun; physical acceptance waits for the relevant build. [Open pilot acceptance tracker #2](https://github.com/maijamalhoon/Hisaab/issues/2) preserves the remaining work; it does not reduce the scope.
 
-### Version-aware B2 primitive — 2026-12-03
+### Independent recovery source and B2 setup — 2026-12-03
 
-The bounded Node/Deno control client now binds every request to project/registry
-identity and connects the encrypted journal through explicit `d1` selection in
-operations and Edge source. Eleven Worker and eight client/journal groups cover
-real local SQLite, primary reads, exact encrypted readback, scoped creation/CAS,
-pagination, stale/missing settings and outages. The integrated Node suite passed
-66 tests; frozen-lock Edge typecheck and four actual-handler HTTP groups pass.
-The extra Native-token case brings the focused Windows helper suite to eight
-passing groups. Actual B2 authentication reached the bucket-request stage, where
-PowerShell raised `System.FormatException` before sending its raw Native token;
-the documented header-format fix preserves TLS, redirect and control-character
-checks. Live retry/scoped-key creation, D1 deployment, B2 financial-reference
-publication, scheduled capture/monitoring and hosted acceptance remain open.
-[Evidence](hosted-recovery-2026-12-03.md).
+The private B2 bucket and scoped 90-day writer key now pass the real Node
+adapter's read-only preflight: exact account/bucket/prefix, private access,
+disabled Object Lock, explicitly readable absent replication, and saved 26-day
+hide/one-day delete lifecycle rules. The master secret was used only in the
+owner's hidden local prompt; the new narrow credential is DPAPI-protected outside
+Git. Existing zero-dollar caps are unchanged. No financial object is uploaded.
+[Hosted observations](hosted-recovery-2026-12-03.md),
+[source-bound preflight](../feasibility/b2-private-preflight-2026-12-03.json),
+[owner workflow](../../supabase/operations/B2-OWNER-SETUP.md).
 
-The owner has now created the B2 account. Its dedicated private bucket has
-provider encryption, disabled Object Lock and saved/read-back 26-day hide plus
-one-day delete rules for both financial prefixes. Existing zero-dollar caps
-were left unchanged. No archive is uploaded or scheduled yet. The owner-reported
-master credential is unsuitable for runtime; no secret was shared or consumed.
-[Hosted observations](hosted-recovery-2026-12-03.md).
-
-The independent control Worker prototype adds primary-D1 registry checks,
-role-scoped requests, immutable revocations and atomic conditional publication.
-Eleven groups exercise its actual SQL on local SQLite. It is not deployed or
-connected to the archive/journal. B2 replication envelope/preflight follow-up has
-13 groups; the combined operations suite now has **51 tests**.
-[Control protocol and remaining gates](../../recovery/control/README.md).
-
-The owner credential helper now previews without side effects, creates only one
-bucket/prefix-scoped 90-day key, and saves it using Windows DPAPI outside Git.
-Four initial synthetic-provider tests exercise actual Windows encryption, role
-scopes, quarantine and lost acknowledgements without real credentials. Helper
-checkpoint `47454b2` passed the **55-test** local operations suite and complete
-[CI run 47066220956](https://github.com/maijamalhoon/Hisaab/actions/runs/47066220956),
-including its separate standard public Windows job. The diagnostic follow-up
-adds a non-secret current/final status file and rejects empty input/public key
-IDs before network access. Its status exposed an unnecessary ACL rewrite asking
-for Windows `SeSecurityPrivilege` on an already owner-only directory. The helper
-now verifies/reuses that ACL and changes only DACL/owner when needed, without
-elevation or weakening access. All **six** focused Windows cases pass locally.
-[Owner setup](../../supabase/operations/B2-OWNER-SETUP.md). The real helper has
-not yet verified a real owner credential or provisioned a runtime key. The first
-interactive window was closed without a receipt, so its result is unverified;
-the new status record makes subsequent closed-window outcomes diagnosable.
-
-Native B2 exact-file-ID upload/readback, SHA-256 references, complete version
-inventory and expired all-version deletion now have 12 synthetic HTTP contract
-groups. The full local operations suite passes **39 tests**. The existing S3
-versioning rejection remains unchanged; the B2 primitive has no conditional-write
-facade and is not wired to production. D1 control/CAS integration, accounts,
-hosting, lifecycle/all-copy retention and free-capacity evidence remain open.
+B2 exact-file-ID readback, authenticated SHA-256 references, complete version
+inventory and expired all-version deletion have 13 synthetic HTTP groups.
+The adapter recognizes explicitly authorized empty replication using the
+provider SDK's semantics; unknown/filtered/configured settings still fail.
+The existing S3 versioning rejection is unchanged. B2 has no conditional-write
+facade; archive-reference/CAS integration remains unfinished.
 [ADR 0005](../architecture/adr/0005-b2-version-aware-archives.md).
+
+The bounded Node/Deno control client binds every request to project/registry
+identity and connects the encrypted journal through explicit D1 selection in
+operations and Edge source. Eleven Worker and eight client/journal groups cover
+real local SQLite, primary reads, encrypted readback, scoped creation/CAS,
+pagination, stale/missing settings and outages. The latest local operations suite
+passes **69 tests**, including eight Windows helper and two inspection privacy
+groups. Frozen-lock Edge typecheck and four actual-handler HTTP
+groups pass. Checkpoint `24e2699` passed the complete
+[CI run 47074909883](https://github.com/maijamalhoon/Hisaab/actions/runs/47074909883),
+including Windows DPAPI checks and universal Android verification.
+[Control protocol](../../recovery/control/README.md).
+
+There is no deployed D1 service, archive publication, scheduled capture or
+independent monitor yet. Real encrypted provider upload/readback, complete
+version deletion, current-revocation restore, all-copy retention and measured
+free capacity remain gates. Auth/sync readiness flags remain false; no achieved
+RPO, physical acceptance, release or merge is claimed.
 
 ### Access recovery and hosted authentication — 2026-12-03
 

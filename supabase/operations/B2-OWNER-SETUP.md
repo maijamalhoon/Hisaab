@@ -77,6 +77,15 @@ verify runtime scope/readback and preserve an owner-controlled recovery path.
 Never send the DPAPI file, password or secret to chat. These files are not
 automatically loaded by an app or deployed anywhere.
 
+Read-only verification uses `inspect-b2.ps1 -ReceiptFile <non-secret-receipt>`.
+It validates the protected receipt/path/role, opens the scoped DPAPI credential,
+and sends it to `inspect-b2.mjs` over an anonymous local pipe. No secret appears
+in arguments, environment variables or a plaintext temporary file. The real
+adapter checks live authorization and bucket settings; output contains only
+configuration and fixed diagnostic booleans/codes/source line numbers. This
+command never uploads/deletes/reads financial objects. A successful result is
+private-access/configuration proof, not archive/retention/RPO acceptance.
+
 Eight Windows tests use synthetic B2 responses and real Windows DPAPI: no-effect
 preview, writer/reader scope and encryption round trips, quarantined unexpected
 rights, lost acknowledgement without retry/secret disclosure, and diagnostic

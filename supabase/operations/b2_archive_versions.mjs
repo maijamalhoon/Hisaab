@@ -216,8 +216,7 @@ export class B2ArchiveVersions {
     const replication = bucket?.replicationConfiguration;
     const replicationValue =
       replication && Object.hasOwn(replication, "isClientAuthorizedToRead")
-        ? (replication.isClientAuthorizedToRead === true &&
-            replication.value !== null
+        ? (replication.isClientAuthorizedToRead === true
           ? replication.value
           : undefined)
         : replication;
@@ -236,7 +235,34 @@ export class B2ArchiveVersions {
         replicationValue?.asReplicationDestination !== null
       )) || !Array.isArray(bucket.lifecycleRules) ||
       bucket.lifecycleRules.length > 100
-    ) invalid();
+    ) {
+      const error = Error("B2 archive validation failed.");
+      error.checks = {
+        singleBucket: Array.isArray(result?.buckets) &&
+          result.buckets.length === 1,
+        accountMatches: bucket?.accountId === config.accountId,
+        bucketMatches: bucket?.bucketId === config.bucketId,
+        private: bucket?.bucketType === "allPrivate",
+        lockReadable: lock?.isClientAuthorizedToRead === true,
+        lockDisabled: lock?.value?.isFileLockEnabled === false,
+        defaultModeNull: lock?.value?.defaultRetention?.mode === null,
+        defaultPeriodNull: lock?.value?.defaultRetention?.period === null,
+        defaultPeriodMissing: !!lock?.value?.defaultRetention &&
+          !Object.hasOwn(lock.value.defaultRetention, "period"),
+        replicationPresent: !!bucket &&
+          Object.hasOwn(bucket, "replicationConfiguration"),
+        replicationReadable: replication?.isClientAuthorizedToRead === true,
+        replicationValueNull: replication?.value === null,
+        replicationRawNull: replication === null,
+        noReplicationSource: replicationValue?.asReplicationSource === null,
+        noReplicationDestination:
+          replicationValue?.asReplicationDestination === null,
+        lifecycleArray: Array.isArray(bucket?.lifecycleRules),
+        lifecycleBounded: Array.isArray(bucket?.lifecycleRules) &&
+          bucket.lifecycleRules.length <= 100,
+      };
+      throw error;
+    }
     // Lifecycle timing is recorded for the hosted retention gate, not treated
     // as proof that the provider erased all physical copies within 30 days.
     return {

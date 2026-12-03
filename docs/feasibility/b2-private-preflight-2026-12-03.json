@@ -1,0 +1,47 @@
+{
+  "format": "hisaab-b2-private-preflight-v1",
+  "observedAtUtc": "2026-12-03T09:35:41.7581589Z",
+  "sources": [
+    {
+      "sha256": "385c4348ba6281f3e9d011d6e718cea3a06b68be5c6cb505e8b26a89d5696f0f",
+      "path": "supabase/operations/b2_archive_versions.mjs"
+    },
+    {
+      "sha256": "326457e80427919c8e868488ebf4edbd084c17bf0bae2688d14ca7b1b2f9c3b2",
+      "path": "supabase/operations/inspect-b2.mjs"
+    },
+    {
+      "sha256": "9a14f5d94bc91a7a237c8a7ce9788cc29f1a484b6f58298dbf1a2cfb64d07685",
+      "path": "supabase/operations/inspect-b2.ps1"
+    }
+  ],
+  "credentialRole": "writer",
+  "credentialExpiresAtUtc": "2027-03-03T09:20:37.1730000+00:00",
+  "verification": {
+    "status": "verified-private-b2",
+    "accountId": "69a1f9a5824a",
+    "bucketId": "56292af1efb93aa5a822041a",
+    "prefix": "hisaab/dbabgqndqrfsjusljmmo/",
+    "lifecycleRules": [
+      {
+        "daysFromHidingToDeleting": 1,
+        "daysFromStartingToCancelingUnfinishedLargeFiles": null,
+        "daysFromUploadingToHiding": 26,
+        "fileNamePrefix": "hisaab/dbabgqndqrfsjusljmmo/owners/"
+      },
+      {
+        "daysFromHidingToDeleting": 1,
+        "daysFromStartingToCancelingUnfinishedLargeFiles": null,
+        "daysFromUploadingToHiding": 26,
+        "fileNamePrefix": "hisaab/dbabgqndqrfsjusljmmo/snapshots/"
+      }
+    ]
+  },
+  "financialUploadsPerformed": 0,
+  "backupServiceDeployed": false,
+  "limitations": [
+    "No encrypted archive upload/readback or all-version deletion drill yet",
+    "No achieved RPO, provider physical-copy retention or measured pilot capacity",
+    "No Vercel schedule, D1 deployment or independent monitor provisioned"
+  ]
+}
