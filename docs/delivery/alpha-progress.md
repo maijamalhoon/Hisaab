@@ -51,6 +51,15 @@ or healthy production head was written. Current-revocation restore, all-copy ret
 free capacity remain gates. Auth/sync readiness flags remain false; no achieved
 RPO, physical acceptance, release or merge is claimed.
 
+The isolated Vercel recovery job now has a protected READY Preview and one
+inactive 15-minute private-function schedule in the owner-verified Hobby account.
+Five job groups and an eleventh real PostgreSQL contract verify configuration,
+retries, cancellation and transaction rollback. It has no live DB credential or
+production promotion. The current hosted Hisaab inventory still has only the
+three original migrations, 13 RLS application tables with zero financial rows,
+two Auth users and zero sessions. The owner-only database password step and
+pre-migration recovery copy remain pending. [Job runbook](../../recovery/job/README.md).
+
 ### Access recovery and hosted authentication — 2026-12-03
 
 Forgot PIN now builds a separate encrypted physical copy with a new PIN after

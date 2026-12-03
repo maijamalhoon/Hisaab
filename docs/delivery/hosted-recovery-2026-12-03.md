@@ -202,3 +202,36 @@ promptly and rolls back its open transaction. This is preparation, not a deploye
 or running recovery schedule. Protected live DB configuration, canonical migration
 inventory/recovery-copy/rollback, runtime measurements and monitored execution
 remain required.
+
+## Inactive Vercel preview and current database inventory
+
+Created only the dedicated Hisaab recovery project in the now owner-verified
+Hobby account, with Node 24 and the reviewed monorepo root. The ready Preview
+deployment has private source/logs, Vercel Authentication protection, a private
+function output, no public route and one verified inactive 15-minute static
+schedule. CLI environment selection requires both its deploying user and Git
+branch; querying production or only the user selected no such environment.
+No production promotion, enabled capture, runtime DB credential or healthy
+financial head is configured. [Preview observations](../feasibility/vercel-recovery-preview-2026-12-03.json).
+
+An earlier first deployment failed before build because directory negations in
+the upload allowlist excluded its root. The corrected dry-run contains only
+23 reviewed source paths/directories (147,366 bytes), and the explicit Preview
+deployment succeeds. The CLI-generated local OIDC environment file was removed;
+no credential or application financial data was uploaded.
+
+The current Supabase connector lacks permission to Hisaab, so the existing
+owner-signed-in dashboard supplied read-only inventory instead. It confirms the
+same three applied migrations, 13 application tables with RLS, exact aggregate
+financial rows zero, two Auth users and zero sessions. Canonical spaces are
+absent. No schema, grants, user data, password or session was changed.
+[Inventory observations](../feasibility/hosted-database-inventory-2026-12-03.json).
+The owner has the existing database password. The reviewed local operator helper
+will verify TLS/read-only inventory and protect it using DPAPI outside Git.
+It never deploys a migration or installs that operator credential into runtime.
+
+The complete local operations suite now passes 83 groups, including the new
+database-input privacy check. The job's five groups, control's three groups and
+eleven real PostgreSQL contracts pass. Checkpoint ea003e1 passed all jobs in
+CI run 47088483730, including Android verification; later helper/evidence commits
+require their own CI completion. There is still no signed device upgrade/release.

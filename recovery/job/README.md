@@ -1,8 +1,9 @@
 # Private scheduled capture
 
-Source preparation only; no Vercel project/deployment/schedule or database
-credential is provisioned. Use a dedicated Hisaab recovery project in the
-owner-verified Hobby account. Existing projects share its quotas and must be
+The dedicated Hisaab recovery project and a protected Preview deployment are
+provisioned in the owner-verified Hobby account; its one private schedule is
+verified inactive. No production capture or database credential is provisioned.
+Existing projects share its quotas and must be
 included in the capacity budget. No card, billing upgrade or paid trial.
 
 The configuration uses new Vercel Schedules, not legacy Hobby daily Cron:

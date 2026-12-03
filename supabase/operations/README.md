@@ -12,6 +12,13 @@ The S3 settings below remain for the original strictly unversioned path. Do not 
 
 ## Install and protect configuration
 
+The owner-only database preflight helper accepts the existing Hisaab database
+password through masked local input, checks the exact project session-pooler
+over verified TLS and a read-only transaction, and saves the verified operator
+credential using current-user DPAPI outside Git. It has no migration/reset or
+runtime-deployment action. A failed or interrupted check preserves existing data
+and credentials. Never paste the database password into chat.
+
 Use Node **24.21.0**, then run from the repository root:
 
 ```shell

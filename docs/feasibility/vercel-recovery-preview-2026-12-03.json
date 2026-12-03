@@ -1,0 +1,44 @@
+{
+  "projectName": "hisaab-recovery-job",
+  "projectId": "prj_S8JpvQdNyBIpr76eXEoup7l7ie7u",
+  "teamId": "team_c7vX4XXpBVznnjgxQbnwezXa",
+  "ownerVerifiedBy": ["displayed owner Gmail", "GitHub username", "existing authenticated CLI identity"],
+  "plan": "hobby",
+  "rootDirectory": "recovery/job",
+  "nodeVersion": "24.x",
+  "sourceFilesOutsideRootDirectory": true,
+  "deploymentId": "dpl_A2yR3gS8zEeM9hG64zskB228n7mv",
+  "previewUrl": "https://hisaab-recovery-kupup2087-jimmythings.vercel.app",
+  "environment": "preview",
+  "readyState": "READY",
+  "publicSourceAndLogs": false,
+  "deploymentProtection": "vercel_authentication",
+  "function": "api/capture",
+  "privateFunctionOutputPrefix": "__fn_",
+  "publicRoutes": [],
+  "scheduleId": "sch_01M8XQX0N7XYRP6BCMD3FC2C9X",
+  "scheduleName": "hisaab-archive-capture",
+  "scheduleNamespace": "default",
+  "schedule": "*/15 * * * *",
+  "scheduleTargetType": "function",
+  "scheduleState": "inactive",
+  "environmentSelection": {
+    "user": "8e3I7mA3A1XIf5fN8hZq2t0o",
+    "gitBranch": "feature/finance-completion-2026-12-02"
+  },
+  "uploadDryRun": {"filesAndDirectories": 23, "totalBytes": 147366, "noAppFinancialDataOrCredentials": true},
+  "earlierFailedAttempt": {
+    "deploymentId": "dpl_5RzaJWBJXh3m34z2GJpQJ6KKqB1B",
+    "stage": "Root Directory missing because allowlist directory negations had trailing slashes",
+    "uploadedOnlyIgnoreFile": true,
+    "noFunctionOrScheduleStarted": true
+  },
+  "limits": {
+    "noProductionPromotion": true,
+    "noCaptureEnabled": true,
+    "noRuntimeDatabaseCredentialInstalled": true,
+    "noFinancialArchiveHeadPublished": true,
+    "notRuntimeCapacityOrRecoveryAcceptance": true,
+    "otherAccountProjectsShareQuota": true
+  }
+}
