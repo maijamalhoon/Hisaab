@@ -125,18 +125,21 @@ Deno.serve(
             error: "Deletion pending. Retry.",
           });
         }
-        return reply(200, data);
+        return reply(200, { ...data, ownerId: identity.user.id });
       }
       if (body.action === "migrate") {
         return reply(
           200,
-          await migrateDevice(
-            body,
-            identity.user.id,
-            session,
-            (name, args) => service.rpc(name, args),
-            apply,
-          ),
+          {
+            ...await migrateDevice(
+              body,
+              identity.user.id,
+              session,
+              (name, args) => service.rpc(name, args),
+              apply,
+            ),
+            ownerId: identity.user.id,
+          },
         );
       }
       if (!["pull", "submit"].includes(body.action)) {
@@ -180,6 +183,7 @@ Deno.serve(
         }
         if (body.epoch !== space.epoch) {
           return reply(200, {
+            ownerId: identity.user.id,
             status: "restore_review",
             epoch: space.epoch,
           });
@@ -227,7 +231,7 @@ Deno.serve(
           if (!reviewError && review.status !== "retry") {
             return reply(
               200,
-              review,
+              { ...review, ownerId: identity.user.id },
             );
           }
           if (!reviewError) continue;
@@ -237,7 +241,9 @@ Deno.serve(
             error: "Sync could not finish. Device changes are kept.",
           });
         }
-        if (committed.status !== "retry") return reply(200, committed);
+        if (committed.status !== "retry") {
+          return reply(200, { ...committed, ownerId: identity.user.id });
+        }
       }
       return reply(503, { error: "Sync is busy. Retry this same operation." });
     } catch (_) {

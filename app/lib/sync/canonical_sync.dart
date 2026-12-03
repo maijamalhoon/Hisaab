@@ -34,20 +34,41 @@ abstract interface class CanonicalTransport {
 }
 
 class SupabaseCanonicalTransport implements CanonicalTransport {
-  SupabaseCanonicalTransport(this.client);
+  SupabaseCanonicalTransport(this.client, {required this.ownerId});
   final SupabaseClient client;
+  final String ownerId;
+  void _checkOwner() {
+    if (client.auth.currentUser?.id != ownerId) throw SyncAccessRequired();
+  }
+
   @override
   Future<Map<String, dynamic>> call(Map<String, dynamic> request) async {
     try {
-      final session = client.auth.currentSession;
-      if (session == null) throw SyncAccessRequired();
-      if (session.isExpired) await client.auth.refreshSession();
+      _checkOwner();
+      var session = client.auth.currentSession;
+      if (session?.isExpired == true) {
+        await client.auth.refreshSession();
+        _checkOwner();
+        session = client.auth.currentSession;
+      }
+      if (session == null || session.user.id != ownerId) {
+        throw SyncAccessRequired();
+      }
       final response = await client.functions
-          .invoke('finance-sync', body: request)
+          .invoke(
+            'finance-sync',
+            body: request,
+            headers: {'Authorization': 'Bearer ${session.accessToken}'},
+          )
           .timeout(const Duration(seconds: 20));
+      _checkOwner();
       if (response.status == 401) throw SyncAccessRequired();
       if (response.status != 200) throw StateError('Sync is unavailable.');
-      return response.data as Map<String, dynamic>;
+      final data = response.data as Map<String, dynamic>;
+      if (data['ownerId'] != ownerId) {
+        throw StateError('Account response could not be verified.');
+      }
+      return data;
     } on FunctionException catch (e) {
       if (e.status == 401) throw SyncAccessRequired();
       rethrow;
@@ -170,6 +191,12 @@ class CanonicalSync extends ChangeNotifier {
   }
 
   Future<void>? _active;
+  void _checkResponseOwner(Map<String, dynamic> response) {
+    if (response.containsKey('ownerId') && response['ownerId'] != ownerId) {
+      throw StateError('Account response could not be verified.');
+    }
+  }
+
   Future<bool> _consumeDeletion(Map<String, dynamic> response) async {
     if (response['status'] != 'deleted') return false;
     if (response['ownerId'] != ownerId ||
@@ -204,6 +231,7 @@ class CanonicalSync extends ChangeNotifier {
         'epoch': metaBefore.restoreEpoch,
       });
       if (_closed || await _consumeDeletion(before)) return;
+      _checkResponseOwner(before);
       if (before['epoch'] != metaBefore.restoreEpoch) {
         throw RestoreReviewRequired(before['epoch'] as int);
       }
@@ -247,6 +275,7 @@ class CanonicalSync extends ChangeNotifier {
         });
         if (_closed) return;
         if (await _consumeDeletion(result)) return;
+        _checkResponseOwner(result);
         if (result['status'] == 'restore_review') {
           throw RestoreReviewRequired(result['epoch'] as int);
         }
@@ -278,6 +307,7 @@ class CanonicalSync extends ChangeNotifier {
           : await transport.call({'action': 'pull'});
       if (_closed) return;
       if (await _consumeDeletion(canonical)) return;
+      _checkResponseOwner(canonical);
       if (canonical['unchanged'] == true && pending.isEmpty) {
         requiresSignIn = false;
         recoveryEpoch = null;

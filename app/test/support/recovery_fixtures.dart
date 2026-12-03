@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/native.dart';
@@ -46,6 +47,10 @@ class RecoveryAuthFixture {
   );
   late RecoveryIdentity identity;
   final pulls = <Map<String, dynamic>>[];
+  Completer<void>? pullWait;
+  String? lastAuthorization;
+  Future<void> switchMainOwner(String id) =>
+      main.auth.setInitialSession(jsonEncode(_session(id, 'switch')));
 
   Map<String, dynamic> _user(String id) => {
     'id': id,
@@ -97,6 +102,8 @@ class RecoveryAuthFixture {
         throw StateError('Recovery must never submit money.');
       }
       pulls.add(body);
+      lastAuthorization = request.headers['Authorization'];
+      await pullWait?.future;
       if (deleted) {
         return http.Response(
           jsonEncode({

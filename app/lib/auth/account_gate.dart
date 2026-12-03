@@ -369,7 +369,10 @@ class _AccountGateState extends State<AccountGate> {
             transport:
                 widget.migrationTransportFactory?.call(_vault!) ??
                 _vault!.sync?.transport ??
-                SupabaseCanonicalTransport(Supabase.instance.client),
+                SupabaseCanonicalTransport(
+                  Supabase.instance.client,
+                  ownerId: _vault!.activeOwnerId,
+                ),
             isCurrentOwner: (owner) =>
                 mounted && _owner == owner && widget.access.userId == owner,
             onComplete: () => _finishMigration(),

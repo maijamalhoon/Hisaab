@@ -55,8 +55,10 @@ class RecoveryPermit {
 
   Future<Map<String, dynamic>> pull({String? after, int? epoch}) async {
     check(owner, originalVault);
-    final result = await SupabaseCanonicalTransport(_verification)
-        .call({'action': 'pull', 'after': after, 'epoch': epoch});
+    final result = await SupabaseCanonicalTransport(
+      _verification,
+      ownerId: owner,
+    ).call({'action': 'pull', 'after': after, 'epoch': epoch});
     check(owner, originalVault);
     return result;
   }

@@ -672,7 +672,12 @@ class FinanceController extends ChangeNotifier {
     if (sync == null &&
         activeOwnerId != ownerId &&
         const bool.fromEnvironment('HISAAB_SYNC_READY')) {
-      connectSync(SupabaseCanonicalTransport(Supabase.instance.client));
+      connectSync(
+        SupabaseCanonicalTransport(
+          Supabase.instance.client,
+          ownerId: activeOwnerId,
+        ),
+      );
     }
   }
 

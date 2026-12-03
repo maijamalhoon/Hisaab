@@ -361,3 +361,14 @@ source checkpoint. Full CI, hosted valid-owner migration,
 native interrupted upgrade and real-device acceptance remain separate gates.
 Independent owner-note readback and backup runtime activation remain pending;
 no billing, runtime archive password, release or merge was enabled.
+
+The migration source checkpoint a8963b4 passed all three CI jobs in run
+47117924415, including 194 Flutter tests and universal Android release
+verification. A subsequent sync isolation review binds each production
+transport to its vault UUID, explicitly captures that account's bearer token,
+rechecks identity after refresh and HTTP completion, and requires owner-bound
+success responses. Canonical replay also rejects a response naming another
+owner before accepting an outbox item or projection. Four new isolation tests,
+the four fresh-identity tests and nine protected-vault recovery tests pass;
+the five real Deno HTTP groups pass with owner-bound replies. This is source
+evidence, not physical or hosted valid-owner financial acceptance.
