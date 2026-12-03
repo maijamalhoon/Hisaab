@@ -19,6 +19,8 @@ const readCapabilities = [
   "listFiles",
   "readFiles",
   "readBucketRetentions",
+  "readBucketReplications",
+  "readBucketLifecycleRules",
 ];
 const permittedCapabilities = new Set([
   ...readCapabilities,
@@ -211,6 +213,14 @@ export class B2ArchiveVersions {
       bucketId: config.bucketId,
     });
     const bucket = result?.buckets?.[0], lock = bucket?.fileLockConfiguration;
+    const replication = bucket?.replicationConfiguration;
+    const replicationValue =
+      replication && Object.hasOwn(replication, "isClientAuthorizedToRead")
+        ? (replication.isClientAuthorizedToRead === true &&
+            replication.value !== null
+          ? replication.value
+          : undefined)
+        : replication;
     if (
       !Array.isArray(result?.buckets) || result.buckets.length !== 1 ||
       bucket.accountId !== config.accountId ||
@@ -221,9 +231,9 @@ export class B2ArchiveVersions {
       lock.value?.defaultRetention?.mode !== null ||
       lock.value?.defaultRetention?.period !== null ||
       !Object.hasOwn(bucket, "replicationConfiguration") ||
-      (bucket.replicationConfiguration !== null && (
-        bucket.replicationConfiguration?.asReplicationSource !== null ||
-        bucket.replicationConfiguration?.asReplicationDestination !== null
+      (replicationValue !== null && (
+        replicationValue?.asReplicationSource !== null ||
+        replicationValue?.asReplicationDestination !== null
       )) || !Array.isArray(bucket.lifecycleRules) ||
       bucket.lifecycleRules.length > 100
     ) invalid();

@@ -34,6 +34,8 @@ class NativeB2 {
             "listFiles",
             "readFiles",
             "readBucketRetentions",
+            "readBucketReplications",
+            "readBucketLifecycleRules",
             "writeFiles",
             "deleteFiles",
           ],
@@ -199,6 +201,32 @@ test("B2 preflight requires exact account/bucket/prefix, narrow capabilities and
   assert.deepEqual(result.lifecycleRules, []); // Not a retention-readiness claim.
   assert.equal(result.prefix, location.prefix);
   assert.equal("authorizationToken" in result, false);
+});
+
+test("B2 checks the replication read-authorization envelope and refuses filtered or enabled settings", async () => {
+  const good = new NativeB2();
+  good.bucket.replicationConfiguration = {
+    isClientAuthorizedToRead: true,
+    value: { asReplicationSource: null, asReplicationDestination: null },
+  };
+  await good.client().inspect();
+  for (
+    const config of [
+      { isClientAuthorizedToRead: false, value: null },
+      { isClientAuthorizedToRead: true, value: null },
+      {
+        isClientAuthorizedToRead: true,
+        value: {
+          asReplicationSource: { replicationRules: [] },
+          asReplicationDestination: null,
+        },
+      },
+    ]
+  ) {
+    const fake = new NativeB2();
+    fake.bucket.replicationConfiguration = config;
+    await assert.rejects(fake.client().inspect());
+  }
 });
 
 test("B2 provider URL validation never forwards tokens to foreign, insecure or redirected hosts", async () => {
