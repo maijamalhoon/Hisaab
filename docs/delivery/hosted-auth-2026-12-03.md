@@ -53,10 +53,22 @@ Created a separate Google Cloud project **Hisaab**, ID `hisaab-516606`, under
 the signed-in owner's account, with no organization. Did not attach billing,
 activate the trial or modify the existing unrelated projects. The completed
 Create Project notification and the Hisaab project header confirmed creation.
-Prepared OAuth app name Hisaab, owner's support/contact email and External
-audience, which starts in testing mode. Stopped before the unchecked **I agree
-to the Google API Services: User Data Policy** control. The owner must review
-and accept it before finalizing the configuration. No OAuth client exists yet.
+The owner completed the User Data Policy step; the dashboard confirmed **OAuth
+configuration created!**. Saved only `openid`, `userinfo.email` and
+`userinfo.profile` scopes; **Data access changes saved!** confirmed the update.
+Audience remains External / Testing, with exactly one test user (the owner),
+verified in the saved list. No sensitive or restricted scopes were selected.
+
+Prepared an unsaved **Web application** client named **Hisaab Supabase**, with
+no JavaScript origins and exactly one authorized redirect:
+`https://dbabgqndqrfsjusljmmo.supabase.co/auth/v1/callback`. This matches the
+callback displayed by the project's Google provider dialog. Stopped before
+the client **Create** action for owner credential creation/entry. Supabase's
+Google switch is on only in an unsaved draft, with empty Client IDs/Secret;
+the provider has not been saved or enabled. **Skip nonce checks** and
+**Allow users without an email** are both off. Owner must create the client,
+copy its ID/secret directly into Supabase, and save there. Never put the secret
+in chat or Git. No OAuth client exists yet.
 
 Google still needs OAuth consent/client setup.
 Only identity scopes are intended. Financial vault ownership continues to use
