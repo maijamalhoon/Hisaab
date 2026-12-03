@@ -44,18 +44,26 @@ test(
       const before = await fs.readFile(file);
       assert.equal(invoke([target, "-Action", "Prepare"]).status, 0);
       assert.deepEqual(await fs.readFile(file), before);
-    const receipt=path.join(directory,'owner-recovery-note.receipt.json');
-    const forged=JSON.stringify({format:'hisaab-owner-recovery-note-receipt-v1',projectId:'dbabgqndqrfsjusljmmo',
-      registryId:'656a2090-8e8a-440e-83a9-cf3127cc5a66',status:'owner-note-readback-verified',
-      noteSha256:'0'.repeat(64),independentSaveOwnerAttested:true,verifiedAt:new Date().toISOString()});
-    await fs.writeFile(receipt,forged);
-    assert.equal(invoke([target,'-Action','VerifyReceipt']).status,1);
-    assert.equal(await fs.readFile(receipt,'utf8'),forged);
-      const reveal = invoke([target, "-Action", "SaveAndVerify"]);
-      assert.equal(reveal.status, 1);
-      assert.ok(!reveal.stdout.includes("a".repeat(64)));
-      assert.ok(!reveal.stdout.includes("b".repeat(64)));
-      assert.equal(reveal.stderr, "");
+      const receipt = path.join(directory, "owner-recovery-note.receipt.json");
+      const forged = JSON.stringify({
+        format: "hisaab-owner-recovery-note-receipt-v1",
+        projectId: "dbabgqndqrfsjusljmmo",
+        registryId: "656a2090-8e8a-440e-83a9-cf3127cc5a66",
+        status: "owner-note-readback-verified",
+        noteSha256: "0".repeat(64),
+        independentSaveOwnerAttested: true,
+        verifiedAt: new Date().toISOString(),
+      });
+      await fs.writeFile(receipt, forged);
+      assert.equal(invoke([target, "-Action", "VerifyReceipt"]).status, 1);
+      assert.equal(await fs.readFile(receipt, "utf8"), forged);
+      for (const action of ["SaveAndVerify", "VerifySavedNote"]) {
+        const reveal = invoke([target, "-Action", action]);
+        assert.equal(reveal.status, 1);
+        assert.ok(!reveal.stdout.includes("a".repeat(64)));
+        assert.ok(!reveal.stdout.includes("b".repeat(64)));
+        assert.equal(reveal.stderr, "");
+      }
       assert.deepEqual(await fs.readFile(file), before);
       await fs.writeFile(
         file,
@@ -64,11 +72,38 @@ test(
       const corrupt = await fs.readFile(file);
       assert.equal(invoke([target, "-Action", "Prepare"]).status, 1);
       assert.deepEqual(await fs.readFile(file), corrupt);
-    assert.equal(await fs.readFile(receipt,'utf8'),forged);
+      assert.equal(await fs.readFile(receipt, "utf8"), forged);
     } finally {
       assert.equal(path.dirname(path.resolve(temp)), path.resolve(os.tmpdir()));
       assert.ok(path.basename(temp).startsWith("hisaab-note-dpapi-"));
       await fs.rm(temp, { recursive: true, force: true });
     }
+  },
+);
+
+test(
+  "owner note validation accepts whole copied blocks and refuses partial keys without returning private text",
+  {
+    skip: process.platform !== "win32",
+  },
+  () => {
+    const result = spawnSync("pwsh.exe", [
+      "-NoProfile",
+      "-NonInteractive",
+      "-File",
+      fileURLToPath(
+        new URL("./recovery_note_validation_harness.ps1", import.meta.url),
+      ),
+      fileURLToPath(
+        new URL("../recovery-note-validation.ps1", import.meta.url),
+      ),
+    ], { encoding: "utf8", timeout: 10000 });
+    assert.ifError(result.error);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(
+      result.stdout.trim(),
+      "PASS full-note formatting, partial-copy refusal and redacted mismatch results",
+    );
+    assert.equal(result.stderr, "");
   },
 );

@@ -38,6 +38,14 @@ not a physical disaster restore or a retention proof. No secret belongs in chat.
 `-Action VerifyReceipt` revalidates the non-secret receipt against the currently
 protected keys and stable project/registry before any subsequent runtime setup.
 A missing or mismatched receipt fails without revealing or replacing keys.
+If the owner already saved the note, `-Action VerifySavedNote` checks that saved
+block without revealing it again. Paste the entire JSON from the first opening
+brace to the final closing brace, then finish with a blank Enter (normally Enter
+twice after pasting). Masked multiline input accepts formatting/terminal line
+wraps and the original BEGIN/END markers. Fixed mismatch messages permit retries;
+single keys/titles, partial or foreign notes cannot create a receipt. Confirm
+`SAVED` only after the full block matches. Key material is unchanged by failed
+verification attempts.
 
 Use Node **24.21.0**, then run from the repository root:
 

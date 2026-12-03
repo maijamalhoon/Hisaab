@@ -1,13 +1,14 @@
 #requires -Version 7.0
 [CmdletBinding()]
-param([ValidateSet('Prepare','SaveAndVerify','VerifyReceipt')][string]$Action='Prepare')
+param([ValidateSet('Prepare','SaveAndVerify','VerifySavedNote','VerifyReceipt')][string]$Action='Prepare')
 $ErrorActionPreference='Stop'
+. (Join-Path $PSScriptRoot 'recovery-note-validation.ps1')
 $directory=Join-Path $env:LOCALAPPDATA 'Hisaab\Operations'
 $keyFile=Join-Path $directory 'hisaab-service-archive-key-v1.dpapi.json'
 $receiptFile=Join-Path $directory 'owner-recovery-note.receipt.json'
 $held=[Collections.Generic.List[Security.SecureString]]::new()
 $pointers=[Collections.Generic.List[IntPtr]]::new()
-$note=$null;$json=$null;$entered=$null;$exitCode=0
+$note=$null;$json=$null;$entered=$null;$pasted=$null;$exitCode=0
 function Read-ProtectedText([string]$File,[string]$Format,[string]$Field) {
   if ((Get-Item -LiteralPath $File).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Unexpected protected path.' }
   $envelope=Get-Content -LiteralPath $File -Raw | ConvertFrom-Json
@@ -21,7 +22,7 @@ function Read-ProtectedText([string]$File,[string]$Format,[string]$Field) {
 }
 try {
   # Reveal cannot run through an agent/CI pipe or redirected console output.
-  if ($Action -eq 'SaveAndVerify' -and
+  if ($Action -in @('SaveAndVerify','VerifySavedNote') -and
       ([Console]::IsOutputRedirected -or [Console]::IsInputRedirected -or
        [Console]::IsErrorRedirected -or $Host.Name -ne 'ConsoleHost')) {
     throw 'Owner interactive console required.'
@@ -80,6 +81,7 @@ try {
     Write-Host 'Recovery note prepared from existing protected keys. No key is printed or uploaded.'
     Write-Host 'Owner password-manager save/readback remains required. Production capture remains disabled.'
   } else {
+    if ($Action -eq 'SaveAndVerify') {
     Write-Host 'Hisaab owner recovery note - private owner console only'
     Write-Host 'Save this note in your existing password manager, accessible independently of this computer.'
     Write-Host 'Do not paste it into chat, screenshots, email, Git, or a shared document.'
@@ -90,15 +92,40 @@ try {
     [Console]::WriteLine('----- END PRIVATE RECOVERY NOTE -----')
     $null=Read-Host 'Save only the JSON line in your password manager, then press Enter'
     [Console]::Clear()
-    Write-Host 'Open the saved password-manager note and copy its JSON back into this hidden prompt.'
-    $readback=Read-Host 'Saved note JSON (hidden)' -AsSecureString
-    $held.Add($readback)
-    $pointer=[Runtime.InteropServices.Marshal]::SecureStringToBSTR($readback);$pointers.Add($pointer)
-    $entered=[Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer) | ConvertFrom-Json
-    $expectedNames=@($note.Keys | Sort-Object)
-    if ((@($entered.PSObject.Properties.Name | Sort-Object) -join '|') -cne ($expectedNames -join '|')) { throw 'Readback fields differ.' }
-    foreach($name in $expectedNames) {if ($entered.$name -cne $note[$name]) {throw 'Readback differs.'}}
-    if ((Read-Host 'Is this saved in your independent password-manager account? Type SAVED') -cne 'SAVED') {throw 'Independent save not confirmed.'}
+    }
+    Write-Host 'Apni saved password-manager note ka POORA block copy karein: pehle { se aakhri } tak.'
+    Write-Host 'Sirf note ka naam, archiveKey, revocationKey ya koi ek key paste na karein.'
+    Write-Host 'Paste ke baad ENTER do baar dabayein. Input hidden rahega. Khaali input se cancel hoga.'
+    $matched=$false
+    for($attempt=1;$attempt -le 3 -and -not $matched;$attempt++) {
+      $pasted=''
+      for($line=0;$line -lt 100;$line++) {
+        $prompt=if($line -eq 0){'POORA saved block (hidden)'}else{'Agli line / finish ke liye khaali Enter'}
+        $readback=Read-Host $prompt -AsSecureString
+        $held.Add($readback)
+        if($readback.Length -eq 0){break}
+        $pointer=[Runtime.InteropServices.Marshal]::SecureStringToBSTR($readback);$pointers.Add($pointer)
+        $pasted += [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer) + "`n"
+        if([Text.Encoding]::UTF8.GetByteCount($pasted) -gt 16384 -or $line -eq 99) {throw 'Readback too large.'}
+      }
+      if(-not $pasted.Length){throw 'Owner cancelled.'}
+      $result=Test-RecoveryNoteText $pasted $note
+      $pasted=$null
+      if($result -eq 'match') {$matched=$true;break}
+      if($result -eq 'different-note') {
+        Write-Host 'Yeh saved note current Hisaab recovery note se match nahi hui. Puri original note dobara copy karein.'
+      } else {
+        Write-Host 'Poora JSON block nahi mila. { se } tak sab copy karein, sirf title ya ek key nahi.'
+      }
+      Write-Host 'Dobara paste kar sakte hain; khaali Enter se cancel hoga. Koi key badli nahi gayi.'
+    }
+    if(-not $matched){throw 'Readback not verified.'}
+    Write-Host 'Poora saved block match ho gaya.'
+    $confirmation=''
+    for($confirmAttempt=0;$confirmAttempt -lt 3 -and -not $confirmation.Length;$confirmAttempt++) {
+      $confirmation=Read-Host 'Password manager mein save hai? Ab SAVED likhein'
+    }
+    if ($confirmation -cne 'SAVED') {throw 'Independent save not confirmed.'}
     $receipt=@{format='hisaab-owner-recovery-note-receipt-v1';projectId=$note.projectId;registryId=$note.registryId;
       status='owner-note-readback-verified';verifiedAt=[DateTimeOffset]::UtcNow.ToString('O');
       noteSha256=$hash;independentSaveOwnerAttested=$true;physicalDisasterRestoreTested=$false;secretValuesIncluded=$false}
@@ -116,6 +143,6 @@ try {
 } finally {
   foreach($pointer in $pointers) {if ($pointer -ne [IntPtr]::Zero) {[Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer)}}
   foreach($secure in $held) {$secure.Dispose()}
-  $json=$null;$note=$null;$entered=$null;$control=$null;$archiveKey=$null;$checkpointKey=$null;$keys=$null
+  $json=$null;$note=$null;$entered=$null;$pasted=$null;$control=$null;$archiveKey=$null;$checkpointKey=$null;$keys=$null
 }
 exit $exitCode
