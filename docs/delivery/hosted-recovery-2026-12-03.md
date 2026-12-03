@@ -259,3 +259,42 @@ including bundled certificate loading. The earlier helper checkpoint 337a6d5
 passed complete CI run 47090588589; this correction requires its follow-up CI.
 The owner must rerun the masked local prompt because the failed attempt did not
 save its password. [Non-secret TLS evidence](../feasibility/database-tls-preflight-2026-12-03.json).
+
+## Verified database operator and migration preimage
+
+The owner's masked retry passed verified TLS/read-only inventory and saved its
+operator password in current-user DPAPI outside Git. The canonical runtime still
+has no database credential. A same-snapshot native PostgreSQL dump of hisaab,
+public, auth and migration history was encrypted before writing to the owner-only
+Operations directory. Official PostgreSQL 17.12 tools passed the vendor archive
+SHA-256 and EnterpriseDB executable signatures.
+
+Authenticated encrypted readback and an isolated local PostgreSQL restore passed:
+all table counts/content digests and Hisaab schema/client grants match, including
+the two Auth identities and zero sessions. Both pending migrations then applied
+locally, denied direct client financial access and rolled back to the exact
+preimage. Initial local rehearsal setup mismatches (default public schema and
+operator-machine time zone) were corrected; no hosted writes were involved.
+Automatic review rejected deletion of two stopped failed rehearsal folders;
+these remain protected locally, with cleanup/retention tracked as outstanding.
+
+The explicit empty-pilot rollout helper binds the verified preimage/rehearsal,
+exact migration source hashes and current inventory. It commits the reviewed
+pair and migration-history entries atomically, checks final RLS/client/server
+grants and unchanged Auth data, and reconciles lost acknowledgements without
+replaying DDL. Four new real-PostgreSQL groups and all 90 operations groups pass.
+The prior TLS source checkpoint 72f5f0d passed complete CI run 47093497443.
+
+At this source checkpoint the hosted schema is still the original three
+migrations. The CLI's existing authenticated account now separately verifies
+access to the correct Hisaab project; its function inventory is empty. Its
+security advisor reports one warning, disabled leaked-password protection,
+which requires a paid plan; no upgrade was enabled. Email OTP/Google are the
+selected app identity paths. The connector's earlier access problem is not used
+as permission to touch another project.
+
+This local preimage is not independent disaster-recovery escrow or a hosted
+restore acceptance result. Platform Auth settings, API keys and encryption roots
+are outside the dump; local-copy expiry and interrupted-cluster cleanup remain
+open. [Evidence](../feasibility/database-checkpoint-2026-12-03.json) and
+[operator/rollback boundary](database-rollout-runbook.md).

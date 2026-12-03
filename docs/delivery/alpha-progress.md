@@ -278,3 +278,20 @@ The current initial pilot is **50 users at zero cost**, with later funded capaci
 The [2026-12-01 repository review](repository-review-2026-12-01.md) consolidates the earlier branch audit with independent Windows verification of reversal, domain and inactive backend/sync defects. Existing passing fixtures do not establish coverage of those edge cases. Repair the reproduced financial blockers before relying on the affected flows; keep hosted scaffolds disconnected until their contract/security/sync checks pass.
 
 Use [acceptance criteria](../product/acceptance.md) and the [feasibility evidence index](../feasibility/README.md). Record exact commands, test counts, device/build mode and limitations. Desktop success does not establish Redmi 6 performance, native key protection or disaster recovery.
+# Database preimage checkpoint — 2026-12-03
+
+Owner database verification now passes and its operator credential is protected
+outside Git. Authenticated encrypted PostgreSQL snapshot/readback and an isolated
+local restore match all table content digests and Hisaab definitions/grants.
+The exact two pending migrations apply locally, deny client financial access and
+roll back to the original inventory. The explicit atomic rollout additionally
+rejects stale/changed preimages and reconciles lost commit acknowledgements.
+All 90 operations groups and four additional real-PostgreSQL rollout groups pass;
+the previous TLS checkpoint passed CI run 47093497443. Current changes require
+their own CI. Hosted migration/Edge activation, independent recovery escrow,
+local/hosted retention and physical-device/pilot acceptance remain open.
+See [observations](hosted-recovery-2026-12-03.md) and
+[rollback runbook](database-rollout-runbook.md). Two failed rehearsal folders
+remain protected after automatic review rejected their cleanup; do not count
+all-copy cleanup as complete.
+

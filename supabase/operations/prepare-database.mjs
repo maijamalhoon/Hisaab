@@ -29,7 +29,8 @@ try {
   await db.query("BEGIN READ ONLY");
   const migrations = await db.query("SELECT version,name FROM supabase_migrations.schema_migrations ORDER BY version");
   const expected = ["20261201105901", "20261201105904", "20261201110104"];
-  if (JSON.stringify(migrations.rows.map(row => row.version)) !== JSON.stringify(expected)) {
+  const deployed=[...expected,'20261202062302','20261202114456'];
+  if (![expected,deployed].some(versions=>JSON.stringify(migrations.rows.map(row=>row.version))===JSON.stringify(versions))) {
     throw Object.assign(Error(), { code: "HISAAB_MIGRATION_MISMATCH" });
   }
   const counts = await db.query(

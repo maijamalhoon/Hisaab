@@ -19,6 +19,13 @@ credential using current-user DPAPI outside Git. It has no migration/reset or
 runtime-deployment action. A failed or interrupted check preserves existing data
 and credentials. Never paste the database password into chat.
 
+The separate [empty-pilot rollout runbook](../../docs/delivery/database-rollout-runbook.md)
+covers an authenticated encrypted PostgreSQL preimage, isolated local restore,
+exact migration rollback, and atomic application of the two reviewed pending
+migrations. It does not enable client sync, deploy Edge or install the operator
+credential into runtime. Local copies/DPAPI alone do not prove independent escrow
+or hosted disaster recovery.
+
 Use Node **24.21.0**, then run from the repository root:
 
 ```shell

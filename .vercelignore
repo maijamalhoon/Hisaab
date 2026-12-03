@@ -22,4 +22,7 @@
 **/*.dpapi.json
 **/*.receipt.json
 **/*.hisaab*
+/supabase/operations/database_checkpoint.mjs
+/supabase/operations/database_rollout.mjs
+/supabase/operations/checkpoint-database.mjs
 recovery/job/test/**

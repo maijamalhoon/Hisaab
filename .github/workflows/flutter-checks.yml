@@ -44,6 +44,7 @@ jobs:
           npm test --prefix ../supabase/operations
           npm ci --ignore-scripts --prefix ../experiments/backend
           node ../experiments/backend/canonical-sync-test.mjs
+          node ../experiments/backend/database-checkpoint-test.mjs
 
       - name: Verify Edge types and HTTP contract
         run: |
