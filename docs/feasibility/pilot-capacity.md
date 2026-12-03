@@ -1,5 +1,54 @@
 # Pilot data-volume assessment
 
+## Versioned sync follow-up — 2026-12-03
+
+The new [complete local run](versioned-pilot-capacity-results.json) uses all eight
+migrations, 50 synthetic session rows, the real shared command engine and
+actual service RPCs. It measures bootstrap/assets, masked compute, accepted
+commit, delta and unchanged responses for each owner. Database storage includes
+the duplicated wire projection and derived relation; the hard delta payload
+bound adds up to 2 MiB per owner before index/bloat overhead. The earlier results
+below remain historical and have not been overwritten.
+
+| 50-owner fixture | Database sample MB | Changed-owner backup GB/30 days | Versioned PostgreSQL reads GB/30 days | Versioned client responses GB/30 days | One full archive verification MB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| light | 1.081 | 0.084 | 0.064 | 0.013 | 0.229 |
+| established | 14.688 | 1.056 | 0.415 | 0.037 | 6.646 |
+| photo-heavy | 77.005 | 4.386 | 1.348 | 0.122 | 32.555 |
+
+The new client model includes two money writes/day, two devices, one monthly
+full reconciliation per device and ten extra unchanged polls/day/device.
+Photos are downloaded once per initial device cache. Replacement photos, cache
+eviction, growing histories, retries and provider headers add traffic. Reads
+from PostgreSQL and responses from Edge are reported separately; real provider
+accounting must confirm which internal transfers contribute to each usage meter.
+The backup plus versioned-read volume is about **5.734 GB** for the heavy
+50-owner fixture, before other services. That does not demonstrate safe Free
+headroom. Ten-owner client/read projections are included in the JSON, but the
+backup capture model still has 50 owners: do not call this a complete hosted
+10-person capacity pass.
+
+Weekly verification is a real complete archive hydration/decryption, not a HEAD
+check. Five checks/month add about 162.8 MB of object-body reads in the heavy
+fixture, apart from normal publication/readback traffic. Provider requests also
+matter: the measured unchanged checkpoint checks 50 owner references, or at
+least 4,800 exact-file metadata requests/day at the 15-minute cadence. This
+excludes listing, authentication, readback and retry requests. Backblaze's current
+[transaction page](https://www.backblaze.com/cloud-storage/transaction-pricing)
+lists Classes A/B/C as free and paid Class D Event Notifications separately;
+older 2,500/day B/C price assumptions must not be used as current pricing.
+Verify the actual existing zero-spend caps' behavior without relaxing them;
+Event Notifications remain disabled.
+
+Supabase's [current pricing](https://supabase.com/pricing) still lists 5 GB
+uncached egress and 500 MB database storage on Free.
+Actual primary-D1 CPU/reads/writes, B2 retained/all-version storage and caps,
+Vercel runtime/schedule limits, Supabase regional traffic and failure margins
+remain unmeasured hosted gates. No enrollment, paid upgrade or release is
+authorized by a synthetic volume result.
+
+## Historical pre-versioned model — 2026-12-02
+
 The later [versioned-wire sample](versioned-wire-results.json) measures private
 photo reuse, masked server computation, exact deltas and unchanged polls on one
 local fixture. It does not replace the 50-user model below or prove hosted free

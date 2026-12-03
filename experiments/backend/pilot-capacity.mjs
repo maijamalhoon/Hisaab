@@ -6,7 +6,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { deflateSync } from "node:zlib";
-import { runBackup } from "../../supabase/operations/recovery_archive.mjs";
+import { runBackup, inspectArchive } from "../../supabase/operations/recovery_archive.mjs";
+import { measureVersionedTraffic } from "./versioned-capacity.mjs";
 import { recoveryMetadataSql } from "../../supabase/operations/incremental_backup.mjs";
 import { MemoryStore } from "../../supabase/operations/test/support/memory_archive_store.mjs";
 import { capture, seal } from "../../supabase/operations/service_backup.mjs";
@@ -173,6 +174,7 @@ try {
     "INSERT INTO auth.users SELECT value::uuid FROM jsonb_array_elements_text($1)",
     [JSON.stringify(users)],
   );
+  await db.query("INSERT INTO auth.sessions(id,user_id) SELECT ('22222222'||substring(id::text from 9))::uuid,id FROM auth.users");
   const results = [];
   for (const scenario of scenarios) {
     await db.query("TRUNCATE hisaab.sync_spaces CASCADE");
@@ -222,7 +224,8 @@ try {
     const encryptedArchiveBytes = seal(snapshot, "7a".repeat(32)).length;
     const databaseBytes = Number(
       (await db.query(`SELECT
-      pg_total_relation_size('hisaab.sync_spaces')+pg_total_relation_size('hisaab.sync_receipts') AS bytes`))
+      pg_total_relation_size('hisaab.sync_spaces')+pg_total_relation_size('hisaab.sync_receipts')+
+      pg_total_relation_size('hisaab.sync_wire_deltas') AS bytes`))
         .rows[0].bytes,
     );
     const averageClientSnapshotBytes = Math.ceil(
@@ -296,6 +299,10 @@ try {
     if (changedOwner.changedOwners !== 1 || changedOwner.reusedOwners !== 49) {
       throw Error("Receipt-only change not captured");
     }
+    const beforeFullVerification = storeBytes;
+    await inspectArchive({ store, key: "7a".repeat(32), recoveryId: "volume-changed", now: time, full: true });
+    const weeklyFullVerificationBodyBytes = storeBytes - beforeFullVerification;
+    const versionedTraffic = await measureVersionedTraffic(db, users);
     const polls = 96 * 30, changes = users.length * 2 * 30, baselines = 5;
     const projectedIncremental = (field) =>
       unchanged[field] * polls +
@@ -339,11 +346,16 @@ try {
       users: users.length,
       operationsPerUser,
       databaseBytes,
+      databaseScope: "sync_spaces (including wire_state and indexes/TOAST), receipts and derived delta relation before the measured extra command; excludes unrelated/Auth/system relations and bloat growth",
       captureProtocolBytes,
       rawSnapshotBytes,
       encryptedArchiveBytes,
       averageClientSnapshotBytes,
       incremental,
+      versionedTraffic,
+      weeklyFullVerification: { bodyBytes: weeklyFullVerificationBodyBytes,
+        fiveVerificationsPer30DaysBytes: weeklyFullVerificationBodyBytes * 5,
+        scope: "actual local archive hydration/authentication, not HEAD reuse; no Supabase financial download" },
       estimate: {
         backupIntervalMinutes: 15,
         days: 30,
@@ -364,11 +376,14 @@ try {
         scenario: scenario.name,
         ...results.at(-1).estimate,
         incremental: incremental.estimate,
+        versioned: versionedTraffic.projections,
       }),
     );
   }
   const sourcePaths = [
     "experiments/backend/pilot-capacity.mjs",
+    "experiments/backend/versioned-capacity.mjs",
+    "supabase/migrations/20261203135220_versioned_sync_wire.sql",
     "supabase/functions/finance-sync/engine.js",
     "supabase/operations/service_backup.mjs",
     "supabase/operations/recovery_archive.mjs",
@@ -386,19 +401,19 @@ try {
     ).digest("hex");
   }
   await fs.writeFile(
-    path.join(repo, "docs/feasibility/pilot-capacity-results.json"),
+    path.join(repo, "docs/feasibility/versioned-pilot-capacity-results.json"),
     JSON.stringify(
       {
         checkedAt: new Date().toISOString(),
-        sourceBaseCommit: "1686361b466fc8275e893d5c68e2b02d4dcf6a14",
-        runtime: "Node 24.21.0, PostgreSQL 17.12, synthetic local fixture",
+        sourceBaseCommit: "39aef2c",
+        runtime: `Node ${process.versions.node}, PostgreSQL 17.12, synthetic local fixture`,
         results,
         sourceSha256NormalizedLf: hashes,
         limitations: [
           "Volume model, not hosted throughput/concurrency/RAM/availability proof.",
           "Financial templates use the real interpreter; patterns are repeated across owners. Unique high-entropy valid 120px PNGs stress photo bytes; they are not typical camera images.",
           "Synthetic 32-hex-character receipts model stored volume only, not replay/restore acceptance. The separate canonical contract tests own those checks.",
-          "Protocol bytes measured on local unencrypted PostgreSQL connection; excludes TLS/network headers, retries, ordinary unchanged polls, Auth, journal/object-store requests and regional service billing differences.",
+          "Legacy/recovery protocol bytes use local unencrypted PostgreSQL; exclude TLS/network headers, retries, Auth, journal/object-store requests and regional billing differences. The separate versioned model includes its declared unchanged client polls.",
           "Steady-state monthly extrapolation of the current complete dataset; not a prediction of growth or actual user behavior.",
           "Five GB comparison uses the researched Free uncached quota; cache allowance cannot be used as a second private finance quota.",
           "Compression occurs after database download. No external resources were created or billed.",

@@ -1,0 +1,574 @@
+{
+  "checkedAt": "2026-12-03T15:50:03.271Z",
+  "sourceBaseCommit": "39aef2c",
+  "runtime": "Node 26.14.0, PostgreSQL 17.12, synthetic local fixture",
+  "results": [
+    {
+      "name": "light",
+      "movementsPerUser": 30,
+      "peoplePerUser": 3,
+      "photosPerUser": 0,
+      "users": 50,
+      "operationsPerUser": 37,
+      "databaseBytes": 1081344,
+      "databaseScope": "sync_spaces (including wire_state and indexes/TOAST), receipts and derived delta relation before the measured extra command; excludes unrelated/Auth/system relations and bloat growth",
+      "captureProtocolBytes": 1110802,
+      "rawSnapshotBytes": 1112818,
+      "encryptedArchiveBytes": 117735,
+      "averageClientSnapshotBytes": 12997,
+      "incremental": {
+        "baseline": {
+          "status": "healthy",
+          "checkpoint": "2026-12-03T15:47:06.127Z",
+          "ageSeconds": 0,
+          "verifiedAt": "2026-12-03T15:47:06.127Z",
+          "retentionVerifiedAt": "2026-12-03T15:47:06.127Z",
+          "headEtag": "\"52\"",
+          "expiresAt": "2027-01-01T15:47:06.127Z",
+          "objectKey": "hisaab/volume-changed/snapshots/1796312826127-4c742415-1389-4e49-b909-a087978d60c9.hisaab-service",
+          "uploadedBytes": 228570,
+          "changedOwners": 50,
+          "reusedOwners": 0,
+          "expiredRemoved": 0,
+          "protocolBytes": 1114166,
+          "objectStoreBodyBytes": 457774,
+          "headRequests": 50
+        },
+        "unchanged": {
+          "status": "healthy",
+          "checkpoint": "2026-12-03T15:47:06.445Z",
+          "ageSeconds": 0,
+          "verifiedAt": "2026-12-03T15:47:06.445Z",
+          "retentionVerifiedAt": "2026-12-03T15:47:06.445Z",
+          "headEtag": "\"54\"",
+          "expiresAt": "2027-01-01T15:47:06.445Z",
+          "objectKey": "hisaab/volume-changed/snapshots/1796312826445-2c2f1251-836f-4f64-9f21-11c36ff3ed85.hisaab-service",
+          "uploadedBytes": 3857,
+          "changedOwners": 0,
+          "reusedOwners": 50,
+          "expiredRemoved": 0,
+          "protocolBytes": 3521,
+          "objectStoreBodyBytes": 12515,
+          "headRequests": 50
+        },
+        "changedOwner": {
+          "status": "healthy",
+          "checkpoint": "2026-12-03T15:47:06.464Z",
+          "ageSeconds": 0,
+          "verifiedAt": "2026-12-03T15:47:06.464Z",
+          "retentionVerifiedAt": "2026-12-03T15:47:06.464Z",
+          "headEtag": "\"57\"",
+          "expiresAt": "2027-01-01T15:47:06.464Z",
+          "objectKey": "hisaab/volume-changed/snapshots/1796312826464-401553e4-6602-41c3-9e47-d60ddd64e1d6.hisaab-service",
+          "uploadedBytes": 8417,
+          "changedOwners": 1,
+          "reusedOwners": 49,
+          "expiredRemoved": 0,
+          "protocolBytes": 26326,
+          "objectStoreBodyBytes": 21644,
+          "headRequests": 50
+        },
+        "estimate": {
+          "days": 30,
+          "polls": 2880,
+          "changedOwnerCaptures": 3000,
+          "fullOwnerBaselines": 5,
+          "backupEgressGb": 0.084,
+          "combinedWithChangedClientSyncGb": 0.162,
+          "objectStoreBodyTrafficGb": 0.066,
+          "backupOnlyWithin5Gb": true
+        },
+        "metadataQuery": {
+          "executionMs": 2.413,
+          "indexes": [
+            "sync_receipts_pkey"
+          ]
+        }
+      },
+      "versionedTraffic": {
+        "average": {
+          "bootstrap": {
+            "jsonBytes": 654990,
+            "postgresSocketBytes": 733140,
+            "calls": 50,
+            "averageJsonBytesPerOwner": 13100,
+            "averagePostgresBytesPerOwner": 14663
+          },
+          "photos": {
+            "jsonBytes": 0,
+            "postgresSocketBytes": 0,
+            "calls": 0,
+            "averageJsonBytesPerOwner": 0,
+            "averagePostgresBytesPerOwner": 0
+          },
+          "compute": {
+            "jsonBytes": 650740,
+            "postgresSocketBytes": 728690,
+            "calls": 50,
+            "averageJsonBytesPerOwner": 13015,
+            "averagePostgresBytesPerOwner": 14574
+          },
+          "commit": {
+            "jsonBytes": 1050,
+            "postgresSocketBytes": 8500,
+            "calls": 50,
+            "averageJsonBytesPerOwner": 21,
+            "averagePostgresBytesPerOwner": 170
+          },
+          "delta": {
+            "jsonBytes": 56340,
+            "postgresSocketBytes": 68890,
+            "calls": 50,
+            "averageJsonBytesPerOwner": 1127,
+            "averagePostgresBytesPerOwner": 1378
+          },
+          "unchanged": {
+            "jsonBytes": 7450,
+            "postgresSocketBytes": 15400,
+            "calls": 50,
+            "averageJsonBytesPerOwner": 149,
+            "averagePostgresBytesPerOwner": 308
+          }
+        },
+        "projections": [
+          {
+            "users": 10,
+            "days": 30,
+            "writesPerUserPerDay": 2,
+            "devicesPerUser": 2,
+            "additionalUnchangedPollsPerDevicePerDay": 10,
+            "monthlyFullReconciliationsPerDevice": 1,
+            "postgresReadBytes": 12825696,
+            "clientResponseBytes": 2610156
+          },
+          {
+            "users": 50,
+            "days": 30,
+            "writesPerUserPerDay": 2,
+            "devicesPerUser": 2,
+            "additionalUnchangedPollsPerDevicePerDay": 10,
+            "monthlyFullReconciliationsPerDevice": 1,
+            "postgresReadBytes": 64128480,
+            "clientResponseBytes": 13050780
+          }
+        ],
+        "computeRpcLocalMilliseconds": {
+          "median": 4.863999999997759,
+          "maximum": 9.96940000000177
+        },
+        "exclusions": [
+          "Actual hosted TLS/HTTP, Auth/session/journal/gateway and retries; local PostgreSQL role/reset overhead is included.",
+          "Photo replacements, growing entries/receipts, cache eviction/reinstallation and extra full reconciliations increase traffic.",
+          "Postgres read traffic and client response traffic are reported separately; project billing classification must be measured on the provider."
+        ]
+      },
+      "weeklyFullVerification": {
+        "bodyBytes": 228966,
+        "fiveVerificationsPer30DaysBytes": 1144830,
+        "scope": "actual local archive hydration/authentication, not HEAD reuse; no Supabase financial download"
+      },
+      "estimate": {
+        "backupIntervalMinutes": 15,
+        "days": 30,
+        "writesPerUserPerDay": 2,
+        "devicesPerUser": 2,
+        "backupEgressGb": 3.199,
+        "changedClientSyncEgressGb": 0.078,
+        "combinedLowerBoundGb": 3.277,
+        "archiveUploadPlusReadbackGb": 0.678,
+        "steadyStateArchiveRetentionGb": 0.328,
+        "backupOnlyWithin5Gb": true
+      }
+    },
+    {
+      "name": "established",
+      "movementsPerUser": 300,
+      "peoplePerUser": 10,
+      "photosPerUser": 2,
+      "users": 50,
+      "operationsPerUser": 314,
+      "databaseBytes": 14688256,
+      "databaseScope": "sync_spaces (including wire_state and indexes/TOAST), receipts and derived delta relation before the measured extra command; excludes unrelated/Auth/system relations and bloat growth",
+      "captureProtocolBytes": 16052617,
+      "rawSnapshotBytes": 16064548,
+      "encryptedArchiveBytes": 6627845,
+      "averageClientSnapshotBytes": 243336,
+      "incremental": {
+        "baseline": {
+          "status": "healthy",
+          "checkpoint": "2026-12-03T15:47:24.989Z",
+          "ageSeconds": 0,
+          "verifiedAt": "2026-12-03T15:47:24.989Z",
+          "retentionVerifiedAt": "2026-12-03T15:47:24.989Z",
+          "headEtag": "\"52\"",
+          "expiresAt": "2027-01-01T15:47:24.989Z",
+          "objectKey": "hisaab/volume-changed/snapshots/1796312844989-3257a619-a215-44fb-bf86-6ec27632977b.hisaab-service",
+          "uploadedBytes": 6645227,
+          "changedOwners": 50,
+          "reusedOwners": 0,
+          "expiredRemoved": 0,
+          "protocolBytes": 16056081,
+          "objectStoreBodyBytes": 13291088,
+          "headRequests": 50
+        },
+        "unchanged": {
+          "status": "healthy",
+          "checkpoint": "2026-12-03T15:47:27.512Z",
+          "ageSeconds": 0,
+          "verifiedAt": "2026-12-03T15:47:27.512Z",
+          "retentionVerifiedAt": "2026-12-03T15:47:27.512Z",
+          "headEtag": "\"54\"",
+          "expiresAt": "2027-01-01T15:47:27.512Z",
+          "objectKey": "hisaab/volume-changed/snapshots/1796312847512-90a4809a-2a4b-444a-96bf-a77f553f86f3.hisaab-service",
+          "uploadedBytes": 4045,
+          "changedOwners": 0,
+          "reusedOwners": 50,
+          "expiredRemoved": 0,
+          "protocolBytes": 3621,
+          "objectStoreBodyBytes": 13084,
+          "headRequests": 50
+        },
+        "changedOwner": {
+          "status": "healthy",
+          "checkpoint": "2026-12-03T15:47:27.529Z",
+          "ageSeconds": 0,
+          "verifiedAt": "2026-12-03T15:47:27.529Z",
+          "retentionVerifiedAt": "2026-12-03T15:47:27.529Z",
+          "headEtag": "\"57\"",
+          "expiresAt": "2027-01-01T15:47:27.529Z",
+          "objectKey": "hisaab/volume-changed/snapshots/1796312847529-3bfde69b-4fd4-4e9e-aa25-026bdf87da60.hisaab-service",
+          "uploadedBytes": 136985,
+          "changedOwners": 1,
+          "reusedOwners": 49,
+          "expiredRemoved": 0,
+          "protocolBytes": 325312,
+          "objectStoreBodyBytes": 278968,
+          "headRequests": 50
+        },
+        "estimate": {
+          "days": 30,
+          "polls": 2880,
+          "changedOwnerCaptures": 3000,
+          "fullOwnerBaselines": 5,
+          "backupEgressGb": 1.056,
+          "combinedWithChangedClientSyncGb": 2.516,
+          "objectStoreBodyTrafficGb": 0.902,
+          "backupOnlyWithin5Gb": true
+        },
+        "metadataQuery": {
+          "executionMs": 9.987,
+          "indexes": [
+            "sync_spaces_pkey",
+            "sync_receipts_pkey"
+          ]
+        }
+      },
+      "versionedTraffic": {
+        "average": {
+          "bootstrap": {
+            "jsonBytes": 5583340,
+            "postgresSocketBytes": 6180090,
+            "calls": 50,
+            "averageJsonBytesPerOwner": 111667,
+            "averagePostgresBytesPerOwner": 123602
+          },
+          "photos": {
+            "jsonBytes": 6606680,
+            "postgresSocketBytes": 6614380,
+            "calls": 50,
+            "averageJsonBytesPerOwner": 132134,
+            "averagePostgresBytesPerOwner": 132288
+          },
+          "compute": {
+            "jsonBytes": 5571290,
+            "postgresSocketBytes": 6167840,
+            "calls": 50,
+            "averageJsonBytesPerOwner": 111426,
+            "averagePostgresBytesPerOwner": 123357
+          },
+          "commit": {
+            "jsonBytes": 1050,
+            "postgresSocketBytes": 8500,
+            "calls": 50,
+            "averageJsonBytesPerOwner": 21,
+            "averagePostgresBytesPerOwner": 170
+          },
+          "delta": {
+            "jsonBytes": 60540,
+            "postgresSocketBytes": 73090,
+            "calls": 50,
+            "averageJsonBytesPerOwner": 1211,
+            "averagePostgresBytesPerOwner": 1462
+          },
+          "unchanged": {
+            "jsonBytes": 7500,
+            "postgresSocketBytes": 15450,
+            "calls": 50,
+            "averageJsonBytesPerOwner": 150,
+            "averagePostgresBytesPerOwner": 309
+          }
+        },
+        "projections": [
+          {
+            "users": 10,
+            "days": 30,
+            "writesPerUserPerDay": 2,
+            "devicesPerUser": 2,
+            "additionalUnchangedPollsPerDevicePerDay": 10,
+            "monthlyFullReconciliationsPerDevice": 1,
+            "postgresReadBytes": 83027428,
+            "clientResponseBytes": 7331568
+          },
+          {
+            "users": 50,
+            "days": 30,
+            "writesPerUserPerDay": 2,
+            "devicesPerUser": 2,
+            "additionalUnchangedPollsPerDevicePerDay": 10,
+            "monthlyFullReconciliationsPerDevice": 1,
+            "postgresReadBytes": 415137140,
+            "clientResponseBytes": 36657840
+          }
+        ],
+        "computeRpcLocalMilliseconds": {
+          "median": 23.421599999994214,
+          "maximum": 43.58929999999964
+        },
+        "exclusions": [
+          "Actual hosted TLS/HTTP, Auth/session/journal/gateway and retries; local PostgreSQL role/reset overhead is included.",
+          "Photo replacements, growing entries/receipts, cache eviction/reinstallation and extra full reconciliations increase traffic.",
+          "Postgres read traffic and client response traffic are reported separately; project billing classification must be measured on the provider."
+        ]
+      },
+      "weeklyFullVerification": {
+        "bodyBytes": 6645671,
+        "fiveVerificationsPer30DaysBytes": 33228355,
+        "scope": "actual local archive hydration/authentication, not HEAD reuse; no Supabase financial download"
+      },
+      "estimate": {
+        "backupIntervalMinutes": 15,
+        "days": 30,
+        "writesPerUserPerDay": 2,
+        "devicesPerUser": 2,
+        "backupEgressGb": 46.232,
+        "changedClientSyncEgressGb": 1.46,
+        "combinedLowerBoundGb": 47.692,
+        "archiveUploadPlusReadbackGb": 38.176,
+        "steadyStateArchiveRetentionGb": 18.452,
+        "backupOnlyWithin5Gb": false
+      }
+    },
+    {
+      "name": "photo-heavy",
+      "movementsPerUser": 1000,
+      "peoplePerUser": 20,
+      "photosPerUser": 11,
+      "users": 50,
+      "operationsPerUser": 1024,
+      "databaseBytes": 77004800,
+      "databaseScope": "sync_spaces (including wire_state and indexes/TOAST), receipts and derived delta relation before the measured extra command; excludes unrelated/Auth/system relations and bloat growth",
+      "captureProtocolBytes": 67275529,
+      "rawSnapshotBytes": 67298046,
+      "encryptedArchiveBytes": 32505203,
+      "averageClientSnapshotBytes": 1091926,
+      "incremental": {
+        "baseline": {
+          "status": "healthy",
+          "checkpoint": "2026-12-03T15:49:11.938Z",
+          "ageSeconds": 0,
+          "verifiedAt": "2026-12-03T15:49:11.938Z",
+          "retentionVerifiedAt": "2026-12-03T15:49:11.938Z",
+          "headEtag": "\"52\"",
+          "expiresAt": "2027-01-01T15:49:11.938Z",
+          "objectKey": "hisaab/volume-changed/snapshots/1796312951938-38a4b0c0-fa24-451d-b0b6-e7f7db3d02db.hisaab-service",
+          "uploadedBytes": 32554700,
+          "changedOwners": 50,
+          "reusedOwners": 0,
+          "expiredRemoved": 0,
+          "protocolBytes": 67279093,
+          "objectStoreBodyBytes": 65110038,
+          "headRequests": 50
+        },
+        "unchanged": {
+          "status": "healthy",
+          "checkpoint": "2026-12-03T15:49:22.683Z",
+          "ageSeconds": 0,
+          "verifiedAt": "2026-12-03T15:49:22.683Z",
+          "retentionVerifiedAt": "2026-12-03T15:49:22.683Z",
+          "headEtag": "\"54\"",
+          "expiresAt": "2027-01-01T15:49:22.683Z",
+          "objectKey": "hisaab/volume-changed/snapshots/1796312962683-1bce443d-46e7-4628-98c0-736cef2eb3ae.hisaab-service",
+          "uploadedBytes": 4066,
+          "changedOwners": 0,
+          "reusedOwners": 50,
+          "expiredRemoved": 0,
+          "protocolBytes": 3721,
+          "objectStoreBodyBytes": 13145,
+          "headRequests": 50
+        },
+        "changedOwner": {
+          "status": "healthy",
+          "checkpoint": "2026-12-03T15:49:22.776Z",
+          "ageSeconds": 0,
+          "verifiedAt": "2026-12-03T15:49:22.776Z",
+          "retentionVerifiedAt": "2026-12-03T15:49:22.776Z",
+          "headEtag": "\"57\"",
+          "expiresAt": "2027-01-01T15:49:22.776Z",
+          "objectKey": "hisaab/volume-changed/snapshots/1796312962776-6b256160-6140-4607-98ef-60908bae4024.hisaab-service",
+          "uploadedBytes": 655277,
+          "changedOwners": 1,
+          "reusedOwners": 49,
+          "expiredRemoved": 0,
+          "protocolBytes": 1349955,
+          "objectStoreBodyBytes": 1315572,
+          "headRequests": 50
+        },
+        "estimate": {
+          "days": 30,
+          "polls": 2880,
+          "changedOwnerCaptures": 3000,
+          "fullOwnerBaselines": 5,
+          "backupEgressGb": 4.386,
+          "combinedWithChangedClientSyncGb": 10.937,
+          "objectStoreBodyTrafficGb": 4.271,
+          "backupOnlyWithin5Gb": true
+        },
+        "metadataQuery": {
+          "executionMs": 37.084,
+          "indexes": [
+            "sync_spaces_pkey",
+            "sync_receipts_pkey"
+          ]
+        }
+      },
+      "versionedTraffic": {
+        "average": {
+          "bootstrap": {
+            "jsonBytes": 18365190,
+            "postgresSocketBytes": 20299940,
+            "calls": 50,
+            "averageJsonBytesPerOwner": 367304,
+            "averagePostgresBytesPerOwner": 405999
+          },
+          "photos": {
+            "jsonBytes": 36330528,
+            "postgresSocketBytes": 36346628,
+            "calls": 100,
+            "averageJsonBytesPerOwner": 726611,
+            "averagePostgresBytesPerOwner": 726933
+          },
+          "compute": {
+            "jsonBytes": 18318040,
+            "postgresSocketBytes": 20252590,
+            "calls": 50,
+            "averageJsonBytesPerOwner": 366361,
+            "averagePostgresBytesPerOwner": 405052
+          },
+          "commit": {
+            "jsonBytes": 1050,
+            "postgresSocketBytes": 8500,
+            "calls": 50,
+            "averageJsonBytesPerOwner": 21,
+            "averagePostgresBytesPerOwner": 170
+          },
+          "delta": {
+            "jsonBytes": 60840,
+            "postgresSocketBytes": 73390,
+            "calls": 50,
+            "averageJsonBytesPerOwner": 1217,
+            "averagePostgresBytesPerOwner": 1468
+          },
+          "unchanged": {
+            "jsonBytes": 7550,
+            "postgresSocketBytes": 15500,
+            "calls": 50,
+            "averageJsonBytesPerOwner": 151,
+            "averagePostgresBytesPerOwner": 310
+          }
+        },
+        "projections": [
+          {
+            "users": 10,
+            "days": 30,
+            "writesPerUserPerDay": 2,
+            "devicesPerUser": 2,
+            "additionalUnchangedPollsPerDevicePerDay": 10,
+            "monthlyFullReconciliationsPerDevice": 1,
+            "postgresReadBytes": 269599068,
+            "clientResponseBytes": 24347648
+          },
+          {
+            "users": 50,
+            "days": 30,
+            "writesPerUserPerDay": 2,
+            "devicesPerUser": 2,
+            "additionalUnchangedPollsPerDevicePerDay": 10,
+            "monthlyFullReconciliationsPerDevice": 1,
+            "postgresReadBytes": 1347995336,
+            "clientResponseBytes": 121738236
+          }
+        ],
+        "computeRpcLocalMilliseconds": {
+          "median": 58.31829999998445,
+          "maximum": 143.17790000000969
+        },
+        "exclusions": [
+          "Actual hosted TLS/HTTP, Auth/session/journal/gateway and retries; local PostgreSQL role/reset overhead is included.",
+          "Photo replacements, growing entries/receipts, cache eviction/reinstallation and extra full reconciliations increase traffic.",
+          "Postgres read traffic and client response traffic are reported separately; project billing classification must be measured on the provider."
+        ]
+      },
+      "weeklyFullVerification": {
+        "bodyBytes": 32555148,
+        "fiveVerificationsPer30DaysBytes": 162775740,
+        "scope": "actual local archive hydration/authentication, not HEAD reuse; no Supabase financial download"
+      },
+      "estimate": {
+        "backupIntervalMinutes": 15,
+        "days": 30,
+        "writesPerUserPerDay": 2,
+        "devicesPerUser": 2,
+        "backupEgressGb": 193.754,
+        "changedClientSyncEgressGb": 6.552,
+        "combinedLowerBoundGb": 200.305,
+        "archiveUploadPlusReadbackGb": 187.23,
+        "steadyStateArchiveRetentionGb": 90.494,
+        "backupOnlyWithin5Gb": false
+      }
+    }
+  ],
+  "sourceSha256NormalizedLf": {
+    "experiments/backend/pilot-capacity.mjs": "9602823ecc3e2be6563d60935190ab24af7441c07553c9aec080b9f2c2dbcf54",
+    "experiments/backend/versioned-capacity.mjs": "4da2f3c14d97283dc0f56c3f9dd118d7f2c10c71752d3dbd83c5f7477d0fe41c",
+    "supabase/migrations/20261203135220_versioned_sync_wire.sql": "773044b8fa269b55f109c539bf553d9b1748f12daab64d49bd30fbf5c03f7d35",
+    "supabase/functions/finance-sync/engine.js": "9c1e310e0c2b0861ba6639a25cf9fe71af7803c48d7875914cee3ce3d4e90503",
+    "supabase/operations/service_backup.mjs": "61a2adfe85f804960664a127315c43cb8ab5db70757df7f32a123a0b2fbc05a0",
+    "supabase/operations/recovery_archive.mjs": "57bde4f35dadca6128a9ba03ffea071de46866c9d47c60e7c04bd70a3b1ab4ca",
+    "supabase/operations/recovery_format.mjs": "45a5e59d4a1050fe1becc9b0b7d6a542e5a0dfe4a1bb9ab4be6977d70b875935",
+    "supabase/operations/incremental_backup.mjs": "d11c91a2578cf6e50b53be17a64d0353bedfda625d0b25783dc2a3594c6c9a1f",
+    "supabase/operations/test/support/memory_archive_store.mjs": "fbd5fcdfebea00d91e5dd3bf3805dc8bfe81dad75fe961977a79155225b9d8a9"
+  },
+  "limitations": [
+    "Volume model, not hosted throughput/concurrency/RAM/availability proof.",
+    "Financial templates use the real interpreter; patterns are repeated across owners. Unique high-entropy valid 120px PNGs stress photo bytes; they are not typical camera images.",
+    "Synthetic 32-hex-character receipts model stored volume only, not replay/restore acceptance. The separate canonical contract tests own those checks.",
+    "Legacy/recovery protocol bytes use local unencrypted PostgreSQL; exclude TLS/network headers, retries, Auth, journal/object-store requests and regional billing differences. The separate versioned model includes its declared unchanged client polls.",
+    "Steady-state monthly extrapolation of the current complete dataset; not a prediction of growth or actual user behavior.",
+    "Five GB comparison uses the researched Free uncached quota; cache allowance cannot be used as a second private finance quota.",
+    "Compression occurs after database download. No external resources were created or billed.",
+    "Incremental projection uses measured baseline, unchanged and one receipt-only owner change; assumes 2880 polls, 3000 uncoalesced changed-owner captures and five complete refreshes in 30 days at fixed dataset size. New financial entries may enlarge later captures.",
+    "Incremental object-store body bytes include actual in-memory adapter Get/Put payloads; exclude HTTP headers, pagination responses, metadata HEAD bytes, journal operations and provider request pricing. This is not a hosted object-store capacity proof."
+  ],
+  "sources": [
+    "https://supabase.com/pricing",
+    "https://supabase.com/docs/guides/platform/manage-your-usage/egress",
+    "https://www.backblaze.com/cloud-storage/transaction-pricing"
+  ],
+  "metadataClarification": "Exclusion wording clarified after the measurement; numerical results and measured algorithm are unchanged.",
+  "recoveryMetadataRequests": {
+    "owners": 50,
+    "unchangedHeadRequestsPerCheckpoint": 50,
+    "minimumPerDayAt15Minutes": 4800,
+    "scope": "Measured local reference HEADs only; excludes provider authentication, listing, upload/readback and retries. Verify actual existing caps without relaxing them."
+  }
+}
