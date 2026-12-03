@@ -1,6 +1,6 @@
 {
-  "checkedAt": "2026-12-03T15:20:39.610Z",
-  "sourceBaseCommit": "003b9aab6f93cb216533de5e094e579cc15f7373",
+  "checkedAt": "2026-12-03T15:43:46.856Z",
+  "sourceBaseCommit": "ec36dfe216e719b60d2f9cfb62e6bd9152cb4e4b",
   "version": "0.2.0+5",
   "checks": {
     "analysis": "PASS",
@@ -13,9 +13,31 @@
     "operationsTests": 92,
     "canonicalPostgresGroups": 11,
     "denoHttpGroups": 7,
-    "fullCi": "pending"
+    "fullCi": "success",
+    "ciRun": 47137555884
   },
   "visualAudit": [
+    {
+      "width": 420,
+      "height": 980,
+      "textScale": 1,
+      "screenCount": 58,
+      "missedTapsFatal": true
+    },
+    {
+      "width": 320,
+      "height": 1000,
+      "textScale": 2,
+      "screenCount": 58,
+      "missedTapsFatal": true
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "textScale": 1,
+      "screenCount": 58,
+      "missedTapsFatal": true
+    },
     {
       "width": 320,
       "height": 568,
@@ -26,6 +48,13 @@
     {
       "width": 740,
       "height": 360,
+      "textScale": 2,
+      "screenCount": 58,
+      "missedTapsFatal": true
+    },
+    {
+      "width": 800,
+      "height": 1024,
       "textScale": 2,
       "screenCount": 58,
       "missedTapsFatal": true

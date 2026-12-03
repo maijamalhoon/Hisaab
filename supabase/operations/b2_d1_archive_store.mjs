@@ -118,6 +118,8 @@ export class B2D1ArchiveStore {
     }
     if (await this.head(key)) fail();
   }
+  readHealth() { return this.#control.readHealth(); }
+  publishHealth(value) { return this.#control.publishHealth(value); }
   close() { this.#b2.close(); this.#control.close(); }
 }
 

@@ -1,3 +1,5 @@
+import { executeHealth, runHealthTick } from "./health-worker.mjs";
+
 const roles = ["edge", "archive", "monitor", "operator"];
 const hex = /^[a-f0-9]{64}$/;
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
@@ -313,13 +315,19 @@ export async function handleControlRequest(request, env) {
     if (request.method !== "POST") return reply(405);
     if (
       url.protocol !== "https:" || url.search ||
-      !/^\/v1\/(inspect|read|create|cas|list|remove)$/.test(url.pathname)
+      !/^\/v1\/(inspect|read|create|cas|list|remove|health|health-read|health-publish)$/.test(url.pathname)
     ) return reply(404);
     const role = await authenticate(request, config);
     if (
       request.headers.get("x-hisaab-recovery-id") !== config.recoveryId ||
       request.headers.get("x-hisaab-registry-id") !== config.registryId
     ) unavailable();
+    if (url.pathname.startsWith("/v1/health")) {
+      const response = await executeHealth(url.pathname.slice(4), await body(request), role, config, env);
+      response.headers.set("cache-control", "no-store");
+      response.headers.set("x-content-type-options", "nosniff");
+      return response;
+    }
     return await execute(
       url.pathname.slice(4),
       await body(request),
@@ -334,4 +342,11 @@ export async function handleControlRequest(request, env) {
   }
 }
 
-export default { fetch: handleControlRequest };
+export async function handleHealthSchedule(event, env) {
+  // A disabled/missing flag never starts monitoring or sends outbound alerts.
+  if (env.HISAAB_HEALTH_MONITOR_ENABLED !== "true") return;
+  if (event.cron !== "*/5 * * * *") unavailable();
+  return runHealthTick(configuration(env), env);
+}
+
+export default { fetch: handleControlRequest, scheduled: handleHealthSchedule };

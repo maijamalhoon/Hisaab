@@ -1,6 +1,6 @@
 #requires -Version 7.0
 [CmdletBinding()]
-param([ValidateSet('prepare', 'install-hashes', 'install-edge', 'deploy-edge', 'probe')][string]$Action = 'prepare')
+param([ValidateSet('prepare', 'install-hashes', 'install-edge', 'deploy-edge', 'install-health', 'probe')][string]$Action = 'prepare')
 $ErrorActionPreference = 'Stop'
 $directory = Join-Path $env:LOCALAPPDATA 'Hisaab\Operations'
 $file = Join-Path $directory 'hisaab-control-v1.dpapi.json'
@@ -55,6 +55,24 @@ try {
   $secure = ConvertTo-SecureString $envelope.encryptedSecrets
   $ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
   $plain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)
+  if ($Action -eq 'install-health') {
+    $archiveFile=Join-Path $directory 'hisaab-service-archive-key-v1.dpapi.json'
+    if ((Get-Item -LiteralPath $archiveFile).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Unexpected archive key path.' }
+    $archiveEnvelope=Get-Content -LiteralPath $archiveFile -Raw | ConvertFrom-Json
+    if ($archiveEnvelope.format -ne 'hisaab-service-archive-key-dpapi-v1' -or
+        $archiveEnvelope.projectId -ne 'dbabgqndqrfsjusljmmo') { throw 'Wrong archive key identity.' }
+    $archiveSecure=ConvertTo-SecureString $archiveEnvelope.keyDpapi
+    $archivePtr=[IntPtr]::Zero
+    try {
+      $archivePtr=[Runtime.InteropServices.Marshal]::SecureStringToBSTR($archiveSecure)
+      $healthInput=$plain | ConvertFrom-Json
+      $healthInput | Add-Member -NotePropertyName archiveKey -NotePropertyValue ([Runtime.InteropServices.Marshal]::PtrToStringBSTR($archivePtr))
+      $plain=$healthInput | ConvertTo-Json -Depth 5 -Compress
+    } finally {
+      if ($archivePtr -ne [IntPtr]::Zero) { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($archivePtr) }
+      $archiveSecure.Dispose(); $healthInput=$null
+    }
+  }
   $start = [Diagnostics.ProcessStartInfo]::new()
   $start.FileName = (Get-Command node).Source
   $start.ArgumentList.Add((Join-Path $PSScriptRoot 'protected-control.mjs'))
@@ -72,7 +90,7 @@ try {
   if (-not $child.WaitForExit(60000)) { $child.Kill($true); throw 'Control operation timed out.' }
   if ($child.ExitCode -ne 0) { throw 'Control operation failed.' }
   $report = $output.GetAwaiter().GetResult() | ConvertFrom-Json
-  if ($report.status -notin @('protected-control-prepared','control-hashes-installed','edge-journal-secrets-installed','verified-edge-journal-deployment','verified-live-control')) {
+  if ($report.status -notin @('protected-control-prepared','control-hashes-installed','edge-journal-secrets-installed','verified-edge-journal-deployment','verified-live-control','health-key-staged')) {
     throw 'Unexpected control result.'
   }
   $report | ConvertTo-Json -Depth 6

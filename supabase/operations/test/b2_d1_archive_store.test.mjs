@@ -9,6 +9,9 @@ import { NativeB2 } from "./support/native_b2.mjs";
 import { archiveLocation, hash, recoveryPolicy } from "../recovery_format.mjs";
 import { publishArchive, publishIncremental, inspectArchive, allocateRestoreEpoch, pruneArchives } from "../recovery_archive.mjs";
 import { open, seal } from "../service_backup.mjs";
+import { readFileSync } from "node:fs";
+import { deriveHealthKey } from "../../../recovery/control/health.mjs";
+import { publishRecoveryHealth } from "../recovery_health.mjs";
 
 const now = Date.parse("2026-12-03T08:00:00Z"), key = "7a".repeat(32);
 const recoveryId = "synthetic-pilot", location = archiveLocation(recoveryId);
@@ -42,6 +45,25 @@ test("B2/D1 publishes authenticated full archive and restores through exact vers
   const beforeDownloads = f.native.calls.filter(c => c.method === "b2_download_file_by_id").length;
   assert.ok((await store.head(result.objectKey)).bytes > 0);
   assert.equal(f.native.calls.filter(c => c.method === "b2_download_file_by_id").length, beforeDownloads);
+});
+
+test("B2/D1 independent health publication requires a full authenticated archive, not just an existing HEAD", async t => {
+  const f = setup(t), store = f.make();
+  f.controlFixture.db.db.exec(readFileSync(new URL("../../../recovery/control/health-schema.sql", import.meta.url), "utf8"));
+  f.controlFixture.env.HISAAB_HEALTH_KEY = await deriveHealthKey(key, recoveryId, registryId);
+  const observed = await publishArchive({ store, key, recoveryId, snapshot: snapshot(), clock: () => now });
+  const before = f.native.calls.filter(c => c.method === "b2_download_file_by_id").length;
+  await publishRecoveryHealth({ store, key, recoveryId, registryId, observed, clock: () => now });
+  assert.equal(f.native.calls.filter(c => c.method === "b2_download_file_by_id").length, before + 1);
+  assert.equal((await f.client("monitor").recoveryHealth()).ready, false);
+  const saved = await store.readHealth();
+  // Force a new full verification, then silently remove the actual provider
+  // version while keeping its control HEAD/reference. No healthy report can be published.
+  f.controlFixture.db.db.exec("DELETE FROM recovery_health");
+  f.native.files.clear();
+  await assert.rejects(publishRecoveryHealth({ store, key, recoveryId, registryId, observed, clock: () => now }));
+  assert.equal(await store.readHealth(), null);
+  assert.ok(saved);
 });
 
 test("B2/D1 concurrent immutable creation selects one reference; losing versions remain visible for retention", async t => {

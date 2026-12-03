@@ -172,6 +172,26 @@ export class D1ControlStore {
     await this.inspect();
   }
 
+  async readHealth() {
+    const result = await this.#call("health-read", {});
+    if (!result || (result.value !== null && typeof result.value !== "string")) invalid();
+    return result.value;
+  }
+
+  async publishHealth(value) {
+    if (typeof value !== "string" || value.length > 4096) invalid();
+    const result = await this.#call("health-publish", { value });
+    if (result?.published !== true) invalid();
+  }
+
+  async recoveryHealth() {
+    const result = await this.#call("health", {});
+    if (result?.format !== "hisaab-monitor-v1" || typeof result.ready !== "boolean" ||
+        typeof result.monitorFresh !== "boolean" || typeof result.alertsReady !== "boolean" ||
+        !["healthy", "warning", "overdue", "verification_required", "head_changed", "unavailable"].includes(result.status)) invalid();
+    return result;
+  }
+
   async get(key) {
     this.#key(key);
     const result = await this.#call("read", { key });

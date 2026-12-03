@@ -16,6 +16,7 @@ import { B2D1ArchiveStore } from "./b2_d1_archive_store.mjs";
 import { D1ControlStore } from "../functions/_shared/d1_control_store.mjs";
 import { checkpointAge, recoveryPointAge, seal } from "./service_backup.mjs";
 import { RevocationJournal } from "../functions/_shared/revocation_journal.mjs";
+import { publishRecoveryHealth } from "./recovery_health.mjs";
 
 function storeFromEnvironment(signal, purpose = "ARCHIVE") {
   if (purpose === "JOURNAL") {
@@ -211,11 +212,16 @@ export async function execute(
     } finally {
       journalStore.close();
     }
-    return await runBackup({
+    const result = await runBackup({
       ...options,
       db,
       forceRefresh: command === "refresh",
     });
+    if (process.env.HISAAB_ARCHIVE_DRIVER === "b2-d1") {
+      await publishRecoveryHealth({ ...options,
+        registryId: process.env.HISAAB_CONTROL_REGISTRY_ID, observed: result });
+    }
+    return result;
   } finally {
     detachDatabaseAbort?.();
     await db?.end();

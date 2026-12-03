@@ -1,0 +1,56 @@
+{
+  "projectId": "dbabgqndqrfsjusljmmo",
+  "sourceCommit": "ec36dfe216e719b60d2f9cfb62e6bd9152cb4e4b",
+  "ciRun": 47137555884,
+  "allCiJobs": "success",
+  "migrationAppliedAt": "2026-12-03T15:30:22.908Z",
+  "migrationVersion": "20261203135220",
+  "migrationSha256": "773044b8fa269b55f109c539bf553d9b1748f12daab64d49bd30fbf5c03f7d35",
+  "historyEntries": 8,
+  "preimage": {
+    "capturedAt": "2026-12-03T15:28:40.913Z",
+    "sha256": "34eb689fa3afab3a700b58414b1f1f75d39337f8af33741b0a65fc348d42e20d",
+    "bytes": 400138,
+    "encryptedReadback": true,
+    "isolatedRestore": true,
+    "exactInventoryGrantsAndTriggers": true,
+    "transactionRollback": true,
+    "independentEscrow": false
+  },
+  "database": {
+    "forcedRlsTables": 16,
+    "clientFinancialWritesDenied": true,
+    "wireRpcClientsAndArchiveDenied": true,
+    "wireRpcServiceOnly": true,
+    "wireCacheTriggersEnabled": true,
+    "derivedOwnerDeletionCascades": true,
+    "archiveRoleNoLogin": true,
+    "archiveRoleNoBypassRls": true,
+    "archiveConnectionLimit": 2,
+    "authUsersUnchanged": 2,
+    "authSessionsUnchanged": 0,
+    "financialRowsUnchanged": 0
+  },
+  "edge": {
+    "id": "cb45ad3f-4e03-409e-bfbe-925876650dfb",
+    "version": 5,
+    "status": "ACTIVE",
+    "verifyJwt": true,
+    "bundleSha256": "ebc6983d5b35981a71b4bfd1b3c74611c36865f64f9ebf6152989132e9ce741a",
+    "anonymousHttpStatus": 401,
+    "invalidTokenHttpStatus": 401,
+    "journalSecretDigestsVerified": true,
+    "operatorDatabaseCredentialSent": false,
+    "financialAdmissionDefault": "closed",
+    "validOwnerFinancialAcceptance": false
+  },
+  "boundaries": {
+    "scheduledCaptureEnabled": false,
+    "runtimeArchiveCredentialConfigured": false,
+    "appReadinessFlagsEnabled": false,
+    "billingEnabled": false,
+    "physicalAndroidAcceptance": false,
+    "pilotAcceptance": false,
+    "release": false
+  }
+}

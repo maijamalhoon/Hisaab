@@ -8,9 +8,11 @@
   "preview_urls": false,
   "send_metrics": false,
   "observability": { "enabled": false },
+  "triggers": { "crons": [] },
   "vars": {
     "HISAAB_RECOVERY_ID": "dbabgqndqrfsjusljmmo",
-    "HISAAB_REGISTRY_ID": "656a2090-8e8a-440e-83a9-cf3127cc5a66"
+    "HISAAB_REGISTRY_ID": "656a2090-8e8a-440e-83a9-cf3127cc5a66",
+    "HISAAB_HEALTH_MONITOR_ENABLED": "false"
   },
   "d1_databases": [
     {

@@ -161,3 +161,31 @@ environment, never arguments or plaintext files. The helper then requires the
 correct project, ACTIVE function and JWT verification before reporting success.
 It does not forward the database operator credential, prune other functions,
 enable financial sync or activate scheduled recovery.
+
+## Independent health monitor (disabled until acceptance)
+
+See [ADR 0008](../../docs/architecture/adr/0008-independent-recovery-health.md).
+The additive `health-schema.sql` creates two bounded singleton tables; review and
+apply it explicitly to the existing D1 UUID, never replace the registry.
+`protected-control.ps1 -Action install-health` reads the existing protected
+archive parent locally, derives a health-only key and sends only that key over a
+private CLI pipe. It does not activate Cron, send alerts or configure financial
+runtime credentials. Never paste any parent/derived key in chat or arguments.
+
+Authenticated `health-read`, `health-publish` and `health` endpoints use the
+existing identity headers. Monitor may only read; archive/operator may publish;
+Edge is denied. `health` requires a recent matching independent tick and a
+successfully acknowledged alert route before `ready` can be true.
+
+Activation requires owner escrow readback, actual capture/full verification and
+an owner-observed HTTPS alert receiver. Install its URL and independent 256-bit
+token as protected `HISAAB_HEALTH_ALERT_URL` / `HISAAB_HEALTH_ALERT_TOKEN`; never
+reuse control/archive credentials. Then explicitly set
+`HISAAB_HEALTH_MONITOR_ENABLED=true` and Cron `*/5 * * * *` in reviewed config.
+Measure actual scheduled CPU against Free 10 ms, D1 operations and missed ticks;
+test stopped capture at 45/60 minutes, stopped monitor, corrupt/missing head,
+delivery failure/retry and recovery before admitting financial users. A provider
+acknowledgement alone is not evidence the owner received the message.
+
+Current source leaves the Cron list empty and enable flag false. Source/runtime
+tests do not establish live monitor/alert, one-hour RPO or retention acceptance.

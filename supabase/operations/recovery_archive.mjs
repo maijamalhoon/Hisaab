@@ -118,6 +118,8 @@ export async function inspectArchive(
     checkpoint: value.checkpoint,
     ageSeconds: Math.floor(ageMs / 1000),
     verifiedAt: value.verifiedAt,
+    retentionVerifiedAt: value.retentionVerifiedAt,
+    headEtag: head.etag,
     expiresAt: value.expiresAt,
     objectKey: value.objectKey,
     ...(full ? { snapshot } : {}),

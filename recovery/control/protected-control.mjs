@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { D1ControlStore } from "../../supabase/functions/_shared/d1_control_store.mjs";
 import { RevocationJournal } from "../../supabase/functions/_shared/revocation_journal.mjs";
 import { installEdgeSecrets } from "./edge-secrets.mjs";
+import { installHealthKey } from "./health-secrets.mjs";
 
 const roles = ["edge", "archive", "monitor", "operator"];
 const recoveryId = "dbabgqndqrfsjusljmmo";
@@ -52,6 +53,9 @@ try {
   } else if (action === "install-edge" || action === 'deploy-edge') {
     phase = "install-edge";
     console.log(JSON.stringify(await installEdgeSecrets(config,{deploy:action==='deploy-edge'})));
+  } else if (action === "install-health") {
+    phase = "install-health";
+    console.log(JSON.stringify(await installHealthKey(config)));
   } else if (action === "probe") {
     const stores = Object.fromEntries(roles.map(role => [role, new D1ControlStore({
       endpoint, role, token: config.tokens[role], recoveryId, registryId,

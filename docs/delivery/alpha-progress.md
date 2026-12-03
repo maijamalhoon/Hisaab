@@ -435,3 +435,30 @@ Up to date or All clear. The changed review/admission/migration states extend
 the renderer to 58 states, with focused 200% portrait/landscape rerenders in
 addition to the earlier complete six-configuration matrix.
 [Exact follow-up checks and source fingerprints](../feasibility/versioned-sync-ui-checkpoint.json).
+
+## Versioned transport hosted and independent monitor source — 2026-12-03
+
+Complete CI 47137555884 passed all three required jobs for ec36dfe, including
+Flutter tests/analysis, PostgreSQL/HTTP contracts and universal Android release
+verification. A new encrypted seven-entry preimage captured 15:28:40Z passed
+isolated restore, exact inventory/grant/trigger comparison and rollback. The
+eighth migration is applied, with 16 forced-RLS tables, service-only wire RPCs,
+enabled derived-cache triggers and owner-deletion cascade. Existing two Auth
+users, zero sessions and zero financial rows are unchanged. Edge version 5 is
+ACTIVE with JWT verification; anonymous/invalid-token probes return 401.
+[Hosted evidence](../feasibility/hosted-versioned-sync-2026-12-03.json).
+Financial admission remains closed; no native valid-owner acceptance is claimed.
+
+The final 58-state screen inventory now passes all six viewport/text settings
+(348 render checks), including the four new migration/sync states. These are
+synthetic renderer checks, not TalkBack, keyboard/system picker, phone latency
+or physical Android acceptance.
+
+Independent monitor source now authenticates a small encrypted, head-bound
+freshness report without possessing the financial archive key. Five-minute
+ticks, 45/60-minute ages, real weekly full verification, failed/deduplicated
+alerts and stale-monitor detection have local SQL/crypto/runtime coverage.
+[ADR 0008](../architecture/adr/0008-independent-recovery-health.md).
+Cron/capture remain disabled; owner note readback, actual alert destination,
+hosted CPU/quota/trigger tests, restore/retention and physical/pilot gates remain
+open. A staged derived key is not owner escrow or a healthy backup.
