@@ -70,6 +70,8 @@ jobs:
           node-version: '24.21.0'
       - name: Verify scoped key setup and Windows DPAPI with synthetic provider
         run: node --test supabase/operations/test/provision_b2_key.test.mjs
+      - name: Verify protected control keys with Windows DPAPI
+        run: node --test recovery/control/test/protected-control.test.mjs
 
   android-build:
     runs-on: ubuntu-latest

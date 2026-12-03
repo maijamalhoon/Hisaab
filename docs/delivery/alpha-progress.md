@@ -38,8 +38,12 @@ groups pass. Checkpoint `24e2699` passed the complete
 including Windows DPAPI checks and universal Android verification.
 [Control protocol](../../recovery/control/README.md).
 
-There is no deployed D1 service, archive publication, scheduled capture or
-independent monitor yet. Real encrypted provider upload/readback, complete
+The dedicated Free D1/Worker control service is now deployed with stable registry,
+protected role tokens and an initialized encrypted journal. Live role/identity
+checks and disposable encrypted-reference readback/removal passed. Its first
+22 synthetic requests reported CPU P50 1.22 ms/P99 2.76 ms and zero runtime errors;
+this is not pilot capacity evidence. Archive publication, scheduled capture and
+an independent monitor remain unfinished. Real B2 encrypted upload/readback, complete
 version deletion, current-revocation restore, all-copy retention and measured
 free capacity remain gates. Auth/sync readiness flags remain false; no achieved
 RPO, physical acceptance, release or merge is claimed.

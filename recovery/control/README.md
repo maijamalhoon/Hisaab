@@ -1,7 +1,10 @@
 # Independent control service
 
-Source integration; Worker not deployed. An empty dedicated D1 database has been
-created on the owner's verified Free account; schema/registry are not installed.
+The dedicated Worker/D1 service is deployed on the owner's verified Free account,
+with the reviewed schema, stable registry and authenticated encrypted journal.
+Live identity/role and disposable-reference checks passed. Initial metrics and
+the remaining hosted gates are recorded in the
+[delivery evidence](../../docs/delivery/hosted-recovery-2026-12-03.md).
 The Node/Deno control client and explicit D1
 journal driver are wired in source; B2 archive-reference publication remains
 unfinished. The financial ledger stays in Supabase. This Worker/D1 database is
@@ -118,6 +121,15 @@ key outside Git, protect them in the owner's OS store, and install only role
 hashes in Worker secret `HISAAB_ROLE_HASHES`. Do not send raw credentials in chat.
 OAuth/credential consent is an owner step. Restrict deployment authorization to
 Workers/D1; do not request billing, R2, Pages, zones, KV or unrelated products.
+
+The Windows owner utility supports preparation, hash installation and live probe
+actions. It uses the existing owner-only operations directory and CreateNew/
+current-user DPAPI, never overwrites an existing bundle, and passes protected
+data through a private stdin pipe. Only hashes reach the Wrangler secret installer.
+The probe uses synthetic encrypted references and removes only the reference it
+just created. Existing journal identity is authenticated rather than replaced.
+Preserve the protected bundle independently before real users; this single-machine
+DPAPI copy is not a disaster recovery key escrow. Never paste it into chat or Git.
 
 Primary documentation: [D1 prepared statements](https://developers.cloudflare.com/d1/worker-api/prepared-statements/),
 [atomic batches](https://developers.cloudflare.com/d1/worker-api/d1-database/),

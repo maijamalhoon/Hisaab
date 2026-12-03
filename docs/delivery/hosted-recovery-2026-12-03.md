@@ -90,7 +90,7 @@ groups exercise actual local SQLite, registry binding, permissions, crypto,
 concurrency and failure behavior. The complete local operations suite now passes
 69 tests, including two inspection CLI privacy cases and eight owner-helper
 groups, plus frozen-lock Edge typecheck and all four Deno HTTP groups on the
-legacy S3 path. No control service is deployed. B2 archive-reference
+legacy S3 path. The control service was not yet deployed at that checkpoint. B2 archive-reference
 integration, Vercel schedule, independent monitor,
 current-revocation restore, production keys and measured free capacity remain
 unfinished. Auth/sync readiness flags remain false.
@@ -115,3 +115,33 @@ local runtime coverage, not hosted CPU/quota or recovery acceptance.
 The preceding source checkpoint `9eba230` passed all three jobs in
 [CI run 47078343151](https://github.com/maijamalhoon/Hisaab/actions/runs/47078343151),
 including Windows DPAPI tests, Flutter/contracts and universal Android verification.
+
+## Live independent control service
+
+After the owner authorized the six displayed Wrangler scopes, CLI verification
+confirmed the exact owner/account and requested scopes, with no billing/R2/KV/
+Pages/zone write permissions. OAuth storage is forced to the Windows OS keyring
+without plaintext fallback. The named Hisaab profile is locally directory-bound.
+
+Remote SQL inventory contained only D1's internal table. Installed the reviewed
+schema, verified both control tables empty and all four immutability triggers,
+then installed/read back the single stable registry. D1 reports primary APAC/SIN.
+Deployed the unchanged reviewed Worker and then installed only role-token
+SHA-256 hashes as a Worker secret. Four distinct raw role tokens plus a separate
+stable journal encryption key were generated and saved using current-user DPAPI
+in an owner-only directory outside Git; no raw key went to chat or the Worker.
+Protected retries reuse existing keys; corruption stops setup without replacement.
+
+The live endpoint is https://hisaab-control.jamalarain186.workers.dev. All four
+roles passed authenticated identity inspection. Initialized/read back the
+authenticated encrypted journal marker, currently zero revocations. A disposable
+encrypted reference passed exact-byte/decryption readback; duplicate creation,
+stale deletion, monitor writing, edge reference access and wrong-registry reads
+were rejected. The exact test reference was removed and verified absent.
+No real owner revocation or financial object was created.
+
+The provider dashboard's initial 22 synthetic requests reported CPU P50 1.22 ms,
+P90 2.122 ms and P99/P999 2.76 ms, zero runtime errors/CPU-limit exceedances,
+wall time P50 102 ms/P99 311 ms, and memory P99 2,024,092 bytes. This is a small
+initial sample, not 10/50-user capacity proof, hosted quota/outage testing,
+scheduled recovery or an achieved RPO. [Non-secret observations](../feasibility/cloudflare-control-live-2026-12-03.json).
