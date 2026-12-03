@@ -1,3 +1,4 @@
+#requires -Version 7.0
 [CmdletBinding(SupportsShouldProcess = $true)]
 param(
   [ValidateSet('writer', 'reader')][string]$Role = 'writer',
@@ -146,11 +147,21 @@ try {
   if ($api.Scheme -ne 'https' -or $api.Host -notmatch '^api[0-9]+\.backblazeb2\.com$' -or
     -not $api.IsDefaultPort -or $api.UserInfo -or $api.Query -or $api.Fragment -or
     $api.AbsolutePath -ne '/') { throw 'Unexpected provider API destination.' }
-  $headers = @{ Authorization = $authorization.authorizationToken }
+  # B2 Native uses the opaque token verbatim, not Bearer. Colons/padding in
+  # provider tokens can fail .NET's Authorization-scheme parser before HTTP.
+  # Permit that provider-defined syntax only after forbidding all whitespace/
+  # control characters and bounding the value. TLS/redirect checks stay on.
+  $nativeToken = $authorization.authorizationToken
+  if ($nativeToken -isnot [string] -or $nativeToken.Length -gt 16384 -or
+    $nativeToken -notmatch '^[\x21-\x7e]+$') {
+    $failureCode = 'invalid-native-token'
+    throw 'Unsafe native token header.'
+  }
+  $headers = @{ Authorization = $nativeToken }
   $step = 'verify existing private bucket'
   Write-SetupStatus 'running'
   $buckets = Invoke-RestMethod -Method Post -MaximumRedirection 0 -TimeoutSec 30 `
-    -Uri ([uri]::new($api, '/b2api/v4/b2_list_buckets')) -Headers $headers `
+    -Uri ([uri]::new($api, '/b2api/v4/b2_list_buckets')) -Headers $headers -SkipHeaderValidation `
     -ContentType 'application/json' `
     -Body (@{ accountId = $expectedAccount; bucketId = $expectedBucket } | ConvertTo-Json -Compress)
   $bucketRows = @($buckets.buckets)
@@ -176,7 +187,7 @@ try {
   $step = 'create scoped application key (do not retry automatically)'
   Write-SetupStatus 'running'
   $created = Invoke-RestMethod -Method Post -MaximumRedirection 0 -TimeoutSec 30 `
-    -Uri ([uri]::new($api, '/b2api/v4/b2_create_key')) -Headers $headers `
+    -Uri ([uri]::new($api, '/b2api/v4/b2_create_key')) -Headers $headers -SkipHeaderValidation `
     -ContentType 'application/json' -Body ($keyRequest | ConvertTo-Json -Depth 5 -Compress)
   if (-not $created.applicationKey -or -not $created.applicationKeyId) { throw 'Missing new key.' }
 
@@ -247,6 +258,7 @@ try {
   if ($masterSecret) { $masterSecret.Dispose() }
   if ($createdSecure) { $createdSecure.Dispose() }
   $masterPlain = $null; $basic = $null; $authorization = $null; $headers = $null
+  $nativeToken = $null
   $created = $null; $protected = $null; $serialized = $null
   if ($Pause) { $null = Read-Host 'Press Enter to close this window' }
 }

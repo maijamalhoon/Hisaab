@@ -31,6 +31,17 @@ unexpected API destinations fail. No billing, bucket/privacy/retention changes,
 uploads, downloads, account deletion or automatic credential deletion occurs.
 No raw provider error or secret is printed.
 
+Use PowerShell 7 or newer. B2 Native requires its opaque token as the raw
+Authorization header; that value can fail .NET's standards-defined scheme
+parser before an HTTP request is sent. The helper bounds the token and rejects
+all whitespace/control characters, then uses `-SkipHeaderValidation` for the
+two fixed native API calls only. Content type is a fixed JSON constant. HTTPS,
+certificate validation, redirect rejection and account/bucket scope checks stay
+enabled. The colon/padding-token parser failure is reproduced with the actual
+.NET header parser in tests; no real token is read by a test.
+[PowerShell header behavior](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/invoke-restmethod?view=powershell-7.5#example-7-skipping-header-validation),
+[B2 native authorization](https://www.backblaze.com/apidocs/b2-authorize-account).
+
 Writer capabilities are `listBuckets`, `listFiles`, `readFiles`,
 `readBucketRetentions`, `readBucketReplications`, `readBucketLifecycleRules`,
 `readBucketEncryption`, `writeFiles`, `deleteFiles`. It has no key management,
@@ -66,13 +77,14 @@ verify runtime scope/readback and preserve an owner-controlled recovery path.
 Never send the DPAPI file, password or secret to chat. These files are not
 automatically loaded by an app or deployed anywhere.
 
-Seven Windows tests use synthetic B2 responses and real Windows DPAPI: no-effect
+Eight Windows tests use synthetic B2 responses and real Windows DPAPI: no-effect
 preview, writer/reader scope and encryption round trips, quarantined unexpected
 rights, lost acknowledgement without retry/secret disclosure, and diagnostic
 statuses for empty input/public key IDs, and safe reuse of a protected folder.
 Bucket preflight records only field-match booleans/count and an exception class;
 its tests reject wrong/missing bucket identity, ownership and public access before
 key creation. No response body, token or entered secret is recorded.
+Native authorization control characters are rejected before another request.
 They do not
 use a live master key or establish hosted upload/deletion acceptance. Standard
 public-repository Windows CI runs the same tests without provider credentials.

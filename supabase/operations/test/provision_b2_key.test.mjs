@@ -30,7 +30,7 @@ function Read-Host {
   ConvertTo-SecureString 'synthetic-master-private' -AsPlainText -Force
 }
 function Invoke-RestMethod {
-  param($Method, $MaximumRedirection, $TimeoutSec, [uri]$Uri, $Headers, $ContentType, $Body)
+  param($Method, $MaximumRedirection, $TimeoutSec, [uri]$Uri, $Headers, $ContentType, $Body, [switch]$SkipHeaderValidation)
   if ($MaximumRedirection -ne 0 -or $TimeoutSec -ne 30 -or $Uri.Scheme -ne 'https' -or
     $Uri.Host -notmatch '^(api[0-9]+|api)\.backblazeb2\.com$') { throw 'Unsafe request destination.' }
   Add-Content -LiteralPath $Trace -Value $Uri.AbsolutePath
@@ -38,11 +38,22 @@ function Invoke-RestMethod {
     '/b2api/v4/b2_authorize_account' {
       $expected = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('69a1f9a5824a:synthetic-master-private'))
       if ($Headers.Authorization -ne ('Basic ' + $expected)) { throw 'Bad auth header.' }
-      return @{ accountId = '69a1f9a5824a'; authorizationToken = 'synthetic-session-token'; apiInfo = @{
+      $nativeToken = 'synthetic-session-token:001:abc+/=='
+      $headerProbe = [Net.Http.HttpRequestMessage]::new()
+      $rejectedByParser = $false
+      try { $headerProbe.Headers.Add('Authorization', $nativeToken) }
+      catch { $rejectedByParser = $_.Exception.GetBaseException() -is [FormatException] }
+      finally { $headerProbe.Dispose() }
+      if (-not $rejectedByParser) { throw 'Native token parser regression was not exercised.' }
+      if ($Mode -eq 'token-control') { $nativeToken = 'synthetic-token' + [char]13 + [char]10 + 'Injected: unsafe' }
+      return @{ accountId = '69a1f9a5824a'; authorizationToken = $nativeToken; apiInfo = @{
         storageApi = @{ apiUrl = 'https://api001.backblazeb2.com'; allowed = @{ capabilities = @('writeKeys') } }
       } }
     }
     '/b2api/v4/b2_list_buckets' {
+      if (-not $SkipHeaderValidation -or $Headers.Authorization -ne 'synthetic-session-token:001:abc+/==') {
+        throw [FormatException]::new('Synthetic opaque B2 token requires provider header syntax.')
+      }
       $bucket = @{ accountId = '69a1f9a5824a'; bucketId = '56292af1efb93aa5a822041a';
         bucketName = 'hisaab-dbabgqndqrfsjusljmmo-recovery'; bucketType = 'allPrivate' }
       if ($Mode -eq 'bucket-count') { return @{ buckets = @() } }
@@ -53,6 +64,9 @@ function Invoke-RestMethod {
       return @{ buckets = @($bucket) }
     }
     '/b2api/v4/b2_create_key' {
+      if (-not $SkipHeaderValidation -or $Headers.Authorization -ne 'synthetic-session-token:001:abc+/==') {
+        throw [FormatException]::new('Synthetic opaque B2 token requires provider header syntax.')
+      }
       $request = $Body | ConvertFrom-Json
       if ($Mode -eq 'lost') { throw 'Lost acknowledgement: synthetic-master-private synthetic-new-key-private' }
       $caps = @($request.capabilities)
@@ -102,6 +116,10 @@ async function run(mode = "success", role = "writer", whatIf = false) {
     );
     assert.ok(
       !result.stderr.includes(master) && !result.stderr.includes(secret),
+    );
+    assert.ok(
+      !result.stdout.includes("synthetic-session-token") &&
+        !result.stderr.includes("synthetic-session-token"),
     );
     const names = await fs.readdir(destination).catch(() => []);
     const statusName = names.find((name) => name.endsWith(".status.json"));
@@ -264,6 +282,18 @@ test(
       assert.equal(result.setupStatus.step, "read owner application key");
       assert.equal(result.setupStatus.failureCode, code);
     }
+  },
+);
+
+test(
+  "B2 owner setup rejects control characters in native authorization before another request",
+  windows,
+  async () => {
+    const result = await run("token-control");
+    assert.equal(result.status, 1);
+    assert.equal(result.receipt, null);
+    assert.equal(result.setupStatus.failureCode, "invalid-native-token");
+    assert.deepEqual(result.calls, ["/b2api/v4/b2_authorize_account"]);
   },
 );
 
