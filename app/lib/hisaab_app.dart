@@ -1,5 +1,3 @@
-import 'ui/device_lock_gate.dart';
-
 import 'dart:async';
 
 import 'package:flutter/services.dart';
@@ -7,10 +5,13 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'application/finance_controller.dart';
+import 'auth/recovery_identity.dart';
 import 'domain/money.dart';
 import 'ui/design.dart';
 import 'ui/shell.dart';
 import 'ui/backup_page.dart';
+import 'ui/device_lock_gate.dart';
+import 'ui/vault_recovery_page.dart';
 
 class HisaabApp extends StatefulWidget {
   const HisaabApp({
@@ -18,10 +19,16 @@ class HisaabApp extends StatefulWidget {
     this.controller,
     this.onSignOut,
     this.onExitDevice,
+    this.onRecovered,
+    this.onReopen,
+    this.recoveryIdentityFactory,
   });
   final FinanceController? controller;
   final Future<void> Function()? onSignOut;
   final VoidCallback? onExitDevice;
+  final Future<void> Function(FinanceController)? onRecovered;
+  final Future<void> Function()? onReopen;
+  final RecoveryIdentity Function()? recoveryIdentityFactory;
   @override
   State<HisaabApp> createState() => _HisaabAppState();
 }
@@ -33,6 +40,57 @@ class _HisaabAppState extends State<HisaabApp> {
   bool _entered = false;
   bool _busy = false;
   String _currency = 'PKR';
+  bool _switchingRecovery = false;
+
+  Future<void> _useRecovered(FinanceController recovered) async {
+    if (!mounted) {
+      await recovered.close();
+      recovered.dispose();
+      return;
+    }
+    if (widget.onRecovered != null) {
+      await widget.onRecovered!(recovered);
+      return;
+    }
+    if (_switchingRecovery) return;
+    _switchingRecovery = true;
+    try {
+      final previous = _personal;
+      setState(() {
+        _personal = _active = recovered;
+        _entered = recovered.state.hasFinancialRecords;
+        _currency = recovered.state.currencyCode;
+      });
+      await WidgetsBinding.instance.endOfFrame;
+      await previous?.close();
+      previous?.dispose();
+      if (mounted) await recovered.activateDeviceServices();
+    } finally {
+      _switchingRecovery = false;
+    }
+  }
+
+  Future<void> _reopenRecovered() async {
+    if (!mounted) return;
+    if (widget.onReopen != null) {
+      await widget.onReopen!();
+      return;
+    }
+    if (_switchingRecovery) return;
+    _switchingRecovery = true;
+    try {
+      final previous = _personal;
+      setState(() => _personal = _active = null);
+      await WidgetsBinding.instance.endOfFrame;
+      await previous?.close();
+      previous?.dispose();
+      if (mounted) await _load();
+    } catch (error) {
+      if (mounted) setState(() => _error = error);
+    } finally {
+      _switchingRecovery = false;
+    }
+  }
 
   @override
   void initState() {
@@ -181,8 +239,18 @@ class _HisaabAppState extends State<HisaabApp> {
             }
             return _active?.deviceLock != null && _active?.isDemo != true
                 ? DeviceLockGate(
-                    key: ValueKey(_active!.activeVaultId),
+                    key: ValueKey(_active!.deviceVaultId),
                     lock: _active!.deviceLock!,
+                    recoveryBuilder:
+                        widget.controller == null || widget.onRecovered != null
+                        ? (onCancel) => VaultRecoveryPage(
+                            original: _active!,
+                            onCancel: onCancel,
+                            onRecovered: _useRecovered,
+                            onReopen: _reopenRecovered,
+                            identityFactory: widget.recoveryIdentityFactory,
+                          )
+                        : null,
                     child: child ?? const SizedBox.shrink(),
                   )
                 : child ?? const SizedBox.shrink();

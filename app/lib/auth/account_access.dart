@@ -8,6 +8,8 @@ abstract interface class GoogleAccess {
   Future<void> signInGoogle();
 }
 
+class AccountIdentityMismatch implements Exception {}
+
 abstract interface class AccountAccess {
   String? get userId;
   Stream<String?> get identities;
@@ -88,6 +90,7 @@ class SupabaseAccountAccess implements AccountAccess, GoogleAccess {
 }
 
 String accessError(Object error) {
+  if (error is AccountIdentityMismatch) return 'Use the same Hisaab account';
   if (error is AuthException) {
     return switch (error.code) {
       'otp_expired' => 'Code invalid or expired',

@@ -5,6 +5,7 @@ import '../application/finance_controller.dart';
 import '../data/backup_files.dart';
 import '../data/portable_backup.dart';
 import 'design.dart';
+import 'locked_copies_page.dart';
 
 String _sealBackup((String, String) input) =>
     BackupCipher.seal(input.$1, input.$2);
@@ -16,9 +17,15 @@ class BackupPage extends StatefulWidget {
     super.key,
     required this.controller,
     this.files = const DeviceBackupFiles(),
+    this.allowLockedCopies = true,
+    this.onExit,
+    this.allowRestore = true,
   });
   final FinanceController controller;
   final BackupFiles files;
+  final bool allowLockedCopies;
+  final VoidCallback? onExit;
+  final bool allowRestore;
 
   @override
   State<BackupPage> createState() => _BackupPageState();
@@ -67,6 +74,7 @@ class _BackupPageState extends State<BackupPage> {
     var storedKey = false;
     final confirmed = await showDialog<bool>(
       context: context,
+      useRootNavigator: false,
       builder: (context) => StatefulBuilder(
         builder: (context, update) => AlertDialog(
           title: const Text('Keep your recovery key'),
@@ -127,6 +135,7 @@ class _BackupPageState extends State<BackupPage> {
   Future<void> _export() => _run(() async {
     final confirmed = await showDialog<bool>(
       context: context,
+      useRootNavigator: false,
       builder: (context) => AlertDialog(
         title: const Text('Export a readable copy?'),
         content: const Column(
@@ -169,6 +178,7 @@ class _BackupPageState extends State<BackupPage> {
     if (encrypted == null || !mounted) return;
     final key = await showDialog<String>(
       context: context,
+      useRootNavigator: false,
       builder: (_) => const _RecoveryKeyDialog(),
     );
     if (key == null) return;
@@ -183,6 +193,7 @@ class _BackupPageState extends State<BackupPage> {
     if (!mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,
+      useRootNavigator: false,
       builder: (context) => AlertDialog(
         title: const Text('Your backup, ready'),
         content: SingleChildScrollView(
@@ -272,7 +283,12 @@ class _BackupPageState extends State<BackupPage> {
   Widget build(BuildContext context) => PopScope(
     canPop: !_busy,
     child: Scaffold(
-      appBar: AppBar(title: const Text('Backup & export')),
+      appBar: AppBar(
+        title: const Text('Backup & export'),
+        leading: widget.onExit == null
+            ? null
+            : BackButton(onPressed: widget.onExit),
+      ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -329,18 +345,33 @@ class _BackupPageState extends State<BackupPage> {
                   ),
                   child: Column(
                     children: [
-                      _action(
-                        Icons.restore_rounded,
-                        HisaabColors.mango,
-                        'Restore backup',
-                        () => _restore(),
-                      ),
+                      if (widget.allowRestore)
+                        _action(
+                          Icons.restore_rounded,
+                          HisaabColors.mango,
+                          'Restore backup',
+                          () => _restore(),
+                        ),
                       _action(
                         Icons.description_rounded,
                         HisaabColors.pink,
                         'Readable export',
                         () => _export(),
                       ),
+                      if (widget.allowLockedCopies && !c.isDemo)
+                        _action(
+                          Icons.lock_outline_rounded,
+                          HisaabColors.violet,
+                          'Locked copies',
+                          () async {
+                            await Navigator.of(context).push<void>(
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    LockedCopiesPage(owner: c.activeOwnerId),
+                              ),
+                            );
+                          },
+                        ),
                     ],
                   ),
                 ),

@@ -1,10 +1,28 @@
 # Working alpha: execution and progress
 
-Updated 2026-12-02. User authorized implementation after confirming the complete approved product context. [Product scope](../product/scope.md) remains the full target. A checkpoint is not a reduced replacement scope.
+Updated 2026-12-03. User authorized implementation after confirming the complete approved product context. [Product scope](../product/scope.md) remains the full target. A checkpoint is not a reduced replacement scope.
 
 ## Current source: completion branch (0.2.0+5, unreleased)
 
-The owner requested the entire approved app, professional GitHub/code/architecture maintenance, then a screen-by-screen/user-flow UX audit with playful purposeful motion. Sequence remains **app/code first → existing Supabase/provider setup → connected Redmi/final testing**. No owner phone/provider action is needed during this code phase. [Open pilot acceptance tracker #2](https://github.com/maijamalhoon/Hisaab/issues/2) preserves the remaining work; it does not reduce the scope.
+The owner requested the entire approved app, professional GitHub/code/architecture maintenance, then a screen-by-screen/user-flow UX audit with playful purposeful motion. Sequence remains **app/code first → existing Supabase/provider setup → connected Redmi/final testing**. Owner-assisted email/Google configuration has begun; physical acceptance waits for the relevant build. [Open pilot acceptance tracker #2](https://github.com/maijamalhoon/Hisaab/issues/2) preserves the remaining work; it does not reduce the scope.
+
+### Access recovery and hosted authentication — 2026-12-03
+
+Forgot PIN now builds a separate encrypted physical copy with a new PIN after
+valid backup-key proof, or fresh exact-owner OTP proof for accepted online
+records. The original key, lock and pending intent remain; protected selection
+tracks active/sealed/staged copies, and Locked copies offers original-PIN
+backup/export without starting sync. The complete Windows **181-test** suite
+and clean analysis passed. Four Deno HTTP groups and frozen-lock typecheck pass,
+including owner-bound pull responses. [Implementation/evidence and remaining
+gates](access-recovery-2026-12-03.md), [ADR 0004](../architecture/adr/0004-separate-recovery-vault.md).
+
+Brevo SMTP, eight-digit/ten-minute numeric templates and one owner Gmail Inbox
+delivery are confirmed. Google External/Testing configuration has one owner test
+user, identity-only scopes, a matching saved Supabase client and successful PKCE
+routing preflight. These do not prove native login/code verification or hosted
+sync/recovery. [Provider evidence](hosted-auth-2026-12-03.md). Readiness flags
+remain false; no canonical deployment, new APK release or merge is claimed.
 
 The published download is still 0.1.3. The 0.2.0 source is under review on `feature/finance-completion-2026-12-02`; it is not a hosted deployment or a final release. The earlier sections below are historical evidence for their labelled versions.
 

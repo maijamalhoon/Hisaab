@@ -5,6 +5,7 @@ import '../hisaab_app.dart';
 import '../ui/design.dart';
 import 'account_access.dart';
 import 'account_gate.dart';
+import 'recovery_identity.dart';
 
 class CloudStartup extends StatefulWidget {
   const CloudStartup({super.key});
@@ -41,6 +42,15 @@ class _CloudStartupState extends State<CloudStartup> {
             access: SupabaseAccountAccess(snapshot.data!.client),
             emailReady: const bool.fromEnvironment('HISAAB_EMAIL_OTP_READY'),
             googleReady: const bool.fromEnvironment('HISAAB_GOOGLE_READY'),
+            recoveryIdentityFactory:
+                const bool.fromEnvironment('HISAAB_EMAIL_OTP_READY') &&
+                    const bool.fromEnvironment('HISAAB_SYNC_READY')
+                ? (owner, vault) => RecoveryIdentity.forAccount(
+                    owner: owner,
+                    originalVault: vault,
+                    mainClient: snapshot.data!.client,
+                  )
+                : null,
           );
         }
         return MaterialApp(

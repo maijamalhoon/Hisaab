@@ -523,6 +523,7 @@ class PortableBackup {
     }
     // Ask before re-enabling reminder delivery on a restored device.
     await db.customStatement('UPDATE reminders_table SET enabled=0');
+    await db.setPreference('budgetAlerts', 'false');
     // Inline bounded PNGs travel inside the authenticated encrypted snapshot;
     // arbitrary file paths from historical formats are never imported.
     await db.customStatement(
@@ -545,6 +546,44 @@ class PortableBackup {
       await db.setPreference('profilePhoto', profile['photo'] as String? ?? '');
     }
     final state = await db.loadLedgerState(vaultId: vaultId);
+    validateLedger(
+      state,
+      pendingOperationIds: (tables['outbox_table'] as List)
+          .map((r) => r['op_id'] as String)
+          .toSet(),
+    );
+    return state;
+  });
+
+  /// Shared relationship/date checks for backup import and accepted recovery.
+  /// Ownership and target-emptiness checks remain at their existing boundaries.
+  static void validateLedger(
+    LedgerState state, {
+    Set<String> pendingOperationIds = const {},
+  }) {
+    if (!const [
+      'PKR',
+      'USD',
+      'EUR',
+      'GBP',
+      'AED',
+      'SAR',
+      'INR',
+    ].contains(state.currencyCode)) {
+      throw const BackupProblem('Unsupported recovery currency.');
+    }
+    if (state.profile.isNotEmpty) {
+      final profile = state.profile;
+      LedgerState.withDefaults().updateProfile(
+        name: profile['name'] as String,
+        color: profile['color'] as String,
+        photo: profile['photo'] as String?,
+        avatarSeed: profile['avatarSeed'] as int? ?? 0,
+      );
+      if (profile['revision'] is! int || (profile['revision'] as int) < 1) {
+        throw const BackupProblem('Invalid profile revision.');
+      }
+    }
     for (final person in state.people.values) {
       LedgerState.validatePhoto(person.photoPath);
     }
@@ -578,9 +617,10 @@ class PortableBackup {
       _date('${rule.effectiveMonth}-01');
     }
     final entryIds = state.entries.map((e) => e.id).toSet();
-    final operationIds = (tables['outbox_table'] as List)
-        .map((r) => r['op_id'])
-        .toSet();
+    final operationIds = pendingOperationIds;
+    if (entryIds.length != state.entries.length) {
+      throw const BackupProblem('Backup has duplicate financial records.');
+    }
     final sequences = <int>{};
     for (final entry in state.entries) {
       _date(entry.effectiveDate);
@@ -612,8 +652,7 @@ class PortableBackup {
         throw const BackupProblem('Backup has an unlinked financial record.');
       }
     }
-    return state;
-  });
+  }
 
   static void _date(String value) {
     final parsed = DateTime.tryParse(value);

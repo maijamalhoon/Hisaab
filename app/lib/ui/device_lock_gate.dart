@@ -7,15 +7,24 @@ import '../security/device_lock.dart';
 import 'design.dart';
 
 class DeviceLockGate extends StatefulWidget {
-  const DeviceLockGate({super.key, required this.lock, required this.child});
+  const DeviceLockGate({
+    super.key,
+    required this.lock,
+    required this.child,
+    this.recoveryBuilder,
+    this.onExit,
+  });
   final DeviceLock lock;
   final Widget child;
+  final Widget Function(VoidCallback onCancel)? recoveryBuilder;
+  final VoidCallback? onExit;
   @override
   State<DeviceLockGate> createState() => _DeviceLockGateState();
 }
 
 class _DeviceLockGateState extends State<DeviceLockGate>
     with WidgetsBindingObserver {
+  bool _recovering = false;
   @override
   void initState() {
     super.initState();
@@ -47,22 +56,43 @@ class _DeviceLockGateState extends State<DeviceLockGate>
     builder: (context, _) => Stack(
       children: [
         Offstage(
-          offstage: widget.lock.locked,
-          child: ExcludeSemantics(
-            excluding: widget.lock.locked,
-            child: widget.child,
+          offstage: widget.lock.locked || _recovering,
+          child: TickerMode(
+            enabled: !widget.lock.locked && !_recovering,
+            child: ExcludeSemantics(
+              excluding: widget.lock.locked || _recovering,
+              child: widget.child,
+            ),
           ),
         ),
-        if (widget.lock.locked)
-          Positioned.fill(child: _UnlockScreen(lock: widget.lock)),
+        if (widget.lock.locked || _recovering)
+          Positioned.fill(
+            child: _recovering
+                ? Navigator(
+                    onGenerateRoute: (_) => MaterialPageRoute<void>(
+                      builder: (_) => widget.recoveryBuilder!(() {
+                        if (mounted) setState(() => _recovering = false);
+                      }),
+                    ),
+                  )
+                : _UnlockScreen(
+                    lock: widget.lock,
+                    onExit: widget.onExit,
+                    onRecover: widget.recoveryBuilder == null
+                        ? null
+                        : () => setState(() => _recovering = true),
+                  ),
+          ),
       ],
     ),
   );
 }
 
 class _UnlockScreen extends StatefulWidget {
-  const _UnlockScreen({required this.lock});
+  const _UnlockScreen({required this.lock, this.onRecover, this.onExit});
   final DeviceLock lock;
+  final VoidCallback? onRecover;
+  final VoidCallback? onExit;
   @override
   State<_UnlockScreen> createState() => _UnlockScreenState();
 }
@@ -184,26 +214,37 @@ class _UnlockScreenState extends State<_UnlockScreen> {
                     icon: const Icon(Icons.fingerprint_rounded),
                     label: const Text('Use biometrics'),
                   ),
-                const ExpansionTile(
-                  title: Text('Forgot PIN'),
-                  children: [
-                    Padding(
-                      padding: EdgeInsets.all(12),
-                      child: Column(
-                        children: [
-                          VisualFact(
-                            icon: Icons.fingerprint_rounded,
-                            label: 'PIN or biometrics',
-                          ),
-                          VisualFact(
-                            icon: Icons.key_rounded,
-                            label: 'Restore: backup + key',
-                          ),
-                        ],
+                if (widget.onExit != null)
+                  TextButton(
+                    onPressed: _busy ? null : widget.onExit,
+                    child: const Text('Back to current copy'),
+                  ),
+                if (widget.onRecover != null)
+                  TextButton(
+                    onPressed: _busy ? null : widget.onRecover,
+                    child: const Text('Forgot PIN'),
+                  )
+                else
+                  const ExpansionTile(
+                    title: Text('Forgot PIN'),
+                    children: [
+                      Padding(
+                        padding: EdgeInsets.all(12),
+                        child: Column(
+                          children: [
+                            VisualFact(
+                              icon: Icons.fingerprint_rounded,
+                              label: 'PIN or biometrics',
+                            ),
+                            VisualFact(
+                              icon: Icons.key_rounded,
+                              label: 'Restore: backup + key',
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
               ],
             ),
           ),

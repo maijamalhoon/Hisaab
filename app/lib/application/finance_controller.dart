@@ -11,6 +11,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../data/local_database.dart';
 import '../security/device_lock.dart';
+import '../security/vault_registry.dart';
 import '../sync/canonical_sync.dart';
 
 import '../data/portable_backup.dart';
@@ -39,12 +40,14 @@ class FinanceController extends ChangeNotifier {
     required this.isDemo,
     required this.activeVaultId,
     required this.activeOwnerId,
+    required this.deviceVaultId,
   });
 
   final HisaabDatabase database;
   final bool isDemo;
   final String activeVaultId;
   final String activeOwnerId;
+  final String deviceVaultId;
   LedgerState state;
   bool saving = false;
   bool hideAmounts = false;
@@ -64,6 +67,9 @@ class FinanceController extends ChangeNotifier {
   String? _keyName;
   bool _eraseOnClose = false;
   bool accountDeleted = false;
+  bool recoverySealed = false;
+  bool _isClosed = false;
+  Future<void>? _closeFuture;
   static const vaultId = 'alpha-local-v1';
   static const ownerId = 'local-device-profile';
 
@@ -101,29 +107,101 @@ class FinanceController extends ChangeNotifier {
     String? authenticatedOwnerId,
   }) async {
     if (authenticatedOwnerId != null &&
-        !RegExp(r'^[a-fA-F0-9-]{36}$').hasMatch(authenticatedOwnerId)) {
+        (!VaultSlot.validOwner(authenticatedOwnerId) ||
+            authenticatedOwnerId == ownerId)) {
       throw ArgumentError('A verified user ID is required.');
     }
-    final localVault = authenticatedOwnerId == null
-        ? vaultId
-        : 'user-$authenticatedOwnerId-v1';
-    final keyName = authenticatedOwnerId == null
-        ? 'hisaab.alpha.v1.database-key'
-        : 'hisaab.user.$authenticatedOwnerId.v1.database-key';
+    final owner = authenticatedOwnerId ?? ownerId;
+    final selection = await VaultRegistry().read(owner);
+    return _openDeviceSlot(selection.active);
+  }
+
+  /// Staging never schedules reminders, sync or changes the selected vault.
+  static Future<FinanceController> openRecoveryCandidate(VaultSlot slot) async {
+    if (slot.id == VaultSlot.original(slot.owner).id) {
+      throw StateError('Recovery needs a separate protected vault.');
+    }
+    final selection = await VaultRegistry().read(slot.owner);
+    if (!selection.staged.any((s) => s.id == slot.id)) {
+      throw StateError('Register the recovery candidate before opening it.');
+    }
+    return _openDeviceSlot(slot, staging: true);
+  }
+
+  static Future<FinanceController> openSealedCopy(VaultSlot slot) async {
+    final selection = await VaultRegistry().read(slot.owner);
+    if (!selection.sealed.any((s) => s.id == slot.id)) {
+      throw StateError('This locked copy is unavailable. Records are kept.');
+    }
+    final copy = await _openDeviceSlot(slot, services: false);
+    if (copy.deviceLock?.enabled != true) {
+      await copy.close();
+      copy.dispose();
+      throw StateError(
+        'The original lock is unavailable. Use a valid backup and key.',
+      );
+    }
+    copy.recoverySealed = true; // Backup/export only; never resume old uploads.
+    return copy;
+  }
+
+  static Future<void> _eraseOwnerVaults(
+    String owner,
+    Directory folder,
+    FlutterSecureStorage store,
+  ) async {
+    final selection = await VaultRegistry().read(owner);
+    final slots = {
+      for (final s in [VaultSlot.original(owner), ...selection.all]) s.id: s,
+    };
+    for (final slot in slots.values) {
+      await _eraseDeletedVault(
+        File(p.join(folder.path, '${slot.id}.sqlite')),
+        slot.keyName,
+        store,
+      );
+    }
+  }
+
+  static Future<FinanceController> _openDeviceSlot(
+    VaultSlot slot, {
+    bool staging = false,
+    bool services = true,
+  }) async {
+    final authenticatedOwnerId = slot.owner == ownerId ? null : slot.owner;
+    final localVault = VaultSlot.original(slot.owner).id;
+    final keyName = slot.keyName;
     final folder = await getApplicationSupportDirectory();
-    final file = File(p.join(folder.path, '$localVault.sqlite'));
+    final file = File(p.join(folder.path, '${slot.id}.sqlite'));
     const store = FlutterSecureStorage(
       aOptions: AndroidOptions(resetOnError: false),
     );
     if (authenticatedOwnerId != null &&
         await store.read(key: 'hisaab.revoked.$authenticatedOwnerId') ==
             'true') {
-      await _eraseDeletedVault(file, keyName, store);
+      await _eraseOwnerVaults(slot.owner, folder, store);
       throw DeletedVaultException();
     }
+    if (!staging &&
+        (slot.id != localVault || !services) &&
+        !await file.exists()) {
+      throw StateError(
+        'This saved copy is unavailable. Your other records are kept.',
+      );
+    }
+    if (staging && await file.exists()) {
+      throw StateError(
+        'A recovery candidate already exists. Records are kept.',
+      );
+    }
     var key = await store.read(key: keyName);
+    if (staging && key != null) {
+      throw StateError('A recovery key already exists. Start a new recovery.');
+    }
     if (key == null) {
-      if (await file.exists()) {
+      if (await file.exists() ||
+          await File('${file.path}-wal').exists() ||
+          await File('${file.path}-shm').exists()) {
         throw StateError(
           'The saved vault key is unavailable. Your data has '
           'been kept. Restore device access before trying again.',
@@ -143,30 +221,21 @@ class FinanceController extends ChangeNotifier {
         db,
         vaultIdentity: localVault,
         ownerIdentity: authenticatedOwnerId ?? ownerId,
+        deviceVaultIdentity: slot.id,
       );
       controller._vaultFile = file;
       controller._keyName = keyName;
-      controller.deviceLock = DeviceLock(identity: localVault);
+      controller.deviceLock = DeviceLock(identity: slot.id);
       await controller.deviceLock!.load();
-      final delivery = DeviceReminderDelivery.instance;
-      controller.reminders = PaymentReminders(
-        db: db,
-        vaultId: controller.activeVaultId,
-        delivery: delivery,
-      );
-      try {
-        await delivery.prepare();
-        await controller.reminders!.reconcile(controller.state);
-      } catch (_) {
-        controller.reminderWarning =
-            'Reminders need attention. Your financial records are saved.';
-      }
-      if (authenticatedOwnerId != null &&
-          const bool.fromEnvironment('HISAAB_SYNC_READY')) {
-        controller.connectSync(
-          SupabaseCanonicalTransport(Supabase.instance.client),
+      if (!staging &&
+          slot.id != localVault &&
+          !controller.deviceLock!.enabled) {
+        throw StateError(
+          'The recovery lock is unavailable. Your records are kept.',
         );
       }
+      if (staging || !services) return controller;
+      await controller.activateDeviceServices();
       return controller;
     } catch (e) {
       await db.close();
@@ -176,7 +245,7 @@ class FinanceController extends ChangeNotifier {
           key: 'hisaab.revoked.$authenticatedOwnerId',
           value: 'true',
         );
-        await _eraseDeletedVault(file, keyName, store);
+        await _eraseOwnerVaults(slot.owner, folder, store);
       }
       rethrow;
     }
@@ -187,6 +256,7 @@ class FinanceController extends ChangeNotifier {
     bool isDemo = false,
     String vaultIdentity = vaultId,
     String ownerIdentity = ownerId,
+    String? deviceVaultIdentity,
     ReminderDelivery? reminderDelivery,
   }) async {
     await db.initializeVaultIfNeeded(
@@ -200,6 +270,7 @@ class FinanceController extends ChangeNotifier {
       isDemo: isDemo,
       activeVaultId: vaultIdentity,
       activeOwnerId: ownerIdentity,
+      deviceVaultId: deviceVaultIdentity ?? vaultIdentity,
     );
     final meta = await db.select(db.vaultMetaTable).getSingle();
     result.profileName = await db.preference('profileName') ?? '';
@@ -286,6 +357,9 @@ class FinanceController extends ChangeNotifier {
     String? currencyCode,
   }) async {
     if (accountDeleted) throw StateError('Account deleted.');
+    if (_isClosed || recoverySealed) {
+      throw StateError('Recovery is in progress. Records are kept.');
+    }
     if (sync?.requiresSignIn == true) {
       throw StateError('Verify your account before recording more changes.');
     }
@@ -462,6 +536,62 @@ class FinanceController extends ChangeNotifier {
     }
   }
 
+  Future<void> activateDeviceServices() async {
+    if (isDemo || _vaultFile == null) return;
+    final delivery = DeviceReminderDelivery.instance;
+    reminders ??= PaymentReminders(
+      db: database,
+      vaultId: activeVaultId,
+      delivery: delivery,
+    );
+    try {
+      await delivery.prepare();
+      await reminders!.reconcile(state);
+    } catch (_) {
+      reminderWarning =
+          'Reminders need attention. Your financial records are saved.';
+    }
+    if (sync == null &&
+        activeOwnerId != ownerId &&
+        const bool.fromEnvironment('HISAAB_SYNC_READY')) {
+      connectSync(SupabaseCanonicalTransport(Supabase.instance.client));
+    }
+  }
+
+  /// Only an empty recovery candidate receives a canonical accepted projection.
+  /// Pending commands are deliberately never read from the sealed source.
+  Future<void> restoreAcceptedLedger(
+    LedgerState accepted, {
+    required BigInt cursor,
+    required int epoch,
+  }) async {
+    PortableBackup.validateLedger(accepted);
+    if (isDemo ||
+        saving ||
+        recoverySealed ||
+        accountDeleted ||
+        cursor.isNegative ||
+        cursor > BigInt.parse('9223372036854775807') ||
+        epoch < 1 ||
+        epoch > 2147483647) {
+      throw StateError('Recovery target is unavailable. Records are kept.');
+    }
+    await database.transaction(() async {
+      final existing = await database.loadLedgerState(vaultId: activeVaultId);
+      if (existing.hasFinancialRecords ||
+          existing.people.isNotEmpty ||
+          (await database.select(database.outboxTable).get()).isNotEmpty) {
+        throw StateError('Recovery requires an empty protected vault.');
+      }
+      await database.replaceProjection(accepted, cursor: cursor, epoch: epoch);
+    });
+    state = await database.loadLedgerState(vaultId: activeVaultId);
+    profileName = state.profile['name'] as String? ?? '';
+    profileColor = state.profile['color'] as String? ?? '#A798FF';
+    profilePhoto = state.profile['photo'] as String?;
+    notifyListeners();
+  }
+
   Future<void> deleteAccount() async {
     final online = sync;
     if (online == null || activeOwnerId == ownerId || saving) {
@@ -480,6 +610,16 @@ class FinanceController extends ChangeNotifier {
       online.resume();
       rethrow;
     }
+  }
+
+  Future<void> acceptVerifiedDeletion(Map<String, dynamic> response) async {
+    if (response['status'] != 'deleted' ||
+        response['ownerId'] != activeOwnerId ||
+        response['purgeDue'] is! String ||
+        DateTime.tryParse(response['purgeDue'] as String) == null) {
+      throw StateError('Deletion status could not be verified.');
+    }
+    await _clearDeletedAccount();
   }
 
   Future<void> _clearDeletedAccount() async {
@@ -877,12 +1017,37 @@ class FinanceController extends ChangeNotifier {
     await reminders?.close();
   }
 
+  Future<void> sealForRecovery() async {
+    if (_isClosed || isDemo || saving || accountDeleted) {
+      throw StateError('Finish the current save before recovery.');
+    }
+    recoverySealed = true;
+    deviceLock?.lock();
+    notifyListeners();
+    await sync?.pauseAndWait();
+    await pauseReminders();
+  }
+
+  Future<void> resumeAfterRecovery() async {
+    if (accountDeleted || _isClosed) return;
+    recoverySealed = false;
+    sync?.resume();
+    try {
+      await reminders?.reconcile(state);
+    } catch (_) {
+      reminderWarning = 'Reminders need attention. Your records are saved.';
+    }
+    notifyListeners();
+  }
+
   PortableBackup get portableBackup =>
       PortableBackup(database, vaultId: activeVaultId, ownerId: activeOwnerId);
 
   Future<void> restoreBackup(BackupPreview preview) async {
     if (accountDeleted) throw StateError('Account deleted.');
-    if (isDemo || saving) throw StateError('Finish the current save first.');
+    if (isDemo || saving || recoverySealed) {
+      throw StateError('Finish the current save or recovery first.');
+    }
     saving = true;
     notifyListeners();
     try {
@@ -914,7 +1079,10 @@ class FinanceController extends ChangeNotifier {
     }
   }
 
-  Future<void> close() async {
+  Future<void> close() => _closeFuture ??= _close();
+
+  Future<void> _close() async {
+    _isClosed = true;
     await sync?.stop();
     await reminders?.drain();
     await database.close();
@@ -923,7 +1091,9 @@ class FinanceController extends ChangeNotifier {
         aOptions: AndroidOptions(resetOnError: false),
       );
       final file = _vaultFile;
-      if (file != null) await _eraseDeletedVault(file, _keyName!, store);
+      if (file != null) {
+        await _eraseOwnerVaults(activeOwnerId, file.parent, store);
+      }
     }
   }
 }

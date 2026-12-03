@@ -354,6 +354,7 @@ try {
         "both accepted",
       );
       const state = (await request({ action: "pull" })).body;
+      assert(state.ownerId === owner, "accepted projection is bound to the verified owner");
       assert(
         state.cursor === "3" && state.state.accounts[0].balance === "70000",
         "both movements preserved",

@@ -158,6 +158,7 @@ Deno.serve(
         if (body.action === "pull") {
           return reply(200, {
             ...space,
+            ownerId: identity.user.id,
             state: space.unchanged ? null : space.state ?? apply({}).state,
           });
         }

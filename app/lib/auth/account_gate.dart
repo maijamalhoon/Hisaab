@@ -8,6 +8,7 @@ import '../data/local_database.dart' show DeletedVaultException;
 import '../hisaab_app.dart';
 import '../ui/design.dart';
 import 'account_access.dart';
+import 'recovery_identity.dart';
 
 class AccountGate extends StatefulWidget {
   const AccountGate({
@@ -15,11 +16,14 @@ class AccountGate extends StatefulWidget {
     required this.access,
     this.emailReady = false,
     this.googleReady = false,
+    this.recoveryIdentityFactory,
     this.openVault = FinanceController.openDevice,
   });
   final AccountAccess access;
   final bool emailReady;
   final bool googleReady;
+  final RecoveryIdentity Function(String owner, String deviceVault)?
+  recoveryIdentityFactory;
   final Future<FinanceController> Function({String? authenticatedOwnerId})
   openVault;
   @override
@@ -103,6 +107,72 @@ class _AccountGateState extends State<AccountGate> {
     }
   }
 
+  Future<void> _replaceRecovery(FinanceController? replacement) async {
+    final owner = _owner;
+    if (!mounted ||
+        _opening ||
+        owner == null ||
+        widget.access.userId != owner ||
+        (replacement != null && replacement.activeOwnerId != owner)) {
+      if (replacement != null) {
+        await replacement.close();
+        replacement.dispose();
+      }
+      return;
+    }
+    final generation = ++_generation;
+    final previous = _vault;
+    setState(() {
+      _vault = null;
+      _opening = true;
+      _error = null;
+    });
+    FinanceController? opened = replacement;
+    try {
+      await WidgetsBinding.instance.endOfFrame;
+      await previous?.close();
+      previous?.dispose();
+      if (!mounted || generation != _generation) {
+        if (opened != null) {
+          await opened.close();
+          opened.dispose();
+        }
+        return;
+      }
+      opened ??= await widget.openVault(authenticatedOwnerId: owner);
+      if (!mounted ||
+          generation != _generation ||
+          widget.access.userId != owner) {
+        await opened.close();
+        opened.dispose();
+        return;
+      }
+      await opened.activateDeviceServices();
+      if (!mounted ||
+          generation != _generation ||
+          widget.access.userId != owner) {
+        await opened.close();
+        opened.dispose();
+        return;
+      }
+      setState(() {
+        _vault = opened;
+        _opening = false;
+      });
+    } catch (_) {
+      if (opened != null) {
+        await opened.close();
+        opened.dispose();
+      }
+      if (mounted && generation == _generation) {
+        setState(() {
+          _opening = false;
+          _error = 'Records unavailable · Retry';
+        });
+      }
+    }
+  }
+
   @override
   void dispose() {
     ++_generation;
@@ -127,9 +197,17 @@ class _AccountGateState extends State<AccountGate> {
     }
     if (_vault != null) {
       return HisaabApp(
-        key: ValueKey(_owner),
+        key: ValueKey('$_owner:${_vault!.deviceVaultId}'),
         controller: _vault,
         onSignOut: _signOut,
+        onRecovered: _replaceRecovery,
+        onReopen: () => _replaceRecovery(null),
+        recoveryIdentityFactory: widget.recoveryIdentityFactory == null
+            ? null
+            : () => widget.recoveryIdentityFactory!(
+                _owner!,
+                _vault!.deviceVaultId,
+              ),
       );
     }
     return MaterialApp(

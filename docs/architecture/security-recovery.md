@@ -24,7 +24,7 @@ Managed email OTP with numeric token template, auto-submit once and expiry/resen
 
 Store session credentials in suitable platform protection, separately from the database key. Identity recovery re-verifies account control. Optional app lock is independent from server sign-in.
 
-Supabase's default email sender is restricted to project-team addresses and low rate limits. Public numeric OTP delivery requires a tested free custom sender; no production delivery is currently validated. [SMTP source](https://supabase.com/docs/guides/auth/auth-smtp), [passwordless email](https://supabase.com/docs/guides/auth/auth-email-passwordless).
+Supabase's default email sender is restricted to project-team addresses and low rate limits. The project's temporary Brevo custom SMTP now has one confirmed owner Gmail Inbox delivery using the numeric OTP template. Google provider configuration and PKCE routing are verified; successful native login and the remaining delivery/expiry/replay checks are pending. This is not production delivery assurance. [Hosted evidence](../delivery/hosted-auth-2026-12-03.md), [SMTP source](https://supabase.com/docs/guides/auth/auth-smtp), [passwordless email](https://supabase.com/docs/guides/auth/auth-email-passwordless).
 
 ## Local vault and app lock
 
@@ -37,6 +37,8 @@ Biometrics must authorize cryptographic key use or an access-controlled Keychain
 Changing PIN rewraps a key after verification. Keep independent valid fallback/recovery routes, without leaving an unrestricted bypass when app lock is enabled. On lock/background release key access and close/seal the database according to explicit lifecycle. Sync while locked may need to defer.
 
 Sign-out seals and quarantines the original account's unsynced vault; account switching cannot mount or upload it. Forgotten PIN can restore synced data after identity verification, but never-synced data requires a surviving local/recovery key. Preserve sealed data until explicit recovery/discard resolution instead of silently erasing it.
+
+[ADR 0004](adr/0004-separate-recovery-vault.md) implements a separate physical recovery file/key/lock, protected active/sealed/staged registry, one-use fresh owner verification, accepted-only online pulls, backup-key recovery and original-copy backup/export access. Missing recovery files/keys/policies fail closed, and owner deletion retains discovery of all registered copies. Native crash/upgrade/biometric and hosted revocation acceptance remain required. Database key access is OS protected; the current optional app PIN gates the UI and does not encrypt or rewrap that database key.
 
 The [security experiment report](../../experiments/security/README.md) owns detailed proposed wrapping, native access policy, biometric invalidation, portable backup and OS transfer findings. Its software model passed 23 checks; native security remains untested.
 
