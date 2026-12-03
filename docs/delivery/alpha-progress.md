@@ -8,6 +8,20 @@ The owner requested the entire approved app, professional GitHub/code/architectu
 
 ### Version-aware B2 primitive — 2026-12-03
 
+The owner has now created the B2 account. Its dedicated private bucket has
+provider encryption, disabled Object Lock and saved/read-back 26-day hide plus
+one-day delete rules for both financial prefixes. Existing zero-dollar caps
+were left unchanged. No archive is uploaded or scheduled yet. The owner-reported
+master credential is unsuitable for runtime; no secret was shared or consumed.
+[Hosted observations](hosted-recovery-2026-12-03.md).
+
+The independent control Worker prototype adds primary-D1 registry checks,
+role-scoped requests, immutable revocations and atomic conditional publication.
+Eleven groups exercise its actual SQL on local SQLite. It is not deployed or
+connected to the archive/journal. B2 replication envelope/preflight follow-up has
+13 groups; the combined operations suite now has **51 tests**.
+[Control protocol and remaining gates](../../recovery/control/README.md).
+
 Native B2 exact-file-ID upload/readback, SHA-256 references, complete version
 inventory and expired all-version deletion now have 12 synthetic HTTP contract
 groups. The full local operations suite passes **39 tests**. The existing S3
