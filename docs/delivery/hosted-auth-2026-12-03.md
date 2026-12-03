@@ -18,9 +18,8 @@ The organization displays the Free plan. No billing or card setup was changed.
   manual identity linking are disabled. Google is disabled.
 - Observed token verification and sign-up/sign-in limits of 30 requests per five
   minutes per IP; token refresh limit is 150 per five minutes per IP. These were
-  not changed. Before SMTP setup, minimum email interval displayed 60 seconds
-  and was disabled until custom SMTP was configured; post-SMTP readback remains
-  to be recorded.
+  not changed. Post-SMTP readback confirmed 30 emails/hour for the project and
+  a 60-second minimum interval per user. IP forwarding remains off.
 - Owner completed Brevo setup and entered the SMTP credential directly into
   Supabase. Dashboard showed **Successfully updated settings**, custom SMTP on,
   sender name Hisaab, host `smtp-relay.brevo.com`, port 587, and a hidden stored
@@ -59,18 +58,24 @@ configuration created!**. Saved only `openid`, `userinfo.email` and
 Audience remains External / Testing, with exactly one test user (the owner),
 verified in the saved list. No sensitive or restricted scopes were selected.
 
-Prepared an unsaved **Web application** client named **Hisaab Supabase**, with
+The owner created the **Web application** client named **Hisaab Supabase**, with
 no JavaScript origins and exactly one authorized redirect:
 `https://dbabgqndqrfsjusljmmo.supabase.co/auth/v1/callback`. This matches the
-callback displayed by the project's Google provider dialog. Stopped before
-the client **Create** action for owner credential creation/entry. Supabase's
-Google switch is on only in an unsaved draft, with empty Client IDs/Secret;
-the provider has not been saved or enabled. **Skip nonce checks** and
-**Allow users without an email** are both off. Owner must create the client,
-copy its ID/secret directly into Supabase, and save there. Never put the secret
-in chat or Git. No OAuth client exists yet.
+callback displayed by the project's Google provider dialog. The owner copied
+its ID/secret directly into Supabase and saved. Dashboard confirmed **Google
+ENABLED**, **Successfully updated settings**, the matching Client ID, a hidden
+secret, and disabled Save after reopening. **Skip nonce checks** and
+**Allow users without an email** remain off. Client ID ends in
+`9t2jp0rspif6itm70p3h7j1f4bv93oid.apps.googleusercontent.com`. No secret is
+stored in source or these notes.
 
-Google still needs OAuth consent/client setup.
+An isolated PKCE preflight generated a random verifier/challenge in memory and
+called `/auth/v1/authorize` with redirect following disabled. HTTP 302 pointed
+to `accounts.google.com`, the exact configured client ID and the exact Supabase
+callback above, requesting `email profile`. The state/authorization URL was
+not logged and no Google account consent or session exchange was performed.
+This proves provider routing, not successful Google login, client-secret
+exchange, Android callback or cancellation.
 Only identity scopes are intended. Financial vault ownership continues to use
 the verified Auth UUID; a matching email is not migration authorization.
 
@@ -105,5 +110,5 @@ Documentation checked: [Supabase changelog](https://supabase.com/changelog.md),
 [passwordless email](https://supabase.com/docs/guides/auth/auth-email-passwordless),
 [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp), and
 [Google sign-in](https://supabase.com/docs/guides/auth/social-sign-in/auth-google).
-The default SMTP is restricted to project-team addresses and is not a pilot
-delivery solution.
+The built-in Supabase SMTP (now replaced by Brevo here) is restricted to
+project-team addresses and is not a pilot delivery solution.
