@@ -1,11 +1,12 @@
 #requires -Version 7.0
 [CmdletBinding()]
-param([Parameter(Mandatory = $true)][string]$ReceiptFile)
+param([Parameter(Mandatory = $true)][string]$ReceiptFile, [switch]$Probe, [switch]$Inventory)
 $ErrorActionPreference = 'Stop'
 $secure = $null; $plain = $null; $inputJson = $null; $credential = $null
 $ptr = [IntPtr]::Zero
 $child = $null
 try {
+  if ($Probe -and $Inventory) { throw 'Choose one verification operation.' }
   $directory = [IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'Hisaab\Operations'))
   $receiptPath = [IO.Path]::GetFullPath($ReceiptFile)
   if ([IO.Path]::GetDirectoryName($receiptPath) -ne $directory -or
@@ -39,10 +40,13 @@ try {
     accountId = $credential.accountId; bucketId = $credential.bucketId
     keyId = $credential.keyId; applicationKey = $plain
     recoveryId = $credential.recoveryId; role = $credential.role
+    probeIntentPath = if ($Probe) { Join-Path $directory ('b2-probe-' + [guid]::NewGuid().ToString() + '.json') } else { $null }
   } | ConvertTo-Json -Compress
   $start = [Diagnostics.ProcessStartInfo]::new()
   $start.FileName = (Get-Command node).Source
   $start.ArgumentList.Add((Join-Path $PSScriptRoot 'inspect-b2.mjs'))
+  if ($Probe) { $start.ArgumentList.Add('--probe') }
+  if ($Inventory) { $start.ArgumentList.Add('--inventory') }
   $start.UseShellExecute = $false; $start.CreateNoWindow = $true
   $start.RedirectStandardInput = $true; $start.RedirectStandardOutput = $true; $start.RedirectStandardError = $true
   $null = $start.Environment.Remove('NODE_DEBUG')
@@ -57,20 +61,21 @@ try {
   if ($child.ExitCode -ne 0) {
     if ($report.status -eq 'failed-b2-inspect' -and
       $report.code -in @('validation', 'request', 'metadata', 'inspection-failed') -and
-      $report.phase -in @('read-input', 'parse-input', 'construct-client', 'provider-preflight') -and
+      $report.phase -in @('read-input', 'parse-input', 'construct-client', 'provider-preflight', 'disposable-probe') -and
       @($report.adapterLines).Count -le 8 -and
       @($report.adapterLines | Where-Object { $_ -isnot [long] -and $_ -isnot [int] -or $_ -lt 1 -or $_ -gt 10000 }).Count -eq 0) {
       $report | Select-Object status,phase,code,adapterLines,checks | ConvertTo-Json -Depth 3
     }
     throw 'Provider preflight failed.'
   }
-  if ($report.status -ne 'verified-private-b2' -or $report.accountId -ne $receipt.request.accountId -or
+  $expectedStatus = if ($Probe) { 'verified-disposable-b2-probe' } else { 'verified-private-b2' }
+  if ($report.status -ne $expectedStatus -or $report.accountId -ne $receipt.request.accountId -or
     $report.bucketId -ne $receipt.request.bucketIds[0] -or $report.prefix -ne $receipt.request.namePrefix) {
     throw 'Inspection response mismatch.'
   }
   $report | ConvertTo-Json -Depth 6
 } catch {
-  Write-Host 'B2 read-only inspection failed. No secret was printed.'
+  Write-Host 'B2 verification stopped. Existing probe intents are preserved; no secret was printed.'
   exit 1
 } finally {
   if ($ptr -ne [IntPtr]::Zero) { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr) }

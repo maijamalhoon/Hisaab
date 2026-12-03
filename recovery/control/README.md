@@ -6,8 +6,8 @@ Live identity/role and disposable-reference checks passed. Initial metrics and
 the remaining hosted gates are recorded in the
 [delivery evidence](../../docs/delivery/hosted-recovery-2026-12-03.md).
 The Node/Deno control client and explicit D1
-journal driver are wired in source; B2 archive-reference publication remains
-unfinished. The financial ledger stays in Supabase. This Worker/D1 database is
+journal driver and explicit B2/D1 archive-reference transport are wired in source;
+production archive capture remains unfinished. The financial ledger stays in Supabase. This Worker/D1 database is
 only for small encrypted revocations, journal identity, current archive pointer,
 nonrepeating restore generation and opaque archive-version references. Clients
 must authenticate/decrypt each envelope and verify its project/owner bindings.
@@ -51,6 +51,10 @@ Unknown 404s, quota, corruption and network errors never become absence.
 | operator | Encrypted control/reference reads and bounded listings | Create journal identity; create/CAS restore generation |
 
 Values use canonical base64 transport, maximum 16 KiB decoded; clients supply
+archive references with an optional 13-digit capture-time prefix before the
+64-digit opaque hash. The combined transport always uses the timed form; legacy
+untimed references remain available for disposable control probes.
+Values contain
 authenticated encrypted bytes. Base64 alone is not encryption. Create accepts
 `{key,value}` and returns a record or HTTP 412 for an existing key. CAS accepts
 `{key,value,etag}`; only one concurrent matching revision can succeed. Removal
@@ -71,7 +75,8 @@ verified control/epoch continuity before reopening access.
 
 ## Remaining integration and hosted gates
 
-- Connect B2 reference/CAS archive publication. Journal transport is selectable
+- B2 reference/CAS archive publication is connected in source; live production
+  capture is pending. Journal transport is selectable
   with `HISAAB_JOURNAL_DRIVER=d1`, `HISAAB_CONTROL_ENDPOINT`,
   `HISAAB_CONTROL_REGISTRY_ID`, `HISAAB_RECOVERY_ID`, and protected
   `HISAAB_JOURNAL_CONTROL_TOKEN`. Edge uses the `edge` role. Node backup/export

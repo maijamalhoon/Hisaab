@@ -13,162 +13,59 @@ const sha1 = (bytes) => createHash("sha1").update(bytes).digest("hex");
 const json = (value, status = 200) =>
   new Response(JSON.stringify(value), { status });
 
-class NativeB2 {
-  calls = [];
-  files = new Map();
-  id = 0;
-  pageSize = 1000;
-  retainDeleted = false;
-  intercept;
-  auth = {
-    accountId: "account",
-    authorizationToken: "private-account-token",
-    apiInfo: {
-      storageApi: {
-        apiUrl: "https://api001.backblazeb2.com",
-        downloadUrl: "https://f001.backblazeb2.com",
-        allowed: {
-          buckets: [{ id: "bucket", name: "private-archive" }],
-          capabilities: [
-            "listBuckets",
-            "listFiles",
-            "readFiles",
-            "readBucketRetentions",
-            "readBucketReplications",
-            "readBucketLifecycleRules",
-            "writeFiles",
-            "deleteFiles",
-          ],
-          namePrefix: location.prefix,
-        },
-      },
-    },
-  };
-  bucket = {
-    accountId: "account",
-    bucketId: "bucket",
-    bucketType: "allPrivate",
-    fileLockConfiguration: {
-      isClientAuthorizedToRead: true,
-      value: {
-        defaultRetention: { mode: null, period: null },
-        isFileLockEnabled: false,
-      },
-    },
-    replicationConfiguration: {
-      asReplicationSource: null,
-      asReplicationDestination: null,
-    },
-    lifecycleRules: [],
-  };
-  add(
-    fileName,
-    bytes = Buffer.from("encrypted synthetic archive"),
-    action = "upload",
-  ) {
-    const item = {
-      accountId: "account",
-      bucketId: "bucket",
-      action,
-      fileName,
-      fileId: `version_${++this.id}`,
-      uploadTimestamp: now,
-      contentLength: action === "upload" ? bytes.length : 0,
-      contentSha1: action === "upload" ? sha1(bytes) : null,
-    };
-    this.files.set(item.fileId, { item, bytes: Buffer.from(bytes) });
-    return item;
+import { NativeB2 } from "./support/native_b2.mjs";
+
+test("B2 issued upload paths accept the documented suffix but never another bucket or endpoint", async () => {
+  for (const suffix of ["/other/session", "/bucket/session/extra", "/bucket/%2f", "/bucket/session/../other"]) {
+    const fake = new NativeB2();
+    fake.intercept = call => call.method === "b2_get_upload_url" ? json({
+      bucketId: "bucket", authorizationToken: "synthetic-private-upload-token",
+      uploadUrl: "https://pod-000-1005-03.backblaze.com/b2api/v4/b2_upload_file" + suffix,
+    }) : undefined;
+    await assert.rejects(fake.client().upload(name(), Buffer.from("synthetic ciphertext")));
+    assert.equal(fake.calls.some(call => call.method === "b2_upload_file"), false);
   }
-  fetch = async (input, options = {}) => {
-    const url = new URL(input), method = url.pathname.split("/").at(-1);
-    const body = typeof options.body === "string"
-      ? JSON.parse(options.body)
-      : options.body;
-    const call = { url, method, options, body };
-    this.calls.push(call);
-    assert.equal(options.redirect, "error");
-    assert.ok(options.signal instanceof AbortSignal);
-    const intercepted = await this.intercept?.(call);
-    if (intercepted) return intercepted;
-    if (method === "b2_authorize_account") return json(this.auth);
-    if (method === "b2_list_buckets") {
-      assert.deepEqual(body, { accountId: "account", bucketId: "bucket" });
-      return json({ buckets: [this.bucket] });
-    }
-    if (method === "b2_get_upload_url") {
-      return json({
-        bucketId: "bucket",
-        authorizationToken: "private-upload-token",
-        uploadUrl:
-          "https://pod-000-1005-03.backblaze.com/b2api/v4/b2_upload_file?bucket=bucket",
-      });
-    }
-    if (method === "b2_upload_file") {
-      assert.equal(options.headers.authorization, "private-upload-token");
-      assert.equal(options.headers["content-length"], String(body.length));
-      assert.equal(options.headers["x-bz-content-sha1"], sha1(body));
-      return json(
-        this.add(decodeURIComponent(options.headers["x-bz-file-name"]), body),
-      );
-    }
-    if (method === "b2_get_file_info") {
-      const file = this.files.get(body.fileId);
-      return file ? json(file.item) : json({ code: "file_not_present" }, 400);
-    }
-    if (method === "b2_download_file_by_id") {
-      const file = this.files.get(url.searchParams.get("fileId"));
-      if (!file) return json({ code: "file_not_present" }, 404);
-      return new Response(file.bytes, {
-        headers: {
-          "x-bz-file-id": file.item.fileId,
-          "x-bz-file-name": encodeURIComponent(file.item.fileName),
-          "x-bz-content-sha1": file.item.contentSha1,
-          "content-length": String(file.bytes.length),
-        },
-      });
-    }
-    if (method === "b2_list_file_versions") {
-      const all = [...this.files.values()].map((file) => file.item)
-        .filter((item) => item.fileName.startsWith(body.prefix));
-      const start = body.startFileId
-        ? all.findIndex((item) => item.fileId === body.startFileId)
-        : 0;
-      assert.ok(start >= 0);
-      if (body.startFileId) {
-        assert.equal(body.startFileName, all[start].fileName);
-      }
-      const files = all.slice(start, start + this.pageSize),
-        next = all[start + files.length];
-      return json({
-        files,
-        nextFileName: next?.fileName ?? null,
-        nextFileId: next?.fileId ?? null,
-      });
-    }
-    if (method === "b2_delete_file_version") {
-      const file = this.files.get(body.fileId);
-      if (!file) return json({ code: "file_not_present" }, 400);
-      assert.equal(body.fileName, file.item.fileName);
-      assert.equal(Object.hasOwn(body, "bypassGovernance"), false);
-      if (!this.retainDeleted) this.files.delete(body.fileId);
-      return json({ fileName: body.fileName, fileId: body.fileId });
-    }
-    assert.fail(`Unexpected API method ${method}`);
+});
+
+test("B2 disposable probe preserves its intent and never retries an upload with lost acknowledgement", async () => {
+  const fake = new NativeB2();
+  let intent;
+  fake.intercept = call => {
+    if (call.method !== "b2_upload_file") return;
+    fake.add(decodeURIComponent(call.options.headers["x-bz-file-name"]), call.body);
+    return json({ code: "service_unavailable" }, 503);
   };
-  client(options = {}) {
-    return new B2ArchiveVersions({
-      accountId: "account",
-      bucketId: "bucket",
-      applicationKeyId: "scoped-key",
-      applicationKey: "synthetic-private-key",
-      recoveryId: "synthetic-pilot",
-      mode: "writer",
-      fetch: this.fetch,
-      clock: () => now,
-      ...options,
-    });
-  }
-}
+  await assert.rejects(fake.client({ clock: Date.now }).probeEncryptedRoundTrip(async record => intent = record));
+  assert.ok(intent.fileName);
+  assert.equal(fake.files.size, 1);
+  assert.equal(fake.calls.filter(call => call.method === "b2_upload_file").length, 1);
+  assert.equal(fake.calls.some(call => call.method === "b2_delete_file_version"), false);
+});
+
+test("B2 disposable probe records intent, reads encrypted exact versions after hide and removes only its own versions", async () => {
+  const fake = new NativeB2(), previous = fake.add(name());
+  let intent;
+  const result = await fake.client({ clock: Date.now }).probeEncryptedRoundTrip(async record => {
+    assert.equal(fake.calls.length, 0);
+    intent = record;
+  });
+  assert.equal(result.fileName, intent.fileName);
+  assert.equal(result.uploadedVersions, 2);
+  assert.equal(result.hiddenVersions, 1);
+  assert.equal(result.deletedVersions, 3);
+  assert.equal(result.verifiedAbsent, true);
+  assert.equal(fake.files.size, 1);
+  assert.ok(fake.files.has(previous.fileId));
+});
+
+test("B2 disposable probe cannot claim cleanup when provider retains a version", async () => {
+  const fake = new NativeB2();
+  fake.retainDeleted = true;
+  let intent;
+  await assert.rejects(fake.client({ clock: Date.now }).probeEncryptedRoundTrip(async record => intent = record));
+  assert.ok(intent.fileName);
+  assert.equal(fake.files.size, 3);
+});
 
 test("B2 preflight requires exact account/bucket/prefix, narrow capabilities and private deletable bucket", async () => {
   const bad = [

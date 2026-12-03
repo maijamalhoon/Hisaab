@@ -116,7 +116,7 @@ function kindOf(key, config) {
   if (/^revocations\/[a-f0-9]{64}\.hisaab-service$/.test(suffix)) {
     return "revocation";
   }
-  if (/^archive-refs\/[a-f0-9]{64}\.hisaab-service$/.test(suffix)) {
+  if (/^archive-refs\/(?:\d{13}-)?[a-f0-9]{64}\.hisaab-service$/.test(suffix)) {
     return "reference";
   }
   invalid();

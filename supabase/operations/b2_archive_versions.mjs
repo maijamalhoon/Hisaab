@@ -1,10 +1,10 @@
-import { createHash } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import {
   archiveLocation,
   objectTime,
   recoveryPolicy,
 } from "./recovery_format.mjs";
-import { maxArchiveBytes } from "./service_backup.mjs";
+import { maxArchiveBytes, open, seal } from "./service_backup.mjs";
 
 const invalid = () => {
   throw Error("B2 archive validation failed.");
@@ -33,7 +33,8 @@ const permittedCapabilities = new Set([
 
 // Provider-issued URLs carry credentials. Never follow redirects or send a B2
 // token to an arbitrary host supplied in a malformed authorization response.
-function providerUrl(value, upload = false) {
+function providerUrl(value, upload = false, bucketId) {
+  if (typeof value !== "string" || /\/(?:\.|%2e){1,2}(?:\/|[?#]|$)/i.test(value)) invalid();
   let url;
   try {
     url = new URL(value);
@@ -45,7 +46,9 @@ function providerUrl(value, upload = false) {
     url.hash || !(url.hostname.endsWith(".backblazeb2.com") ||
       (upload && /^pod-[0-9-]+\.backblaze\.com$/.test(url.hostname))) ||
     (!upload && (url.pathname !== "/" || url.search)) ||
-    (upload && url.pathname !== "/b2api/v4/b2_upload_file")
+    (upload && !/^\/b2api\/v4\/b2_upload_file(?:\/[A-Za-z0-9_-]{1,250}\/[A-Za-z0-9_-]{1,250})?$/.test(url.pathname)) ||
+    (upload && url.pathname.startsWith("/b2api/v4/b2_upload_file/") &&
+      url.pathname.split("/")[4] !== bucketId)
   ) invalid();
   return url;
 }
@@ -337,7 +340,7 @@ export class B2ArchiveVersions {
       !upload.authorizationToken
     ) invalid();
     const result = this.#metadata(
-      await this.#json(providerUrl(upload.uploadUrl, true), {
+      await this.#json(providerUrl(upload.uploadUrl, true, this.#config.bucketId), {
         method: "POST",
         headers: {
           authorization: upload.authorizationToken,
@@ -368,7 +371,7 @@ export class B2ArchiveVersions {
     return ref;
   }
 
-  async read(ref) {
+  async head(ref) {
     ref = Object.freeze({ ...ref });
     this.#reference(ref);
     const session = await this.#session();
@@ -381,6 +384,13 @@ export class B2ArchiveVersions {
     if (info.contentLength !== ref.size || info.contentSha1 !== ref.sha1) {
       invalid();
     }
+    return { bytes: ref.size };
+  }
+
+  async read(ref) {
+    ref = Object.freeze({ ...ref });
+    await this.head(ref);
+    const session = await this.#session();
     const url = new URL(
       "/b2api/v4/b2_download_file_by_id",
       session.downloadUrl,
@@ -494,6 +504,47 @@ export class B2ArchiveVersions {
       }
     }
     invalid();
+  }
+
+  // Explicit disposable operator test, never a caller-selected archive/name.
+  // No financial input or clock override is accepted. Fresh production erasure
+  // remains forbidden by deleteExpired. Record a durable intent before uploads;
+  // a lost response stops and leaves that named intent for operator inspection.
+  async probeEncryptedRoundTrip(recordIntent) {
+    if (this.#config.mode !== "writer" || typeof recordIntent !== "function") invalid();
+    const nonce = randomUUID(), capturedAt = Date.now();
+    const fileName = this.#location.snapshots + capturedAt + "-" + randomUUID() + ".hisaab-service";
+    const key = randomBytes(32).toString("hex");
+    const plaintext = { format: "hisaab-disposable-b2-probe", nonce };
+    const bytes = seal(plaintext, key);
+    await recordIntent({ fileName, sha256: digest(bytes, "sha256"), bytes: bytes.length });
+    const first = await this.upload(fileName, bytes), second = await this.upload(fileName, bytes);
+    if (first.fileId === second.fileId) invalid();
+    const session = await this.#session();
+    const hidden = this.#metadata(await this.#api(session, "b2_hide_file", {
+      bucketId: this.#config.bucketId, fileName,
+    }), { fileName, action: "hide" });
+    if (open(await this.read(first), key).nonce !== nonce ||
+      open(await this.read(second), key).format !== plaintext.format) invalid();
+    const expected = new Map([[first.fileId, "upload"], [second.fileId, "upload"], [hidden.fileId, "hide"]]);
+    const versions = [];
+    for await (const item of this.versions(fileName)) {
+      if (item.fileName !== fileName) invalid();
+      versions.push(item);
+    }
+    if (versions.length !== expected.size || versions.some(item => expected.get(item.fileId) !== item.action)) invalid();
+    for (const item of versions) {
+      const result = await this.#api(session, "b2_delete_file_version", {
+        fileName, fileId: item.fileId,
+      });
+      if (result?.fileName !== fileName || result.fileId !== item.fileId) invalid();
+    }
+    for await (const item of this.versions(fileName)) {
+      if (item.fileName === fileName) throw Error("B2 disposable probe versions remain.");
+    }
+    return { fileName, ciphertextBytes: bytes.length, uploadedVersions: 2,
+      hiddenVersions: 1, deletedVersions: 3, exactIdReadback: true,
+      authenticatedDecryption: true, verifiedAbsent: true };
   }
 
   close() {

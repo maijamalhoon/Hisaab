@@ -145,3 +145,35 @@ P90 2.122 ms and P99/P999 2.76 ms, zero runtime errors/CPU-limit exceedances,
 wall time P50 102 ms/P99 311 ms, and memory P99 2,024,092 bytes. This is a small
 initial sample, not 10/50-user capacity proof, hosted quota/outage testing,
 scheduled recovery or an achieved RPO. [Non-secret observations](../feasibility/cloudflare-control-live-2026-12-03.json).
+
+## Real disposable B2 version test and archive integration
+
+The first live upload test stopped during upload-URL validation before its upload
+HTTP request: official B2 upload URLs may contain a bucket/session path suffix.
+The validator now accepts that documented bounded v4 suffix only on approved
+HTTPS provider hosts, verifies the exact bucket component and rejects extra
+paths, dot segments, foreign hosts/ports and redirects. No certificate or scope
+check was disabled. The initial pending non-secret intent remains preserved.
+
+A subsequent explicit disposable probe generated its own random opaque name
+and AES-GCM key/content, with a durable intent saved before uploads. It uploaded
+two 142-byte ciphertext versions, added one hide marker, downloaded both exact
+file IDs after hiding, checked checksums and authenticated decryption, deleted
+all three exact versions and re-listed to verify absence. A subsequent full
+owners/snapshots inventory found zero upload/hide/unfinished versions. No financial
+data or production healthy head was written. This verifies live API behavior,
+not provider physical-copy erasure or 30-day lifecycle/retention.
+[Non-secret version evidence](../feasibility/b2-version-probe-2026-12-03.json).
+
+The combined B2/D1 archive transport now connects the operations worker through
+explicit driver selection. Immutable financial bytes use exact B2 versions;
+authenticated encrypted references and atomic head/restore generation use D1.
+Time-indexed reference keys allow expired metadata cleanup even after provider
+lifecycle erased the files, without downloading every active reference.
+Unchanged owners use exact-ID metadata checks rather than financial downloads.
+The existing S3 unversioned check still runs for every other transport; the B2
+transport has no unversioned facade. Nine combined source groups cover full and
+changed-owner verification, competing publication, retention/orphans, interrupted
+deletion, missing/corrupt settings, provider-erased references and operator epochs.
+Production capture, scheduled execution, independent monitoring and hosted restore
+acceptance remain pending. The complete Windows operations suite passes 82 groups.

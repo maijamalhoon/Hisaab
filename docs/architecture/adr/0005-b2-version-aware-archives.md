@@ -1,7 +1,8 @@
 # ADR 0005: Address B2 archive versions explicitly
 
-Status: immutable-object primitive implemented; live restricted private-access
-preflight verified. Archive/control integration and hosted acceptance pending.
+Status: immutable-object and explicit B2/D1 transport implemented; restricted
+private-access and disposable exact-version readback/deletion verified live.
+Production capture, scheduled recovery and full hosted acceptance pending.
 Date: 2026-12-03.
 
 ## Decision
@@ -25,8 +26,16 @@ write or `assertUnversioned` facade. An upload ID is not compare-and-swap. The
 control integration needs primary D1 reads and atomic conditional SQL publication,
 including revocations and restore generations. An ambiguous control-write
 acknowledgement must not cause deletion of an upload that may be selected.
-Retention must inventory unpublished/orphan versions too. Existing publishers
-remain unwired until that complete protocol is implemented and tested.
+Retention must inventory unpublished/orphan versions too.
+
+The explicit combined transport now wires existing full/changed-owner publishers
+to encrypted D1 references and conditional control head/generation. References
+bind project, object name, account, bucket, exact file ID and hashes. Their keys
+contain original capture time and a hash of the opaque object name, permitting
+bounded expired-reference cleanup after provider lifecycle already removed bytes.
+Only this concrete version-aware transport selects that storage policy; every
+other publisher transport still executes its original unversioned check.
+No S3 check, journal absence protection or role boundary is bypassed.
 
 ## Provider and deletion boundaries
 
@@ -72,9 +81,15 @@ The initial primitive checkpoint created no resources. Subsequent owner setup
 created the private B2 bucket and a restricted DPAPI-protected key, then verified
 scope/privacy/lock/replication/lifecycle through the real adapter. See the
 [source-bound read-only evidence](../../feasibility/b2-private-preflight-2026-12-03.json).
-No D1 deployment, Vercel schedule, billing or public bucket was enabled. Real
-exact-ID upload/download, all-version deletion and measured CPU/runtime/traffic/
-capacity remain required.
+The dedicated Free D1 control service is now deployed and its initial CPU/role/
+identity checks are recorded. A disposable encrypted B2 test uploaded two exact
+versions, hid their name, authenticated both downloads and deleted all three
+versions; subsequent full financial-prefix inventory was empty. Its earlier URL
+validation failure stopped before upload, and the documented bucket/session
+suffix is now accepted without relaxing host/TLS/scope validation. No Vercel
+schedule, billing, public bucket or real financial archive was enabled.
+Production capture, provider physical-copy retention and measured capacity remain
+required. [Live version evidence](../../feasibility/b2-version-probe-2026-12-03.json).
 
 ## Evidence
 

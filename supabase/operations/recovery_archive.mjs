@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { assertArchiveStorage } from "./b2_d1_archive_store.mjs";
 import { checkpointAge, open, seal } from "./service_backup.mjs";
 import {
   archiveLocation,
@@ -76,7 +77,7 @@ async function readEnvelope({ store, key, recoveryId, head, now }) {
 export async function inspectArchive(
   { store, key, recoveryId, now = Date.now(), full = false },
 ) {
-  await store.assertUnversioned();
+  await assertArchiveStorage(store);
   const head = await currentHead(store, key, recoveryId, now);
   if (!head) throw Error("No verified recovery checkpoint.");
   const value = head.value;
@@ -123,7 +124,7 @@ export async function inspectArchive(
   };
 }
 
-// Use a dedicated unversioned private bucket. A delete marker is not erasure.
+// Dedicated private storage: unversioned S3 or explicit all-version B2 policy.
 export async function pruneArchives({ store, recoveryId, now = Date.now() }) {
   const { snapshots, owners } = archiveLocation(recoveryId);
   let removed = 0;
@@ -146,7 +147,7 @@ export async function publishArchive(
 ) {
   const startedAt = clock();
   const location = archiveLocation(recoveryId);
-  await store.assertUnversioned();
+  await assertArchiveStorage(store);
   if (checkpointAge(snapshot, startedAt) >= recoveryPolicy.warningAgeMs) {
     throw Error("Capture is too old to publish as healthy.");
   }
@@ -218,7 +219,7 @@ export async function publishIncremental(
   },
 ) {
   const start = clock();
-  await store.assertUnversioned();
+  await assertArchiveStorage(store);
   const prior = await currentHead(store, key, recoveryId, start);
   let previous = null;
   if (prior) {
@@ -394,7 +395,7 @@ export async function allocateRestoreEpoch(
   { store, key, recoveryId, snapshot },
 ) {
   checkpointAge(snapshot);
-  await store.assertUnversioned();
+  await assertArchiveStorage(store);
   const registryKey = `${
     archiveLocation(recoveryId).prefix
   }restore-generation.hisaab-service`;

@@ -86,6 +86,15 @@ configuration and fixed diagnostic booleans/codes/source line numbers. This
 command never uploads/deletes/reads financial objects. A successful result is
 private-access/configuration proof, not archive/retention/RPO acceptance.
 
+The explicit Probe switch performs a bounded disposable encrypted test with its
+own fresh random name/content, never a caller-supplied financial archive. It
+records a non-secret intent before upload, creates two versions and one hide
+marker, authenticates both exact-ID downloads, deletes only those known exact
+versions and inventories again. A lost acknowledgement stops without retry;
+the named intent is preserved. Inventory mode is read-only and reports total
+upload/hide/unfinished version counts without record content. Ordinary inspection
+remains read-only. This does not bypass fresh production archive retention.
+
 Eight Windows tests use synthetic B2 responses and real Windows DPAPI: no-effect
 preview, writer/reader scope and encryption round trips, quarantined unexpected
 rights, lost acknowledgement without retry/secret disclosure, and diagnostic

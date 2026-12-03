@@ -73,7 +73,7 @@ export class D1ControlStore {
   #key(key) {
     if (typeof key !== "string" || !key.startsWith(this.#prefix)) invalid();
     if (
-      !/^(latest|restore-generation|revocation-journal)\.hisaab-service$|^(revocations|archive-refs)\/[a-f0-9]{64}\.hisaab-service$/
+      !/^(latest|restore-generation|revocation-journal)\.hisaab-service$|^revocations\/[a-f0-9]{64}\.hisaab-service$|^archive-refs\/(?:\d{13}-)?[a-f0-9]{64}\.hisaab-service$/
         .test(key.slice(this.#prefix.length))
     ) invalid();
   }

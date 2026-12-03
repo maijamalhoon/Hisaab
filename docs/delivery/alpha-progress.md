@@ -23,7 +23,8 @@ inventory and expired all-version deletion have 13 synthetic HTTP groups.
 The adapter recognizes explicitly authorized empty replication using the
 provider SDK's semantics; unknown/filtered/configured settings still fail.
 The existing S3 versioning rejection is unchanged. B2 has no conditional-write
-facade; archive-reference/CAS integration remains unfinished.
+facade. The explicit B2/D1 transport now connects encrypted exact-version
+references and atomic D1 head/restore generation to the operations worker.
 [ADR 0005](../architecture/adr/0005-b2-version-aware-archives.md).
 
 The bounded Node/Deno control client binds every request to project/registry
@@ -31,7 +32,7 @@ identity and connects the encrypted journal through explicit D1 selection in
 operations and Edge source. Eleven Worker and eight client/journal groups cover
 real local SQLite, primary reads, encrypted readback, scoped creation/CAS,
 pagination, stale/missing settings and outages. The latest local operations suite
-passes **69 tests**, including eight Windows helper and two inspection privacy
+passes **82 tests**, including eight Windows helper and two inspection privacy
 groups. Frozen-lock Edge typecheck and four actual-handler HTTP
 groups pass. Checkpoint `24e2699` passed the complete
 [CI run 47074909883](https://github.com/maijamalhoon/Hisaab/actions/runs/47074909883),
@@ -42,9 +43,11 @@ The dedicated Free D1/Worker control service is now deployed with stable registr
 protected role tokens and an initialized encrypted journal. Live role/identity
 checks and disposable encrypted-reference readback/removal passed. Its first
 22 synthetic requests reported CPU P50 1.22 ms/P99 2.76 ms and zero runtime errors;
-this is not pilot capacity evidence. Archive publication, scheduled capture and
-an independent monitor remain unfinished. Real B2 encrypted upload/readback, complete
-version deletion, current-revocation restore, all-copy retention and measured
+this is not pilot capacity evidence. Production archive publication, scheduled
+capture and an independent monitor remain unfinished. A live disposable 142-byte
+B2 encrypted probe passed exact-ID readback after hiding and all-three-version
+deletion; subsequent complete inventory found zero versions. No financial data
+or healthy production head was written. Current-revocation restore, all-copy retention and measured
 free capacity remain gates. Auth/sync readiness flags remain false; no achieved
 RPO, physical acceptance, release or merge is claimed.
 

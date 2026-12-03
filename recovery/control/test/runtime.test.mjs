@@ -63,6 +63,13 @@ test("workerd D1: missing registry, role scope, CAS and immutable revocations", 
     const listing = await request("list", { prefix: `hisaab/${recoveryId}/revocations/` }, "monitor");
     assert.equal(listing.status, 200);
     assert.deepEqual((await listing.json()).keys, [revoke]);
+    const reference = "hisaab/" + recoveryId + "/archive-refs/1796292000000-" +
+      "a".repeat(64) + ".hisaab-service";
+    const refCreated = await request("create", { key: reference, value });
+    assert.equal(refCreated.status, 200);
+    const ref = await refCreated.json();
+    assert.equal((await request("read", { key: reference }, "monitor")).status, 200);
+    assert.equal((await request("remove", { key: reference, etag: ref.etag })).status, 200);
   } finally {
     await mf.dispose();
   }

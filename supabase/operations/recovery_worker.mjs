@@ -10,6 +10,8 @@ import {
   runBackup,
 } from "./recovery_archive.mjs";
 import { S3ArchiveStore } from "./s3_archive_store.mjs";
+import { B2ArchiveVersions } from "./b2_archive_versions.mjs";
+import { B2D1ArchiveStore } from "./b2_d1_archive_store.mjs";
 import { D1ControlStore } from "../functions/_shared/d1_control_store.mjs";
 import { checkpointAge, recoveryPointAge, seal } from "./service_backup.mjs";
 import { RevocationJournal } from "../functions/_shared/revocation_journal.mjs";
@@ -28,6 +30,33 @@ function storeFromEnvironment(signal, purpose = "ARCHIVE") {
       });
     }
     if (driver !== "s3") throw Error("Unsupported journal driver");
+  }
+  if (purpose === "ARCHIVE") {
+    const driver = process.env.HISAAB_ARCHIVE_DRIVER ?? "s3";
+    if (driver === "b2-d1") {
+      return new B2D1ArchiveStore({
+        b2: new B2ArchiveVersions({
+          accountId: process.env.HISAAB_B2_ACCOUNT_ID,
+          bucketId: process.env.HISAAB_B2_BUCKET_ID,
+          applicationKeyId: process.env.HISAAB_B2_KEY_ID,
+          applicationKey: process.env.HISAAB_B2_APPLICATION_KEY,
+          recoveryId: process.env.HISAAB_RECOVERY_ID,
+          mode: process.env.HISAAB_B2_MODE ?? "reader",
+          signal,
+        }),
+        control: new D1ControlStore({
+          endpoint: process.env.HISAAB_CONTROL_ENDPOINT,
+          role: process.env.HISAAB_ARCHIVE_CONTROL_ROLE ?? "archive",
+          token: process.env.HISAAB_ARCHIVE_CONTROL_TOKEN,
+          recoveryId: process.env.HISAAB_RECOVERY_ID,
+          registryId: process.env.HISAAB_CONTROL_REGISTRY_ID,
+          signal,
+        }),
+        key: process.env.HISAAB_SERVICE_BACKUP_KEY,
+        recoveryId: process.env.HISAAB_RECOVERY_ID,
+      });
+    }
+    if (driver !== "s3") throw Error("Unsupported archive driver");
   }
   return new S3ArchiveStore({
     bucket: process.env[`HISAAB_${purpose}_BUCKET`],
