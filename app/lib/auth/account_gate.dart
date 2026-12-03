@@ -14,10 +14,12 @@ class AccountGate extends StatefulWidget {
     super.key,
     required this.access,
     this.emailReady = false,
+    this.googleReady = false,
     this.openVault = FinanceController.openDevice,
   });
   final AccountAccess access;
   final bool emailReady;
+  final bool googleReady;
   final Future<FinanceController> Function({String? authenticatedOwnerId})
   openVault;
   @override
@@ -170,6 +172,7 @@ class _AccountGateState extends State<AccountGate> {
           : EmailAccessPage(
               access: widget.access,
               emailReady: widget.emailReady,
+              googleReady: widget.googleReady,
               onDeviceAlpha: () => setState(() => _legacy = true),
             ),
     );
@@ -182,10 +185,12 @@ class EmailAccessPage extends StatefulWidget {
     required this.access,
     required this.onDeviceAlpha,
     this.emailReady = false,
+    this.googleReady = false,
   });
   final AccountAccess access;
   final VoidCallback onDeviceAlpha;
   final bool emailReady;
+  final bool googleReady;
   @override
   State<EmailAccessPage> createState() => _EmailAccessPageState();
 }
@@ -194,6 +199,26 @@ class _EmailAccessPageState extends State<EmailAccessPage> {
   late final _draft = EmailCodeDraft(widget.access);
   final _email = TextEditingController();
   final _code = TextEditingController();
+  bool _googleBusy = false;
+  bool get _busy => _draft.busy || _googleBusy;
+
+  Future<void> _sendEmail(String address) async {
+    if (_busy || !widget.emailReady) return;
+    await _draft.send(address);
+  }
+
+  Future<void> _openGoogle() async {
+    if (_busy || !widget.googleReady || widget.access is! GoogleAccess) return;
+    setState(() => _googleBusy = true);
+    try {
+      await (widget.access as GoogleAccess).signInGoogle();
+    } catch (e) {
+      if (mounted) showFailure(context, accessError(e));
+    } finally {
+      if (mounted) setState(() => _googleBusy = false);
+    }
+  }
+
   @override
   void dispose() {
     _draft.dispose();
@@ -230,7 +255,7 @@ class _EmailAccessPageState extends State<EmailAccessPage> {
                   TextField(
                     key: const Key('auth-code'),
                     controller: _code,
-                    enabled: !_draft.busy,
+                    enabled: !_busy,
                     keyboardType: TextInputType.number,
                     autofillHints: const [AutofillHints.oneTimeCode],
                     maxLength: _draft.codeLength,
@@ -243,7 +268,7 @@ class _EmailAccessPageState extends State<EmailAccessPage> {
                   if (_draft.busy) const Text('Verifying…'),
                   const SizedBox(height: 16),
                   TextButton(
-                    onPressed: _draft.busy || _draft.resendSeconds > 0
+                    onPressed: _busy || _draft.resendSeconds > 0
                         ? null
                         : () {
                             _code.clear();
@@ -256,7 +281,7 @@ class _EmailAccessPageState extends State<EmailAccessPage> {
                     ),
                   ),
                   TextButton(
-                    onPressed: _draft.busy
+                    onPressed: _busy
                         ? null
                         : () {
                             _code.clear();
@@ -269,23 +294,21 @@ class _EmailAccessPageState extends State<EmailAccessPage> {
                   TextField(
                     key: const Key('auth-email'),
                     controller: _email,
-                    enabled: !_draft.busy,
+                    enabled: !_busy,
                     keyboardType: TextInputType.emailAddress,
                     autofillHints: const [AutofillHints.email],
                     autocorrect: false,
                     decoration: const InputDecoration(labelText: 'Email'),
-                    onSubmitted: widget.emailReady
-                        ? (v) => _draft.send(v)
+                    onSubmitted: widget.emailReady && !_busy
+                        ? _sendEmail
                         : null,
                   ),
                   const SizedBox(height: 16),
                   FilledButton(
                     onPressed:
-                        _draft.busy ||
-                            !widget.emailReady ||
-                            _draft.resendSeconds > 0
+                        _busy || !widget.emailReady || _draft.resendSeconds > 0
                         ? null
-                        : () => _draft.send(_email.text),
+                        : () => _sendEmail(_email.text),
                     child: Text(
                       _draft.busy
                           ? 'Sending…'
@@ -298,23 +321,14 @@ class _EmailAccessPageState extends State<EmailAccessPage> {
                 if (!_draft.sent && widget.access is GoogleAccess)
                   OutlinedButton.icon(
                     icon: const Icon(Icons.login_rounded),
-                    label: const Text('Continue with Google'),
-                    onPressed:
-                        _draft.busy ||
-                            !const bool.fromEnvironment('HISAAB_GOOGLE_READY')
+                    label: Text(
+                      _googleBusy ? 'Opening Google…' : 'Continue with Google',
+                    ),
+                    onPressed: _busy || !widget.googleReady
                         ? null
-                        : () async {
-                            try {
-                              await (widget.access as GoogleAccess)
-                                  .signInGoogle();
-                            } catch (e) {
-                              if (context.mounted) {
-                                showFailure(context, accessError(e));
-                              }
-                            }
-                          },
+                        : _openGoogle,
                   ),
-                if (_draft.busy)
+                if (_busy)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 16),
                     child: LinearProgressIndicator(),
@@ -340,7 +354,7 @@ class _EmailAccessPageState extends State<EmailAccessPage> {
                 ),
                 const SizedBox(height: 16),
                 TextButton(
-                  onPressed: _draft.busy ? null : widget.onDeviceAlpha,
+                  onPressed: _busy ? null : widget.onDeviceAlpha,
                   child: const Text('Open device alpha / demo'),
                 ),
               ],

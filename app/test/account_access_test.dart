@@ -45,7 +45,138 @@ class FakeAccess implements AccountAccess {
   }
 }
 
+class FakeGoogleAccess extends FakeAccess implements GoogleAccess {
+  int launches = 0;
+  Completer<void>? launchPending;
+  Object? launchFailure;
+  @override
+  Future<void> signInGoogle() async {
+    launches++;
+    await launchPending?.future;
+    if (launchFailure != null) throw launchFailure!;
+  }
+}
+
 void main() {
+  testWidgets('Google readiness stays independent from email readiness', (
+    tester,
+  ) async {
+    final api = FakeGoogleAccess();
+    addTearDown(api.events.close);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: EmailAccessPage(
+          access: api,
+          onDeviceAlpha: () {},
+          emailReady: true,
+        ),
+      ),
+    );
+    await tester.tap(find.text('Continue with Google'));
+    await tester.pump();
+    expect(api.launches, 0);
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Continue with email'),
+          )
+          .onPressed,
+      isNotNull,
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+  testWidgets('Google launch blocks duplicate and competing auth attempts', (
+    tester,
+  ) async {
+    final api = FakeGoogleAccess()..launchPending = Completer<void>();
+    addTearDown(api.events.close);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: EmailAccessPage(
+          access: api,
+          onDeviceAlpha: () {},
+          emailReady: true,
+          googleReady: true,
+        ),
+      ),
+    );
+    await tester.enterText(
+      find.byKey(const Key('auth-email')),
+      'a@example.test',
+    );
+    final staleSubmit = tester
+        .widget<TextField>(find.byKey(const Key('auth-email')))
+        .onSubmitted!;
+    final staleContinue = tester
+        .widget<FilledButton>(
+          find.widgetWithText(FilledButton, 'Continue with email'),
+        )
+        .onPressed!;
+    await tester.tap(find.text('Continue with Google'));
+    // The second tap can arrive before a rebuild disables the button.
+    await tester.tap(find.text('Continue with Google'));
+    staleSubmit('a@example.test');
+    staleContinue();
+    await tester.pump();
+    expect(api.launches, 1);
+    expect(find.text('Opening Google…'), findsOneWidget);
+    await tester.tap(find.text('Continue with email'));
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    expect(api.sends, 0);
+    api.launchPending!.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Continue with Google'), findsOneWidget);
+    expect(find.byKey(const Key('auth-email')), findsOneWidget);
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const Key('auth-email')))
+          .controller!
+          .text,
+      'a@example.test',
+    );
+    // A cancelled external flow can be opened again with the draft retained.
+    api.launchPending = null;
+    await tester.tap(find.text('Continue with Google'));
+    await tester.pumpAndSettle();
+    expect(api.launches, 2);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+  testWidgets('failed and late Google launches safely allow retry or unmount', (
+    tester,
+  ) async {
+    final api = FakeGoogleAccess()..launchFailure = StateError('launch failed');
+    addTearDown(api.events.close);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: EmailAccessPage(
+          access: api,
+          onDeviceAlpha: () {},
+          googleReady: true,
+        ),
+      ),
+    );
+    await tester.tap(find.text('Continue with Google'));
+    await tester.pumpAndSettle();
+    expect(api.launches, 1);
+    expect(find.text('Opening Google…'), findsNothing);
+    expect(
+      tester
+          .widget<OutlinedButton>(
+            find.widgetWithText(OutlinedButton, 'Continue with Google'),
+          )
+          .onPressed,
+      isNotNull,
+    );
+    api.launchPending = Completer<void>();
+    await tester.tap(find.text('Continue with Google'));
+    await tester.pump();
+    await tester.pumpWidget(const SizedBox.shrink());
+    api.launchPending!.complete();
+    await tester.pump();
+    expect(api.launches, 2);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets(
     'deleted vault reopening offers sign out without recreating records',
     (tester) async {

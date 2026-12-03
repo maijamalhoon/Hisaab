@@ -40,6 +40,7 @@ class _CloudStartupState extends State<CloudStartup> {
           return AccountGate(
             access: SupabaseAccountAccess(snapshot.data!.client),
             emailReady: const bool.fromEnvironment('HISAAB_EMAIL_OTP_READY'),
+            googleReady: const bool.fromEnvironment('HISAAB_GOOGLE_READY'),
           );
         }
         return MaterialApp(
