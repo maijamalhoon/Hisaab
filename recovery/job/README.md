@@ -19,7 +19,7 @@ and concurrent invocations; no financial command is replayed.
 Run npm ci --ignore-scripts then npm test here. The pretest builds only the
 reviewed relative operations/shared source into dist; package dependencies remain
 external and pinned. The SDK rejects ordinary requests before the callback.
-Five focused groups cover configuration/project/role/driver/database boundaries,
+Six focused groups cover configuration/project/role/driver/database boundaries,
 retry/redaction, warning handling, cancellation and the real schedule SDK.
 The backend contract suite separately verifies active-query cancellation and
 rollback against real isolated PostgreSQL.
@@ -37,8 +37,10 @@ database `postgres`, and port 5432. Operator/postgres credentials are rejected.
 The reviewed access migration creates a NOLOGIN/NOBYPASSRLS role with SELECT
 policies only on the three recovery tables and the narrow deletion-finalizer
 EXECUTE grants. It does not create a password or grant client-role membership.
-The role migration/credential still need their separate protected hosted rollout;
-source tests do not prove a live runtime connection.
+The role migration is now deployed with its verified encrypted preimage and
+rollback rehearsal. Its login credential remains pending; source tests do not
+prove a live runtime connection. The restricted private Preview is READY with
+one inactive schedule. No capture callback or production promotion has occurred.
 
 Before deployment, verify the built function has its private schedule trigger
 and the project root is recovery/job, with source files outside that root

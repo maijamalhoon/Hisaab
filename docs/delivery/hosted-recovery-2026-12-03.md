@@ -382,3 +382,15 @@ had not produced its receipt at this checkpoint. VerifyReceipt binds that future
 receipt to the stable current recovery keys. The source worker/escrow checkpoint
 dcdbc1f passed complete CI run 47101092396; the staged rollout extension requires
 its own CI. [Preimage and hosted role proof](../feasibility/hosted-archive-role-2026-12-03.json).
+
+## Restricted private Preview refreshed
+
+The recovery-only deployment at source 60ba42d is READY Preview
+dpl_FbXJDAuaNacCXQrkdoPoH1jGRouX, with Vercel Authentication protection. Its reviewed
+dry-run has 24 entries/149,254 bytes and excludes operator setup/probe/compiler
+scripts, local keys, application data, migrations and dependencies. The real
+schedule listing still has exactly one inactive 15-minute private-function
+schedule. The built validator requires the dedicated archive principal and exact
+Hisaab host/database/port; it refuses postgres/operator credentials. No runtime
+credential, capture invocation, production promotion or financial archive head
+was created. [Observed preview](../feasibility/vercel-recovery-preview-restricted-2026-12-03.json).
