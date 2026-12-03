@@ -18,33 +18,76 @@ The organization displays the Free plan. No billing or card setup was changed.
   manual identity linking are disabled. Google is disabled.
 - Observed token verification and sign-up/sign-in limits of 30 requests per five
   minutes per IP; token refresh limit is 150 per five minutes per IP. These were
-  not changed. Minimum email interval displays 60 seconds but is disabled until
-  custom SMTP is configured.
-- Custom SMTP is absent. The dashboard states that emails use default templates
-  and custom SMTP is required to edit subject/body. Numeric OTP template and
-  delivery are therefore **not ready**.
+  not changed. Before SMTP setup, minimum email interval displayed 60 seconds
+  and was disabled until custom SMTP was configured; post-SMTP readback remains
+  to be recorded.
+- Owner completed Brevo setup and entered the SMTP credential directly into
+  Supabase. Dashboard showed **Successfully updated settings**, custom SMTP on,
+  sender name Hisaab, host `smtp-relay.brevo.com`, port 587, and a hidden stored
+  password. No credential was requested in chat or committed.
+- Replaced both Confirm sign up and Magic link or OTP emails with a numeric
+  `{{ .Token }}` template, subject **Your Hisaab sign-in code**, eight-digit
+  instructions and ten-minute expiry copy. Preview contains the intended code
+  and no sign-in link. Returning template was reloaded after save and its source,
+  subject and preview persisted. Reusable [template sources](../../supabase/auth-emails/README.md)
+  are versioned separately from credentials.
 
-## Next owner step
+## First real delivery — 2026-12-03, 11:10 Asia/Karachi
 
-Brevo opens at its login page. The owner must sign in or create the intended
-free account, completing any credentials, verification and service terms
-themselves. Do not request raw SMTP passwords, OAuth secrets or codes in chat.
-Keep card/payment setup disabled. After owner setup, configure the intended
-temporary sender and SMTP in the dashboard, then numeric templates for both
-new-user confirmation and returning-user OTP.
+One request to the project's `/auth/v1/otp` endpoint using its existing active
+publishable key, the verified owner's Gmail and `create_user: true` returned
+HTTP 200 with `{}`. Brevo's transactional verification page recorded both
+**Sent** and **Delivered** for **Your Hisaab sign-in code**, at 11:10. The From
+address was rewritten onto `brevosend.com`, as expected for the approved
+temporary free-email sender. The owner separately confirmed **Inbox mein mili**.
+Completed Brevo's **It works!** onboarding step after observing those logs.
 
-Google needs an owner-controlled Cloud project and OAuth consent/client setup.
+This proves that one email reached that Gmail inbox. It does not prove successful
+code verification, stable delivery, other mailbox providers, native autofill,
+expiry, replay protection or pilot capacity. No OTP, response session or SMTP
+secret was read or logged. Do not treat a send response alone as delivery proof.
+
+## Next provider work
+
+Created a separate Google Cloud project **Hisaab**, ID `hisaab-516606`, under
+the signed-in owner's account, with no organization. Did not attach billing,
+activate the trial or modify the existing unrelated projects. The completed
+Create Project notification and the Hisaab project header confirmed creation.
+Prepared OAuth app name Hisaab, owner's support/contact email and External
+audience, which starts in testing mode. Stopped before the unchecked **I agree
+to the Google API Services: User Data Policy** control. The owner must review
+and accept it before finalizing the configuration. No OAuth client exists yet.
+
+Google still needs OAuth consent/client setup.
 Only identity scopes are intended. Financial vault ownership continues to use
 the verified Auth UUID; a matching email is not migration authorization.
 
 ## Outstanding verification
 
-Real delivery to owner-controlled Gmail/Outlook/Yahoo, expiry/resend/replay, OAuth cancellation,
+Owner-controlled Outlook/Yahoo delivery, code verification, expiry/resend/replay, OAuth cancellation,
 callback and account-linking tests are pending. Keep `HISAAB_EMAIL_OTP_READY`,
 `HISAAB_GOOGLE_READY` and `HISAAB_SYNC_READY` false until their separate gates
-pass. No app source, hosted migrations or Edge Functions were deployed in this
-checkpoint. Existing device recovery, migration, off-site recovery and native
+pass. No app build, hosted migrations or Edge Functions were deployed in this
+checkpoint. App source additionally guards concurrent Google launch/email
+attempts and accepts separate provider readiness inputs from CloudStartup.
+Existing device recovery, migration, off-site recovery and native
 acceptance remain open.
+
+## App verification
+
+Eight tests in `test/account_access_test.dart` passed on Windows with Flutter
+3.50.1 / Dart 3.14.0, and `flutter analyze --no-pub` reported no issues. New
+widget cases cover separate provider readiness, duplicate Google launches,
+competing/stale email callbacks, retained email draft after returning from an
+external launch, failed-launch retry, and late failure after unmount. These are
+test doubles; real Google cancellation and native callbacks remain unverified.
+Existing tests cover OTP completion/paste and identity-switch isolation.
+
+The task-local SDK launcher initially selected an uncached engine content hash
+and started a download. Stopped that attempt and used its documented
+`FLUTTER_PREBUILT_ENGINE_VERSION` override with the engine version recorded in
+`bin/internal/engine.version` and the pre-existing cached SDK:
+`4d35714800b9266b6693a58e1225ecd7e9e45ed7`. No dependency or SDK source upgrade.
 
 Documentation checked: [Supabase changelog](https://supabase.com/changelog.md),
 [passwordless email](https://supabase.com/docs/guides/auth/auth-email-passwordless),
