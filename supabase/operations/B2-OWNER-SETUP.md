@@ -46,6 +46,12 @@ do not deploy it. A pending receipt following a lost acknowledgement means
 inspect the named key in the dashboard before retrying; creation is not
 idempotent and is never retried automatically.
 
+Each run also writes a non-secret `setup-*.status.json` recording its current
+step and final status, plus an allowlisted HTTP/error code on failure. It never
+records entered input, authorization headers or raw provider errors. Empty input
+and a pasted public key ID are rejected before any network call. This makes a
+closed prompt diagnosable without asking the owner to remember its console text.
+
 DPAPI storage is a protected local handoff, not an independent recovery-key
 backup. It cannot be moved to another Windows user/computer as plaintext config.
 After configuring the intended host through a separate protected workflow,
@@ -53,9 +59,10 @@ verify runtime scope/readback and preserve an owner-controlled recovery path.
 Never send the DPAPI file, password or secret to chat. These files are not
 automatically loaded by an app or deployed anywhere.
 
-Four Windows tests use synthetic B2 responses and real Windows DPAPI: no-effect
+Five Windows tests use synthetic B2 responses and real Windows DPAPI: no-effect
 preview, writer/reader scope and encryption round trips, quarantined unexpected
-rights, and a lost acknowledgement without retry/secret disclosure. They do not
+rights, lost acknowledgement without retry/secret disclosure, and diagnostic
+statuses for empty input/public key IDs. They do not
 use a live master key or establish hosted upload/deletion acceptance. Standard
 public-repository Windows CI runs the same tests without provider credentials.
 [GitHub standard public runners remain free](https://docs.github.com/en/billing/concepts/product-billing/github-actions).

@@ -18,6 +18,8 @@ $ErrorActionPreference = 'Stop'
 function Read-Host {
   param($Prompt, [switch]$AsSecureString)
   if (-not $AsSecureString) { throw 'Secret must be read without echo.' }
+  if ($Mode -eq 'empty') { return [Security.SecureString]::new() }
+  if ($Mode -eq 'keyid') { return ConvertTo-SecureString '69a1f9a5824a' -AsPlainText -Force }
   ConvertTo-SecureString 'synthetic-master-private' -AsPlainText -Force
 }
 function Invoke-RestMethod {
@@ -85,6 +87,16 @@ async function run(mode = "success", role = "writer", whatIf = false) {
       !result.stderr.includes(master) && !result.stderr.includes(secret),
     );
     const names = await fs.readdir(destination).catch(() => []);
+    const statusName = names.find((name) => name.endsWith(".status.json"));
+    const setupStatusText = statusName
+      ? await fs.readFile(path.join(destination, statusName), "utf8")
+      : null;
+    if (setupStatusText) {
+      assert.ok(
+        !setupStatusText.includes(master) && !setupStatusText.includes(secret),
+      );
+    }
+    const setupStatus = setupStatusText ? JSON.parse(setupStatusText) : null;
     const receiptName = names.find((name) => name.endsWith(".receipt.json"));
     const privateName = names.find((name) => name.endsWith(".dpapi.json"));
     const receipt = receiptName
@@ -132,6 +144,7 @@ try {
     return {
       ...result,
       receipt,
+      setupStatus,
       privateName,
       calls: (await fs.readFile(trace, "utf8").catch(() => "")).trim().split(
         /\r?\n/,
@@ -169,6 +182,7 @@ test(
       const result = await run("success", role);
       assert.equal(result.status, 0, result.stdout + result.stderr);
       assert.equal(result.receipt.status, "created-scope-verified");
+      assert.equal(result.setupStatus.status, "created-scope-verified");
       assert.deepEqual(result.receipt.request.bucketIds, [
         "56292af1efb93aa5a822041a",
       ]);
@@ -190,6 +204,27 @@ test(
         "/b2api/v4/b2_list_buckets",
         "/b2api/v4/b2_create_key",
       ]);
+    }
+  },
+);
+
+test(
+  "B2 owner setup reports empty input or a public key ID without making any provider request",
+  windows,
+  async () => {
+    for (
+      const [mode, code] of [["empty", "missing-secret"], [
+        "keyid",
+        "key-id-entered",
+      ]]
+    ) {
+      const result = await run(mode);
+      assert.equal(result.status, 1);
+      assert.deepEqual(result.calls, []);
+      assert.equal(result.receipt, null);
+      assert.equal(result.setupStatus.status, "failed");
+      assert.equal(result.setupStatus.step, "read owner application key");
+      assert.equal(result.setupStatus.failureCode, code);
     }
   },
 );

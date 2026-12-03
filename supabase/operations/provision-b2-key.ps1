@@ -42,7 +42,18 @@ $privateDirectory = Join-Path $env:LOCALAPPDATA 'Hisaab\Operations'
 if ($CredentialSubdirectory) { $privateDirectory = Join-Path $privateDirectory $CredentialSubdirectory }
 $privateFile = Join-Path $privateDirectory ($keyName + '.dpapi.json')
 $receiptFile = Join-Path $privateDirectory ($keyName + '.receipt.json')
+$statusFile = Join-Path $privateDirectory ('setup-' + $taskId + '.status.json')
 $step = 'prepare protected destination'
+$failureCode = $null
+$httpStatus = $null
+function Write-SetupStatus([string]$State) {
+  $status = [ordered]@{
+    status = $State; step = $step; role = $Role; keyName = $keyName
+    updatedAtUtc = [DateTime]::UtcNow.ToString('o')
+    httpStatus = $httpStatus; failureCode = $failureCode; receiptFile = $receiptFile
+  }
+  [IO.File]::WriteAllText($statusFile, ($status | ConvertTo-Json -Depth 4), [Text.UTF8Encoding]::new($false))
+}
 $masterSecret = $null
 $masterPlain = $null
 $basic = $null
@@ -69,11 +80,28 @@ try {
   ))
   Set-Acl -LiteralPath $privateDirectory -AclObject $directoryAcl
 
-  $step = 'authenticate owner with B2'
+  if ($Pause) {
+    try { $Host.UI.RawUI.WindowTitle = 'Hisaab B2 Private Setup' } catch { }
+  }
+  $step = 'read owner application key'
+  Write-SetupStatus 'awaiting-owner'
+  Write-Host 'Paste the SECRET applicationKey, not keyID or the words Master Application Key.'
+  Write-Host 'Input is hidden. Paste first, then press Enter.'
   $masterSecret = Read-Host 'Paste master APPLICATION KEY here (hidden, never chat)' -AsSecureString
-  if ($masterSecret.Length -lt 10) { throw 'Missing credential.' }
+  if ($masterSecret.Length -lt 10) {
+    $failureCode = 'missing-secret'
+    Write-Host 'No secret key was entered. Paste the secret applicationKey before pressing Enter.'
+    throw 'Missing credential.'
+  }
   $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($masterSecret)
-  $masterPlain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
+  $masterPlain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr).Trim()
+  if ($masterPlain -eq $expectedAccount) {
+    $failureCode = 'key-id-entered'
+    Write-Host 'That is the public keyID. The secret applicationKey is required instead.'
+    throw 'Key ID is not a secret.'
+  }
+  $step = 'authenticate owner with B2'
+  Write-SetupStatus 'running'
   $basic = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($expectedAccount + ':' + $masterPlain))
   $authorization = Invoke-RestMethod -Method Get -MaximumRedirection 0 -TimeoutSec 30 `
     -Uri 'https://api.backblazeb2.com/b2api/v4/b2_authorize_account' `
@@ -88,6 +116,7 @@ try {
     $api.AbsolutePath -ne '/') { throw 'Unexpected provider API destination.' }
   $headers = @{ Authorization = $authorization.authorizationToken }
   $step = 'verify existing private bucket'
+  Write-SetupStatus 'running'
   $buckets = Invoke-RestMethod -Method Post -MaximumRedirection 0 -TimeoutSec 30 `
     -Uri ([uri]::new($api, '/b2api/v4/b2_list_buckets')) -Headers $headers `
     -ContentType 'application/json' `
@@ -103,6 +132,7 @@ try {
   $receipt = [ordered]@{ status = 'pending'; role = $Role; request = $keyRequest }
   [IO.File]::WriteAllText($receiptFile, ($receipt | ConvertTo-Json -Depth 8), [Text.UTF8Encoding]::new($false))
   $step = 'create scoped application key (do not retry automatically)'
+  Write-SetupStatus 'running'
   $created = Invoke-RestMethod -Method Post -MaximumRedirection 0 -TimeoutSec 30 `
     -Uri ([uri]::new($api, '/b2api/v4/b2_create_key')) -Headers $headers `
     -ContentType 'application/json' -Body ($keyRequest | ConvertTo-Json -Depth 5 -Compress)
@@ -145,21 +175,25 @@ try {
   $receipt['credentialFile'] = $privateFile
   [IO.File]::WriteAllText($receiptFile, ($receipt | ConvertTo-Json -Depth 8), [Text.UTF8Encoding]::new($false))
   if (-not $scopeMatches) { throw 'Unexpected returned scope; credential quarantined.' }
+  Write-SetupStatus 'created-scope-verified'
   Write-Host 'Scoped key created; secret saved with DPAPI outside Git. No upload or deployment performed.'
   Write-Host ('Non-secret receipt: ' + $receiptFile)
   Write-Host 'Keep the master credential private. This DPAPI copy requires this Windows user and computer.'
 } catch {
   Write-Host ('Setup stopped at: ' + $step) -ForegroundColor Red
   if ($_.Exception.Response -and $_.Exception.Response.StatusCode) {
-    Write-Host ('Provider HTTP status: ' + [int]$_.Exception.Response.StatusCode)
+    $httpStatus = [int]$_.Exception.Response.StatusCode
+    Write-Host ('Provider HTTP status: ' + $httpStatus)
   }
   try {
-    $failureCode = ($_.ErrorDetails.Message | ConvertFrom-Json).code
+    $providerCode = ($_.ErrorDetails.Message | ConvertFrom-Json).code
     if (@('bad_request', 'unauthorized', 'bad_auth_token', 'expired_auth_token',
-      'bad_bucket_id', 'transaction_cap_exceeded') -contains $failureCode) {
+      'bad_bucket_id', 'transaction_cap_exceeded') -contains $providerCode) {
+      $failureCode = $providerCode
       Write-Host ('Provider error code: ' + $failureCode)
     }
   } catch { }
+  try { Write-SetupStatus 'failed' } catch { }
   Write-Host 'No secret is printed. If creation may have started, inspect its named pending receipt/key before retrying.'
   Write-Host ('Key name: ' + $keyName)
   Write-Host ('Receipt path: ' + $receiptFile)
