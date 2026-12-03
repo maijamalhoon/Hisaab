@@ -294,4 +294,3 @@ See [observations](hosted-recovery-2026-12-03.md) and
 [rollback runbook](database-rollout-runbook.md). Two failed rehearsal folders
 remain protected after automatic review rejected their cleanup; do not count
 all-copy cleanup as complete.
-

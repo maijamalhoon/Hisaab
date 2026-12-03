@@ -4,6 +4,7 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { D1ControlStore } from "../../supabase/functions/_shared/d1_control_store.mjs";
 import { RevocationJournal } from "../../supabase/functions/_shared/revocation_journal.mjs";
+import { installEdgeSecrets } from "./edge-secrets.mjs";
 
 const roles = ["edge", "archive", "monitor", "operator"];
 const recoveryId = "dbabgqndqrfsjusljmmo";
@@ -48,6 +49,9 @@ try {
       child.stdin.end(JSON.stringify(hashes));
     });
     console.log(JSON.stringify({ status: "control-hashes-installed", recoveryId, registryId }));
+  } else if (action === "install-edge") {
+    phase = "install-edge";
+    console.log(JSON.stringify(await installEdgeSecrets(config)));
   } else if (action === "probe") {
     const stores = Object.fromEntries(roles.map(role => [role, new D1ControlStore({
       endpoint, role, token: config.tokens[role], recoveryId, registryId,

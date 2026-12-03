@@ -65,7 +65,9 @@ try {
       [name.slice(0, 14), name.slice(15, -4), [sql]],
     );
   }
-  await db.query("INSERT INTO auth.users VALUES($1)", [randomUUID()]);
+  const owner=randomUUID();
+  await db.query("INSERT INTO auth.users VALUES($1)", [owner]);
+  await db.query("INSERT INTO auth.sessions VALUES($1,$2,'2030-01-01T12:34:56Z')",[randomUUID(),owner]);
   await db.query("SET TIME ZONE 'Asia/Karachi'");
   const checkpoint = {
     capturedAt: new Date().toISOString(),

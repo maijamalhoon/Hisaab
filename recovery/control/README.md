@@ -139,3 +139,16 @@ Primary documentation: [D1 prepared statements](https://developers.cloudflare.co
 [atomic batches](https://developers.cloudflare.com/d1/worker-api/d1-database/),
 [primary reads](https://developers.cloudflare.com/d1/best-practices/read-replication/),
 [Workers limits](https://developers.cloudflare.com/workers/platform/limits/).
+# Scoped Supabase Edge journal installation
+
+`protected-control.ps1 -Action install-edge` uses the existing DPAPI-protected
+keys and the already-authenticated official Supabase CLI 3.5.0. The committed
+project config contains six `env(...)` references. Only the Edge role token and
+the journal encryption key enter a private child environment; the archive,
+monitor/operator roles and database operator credential are excluded. No secret
+value enters command arguments or plaintext files. The helper verifies provider
+secret digests against the intended values and preserves provider-managed keys.
+Run the four control tests before this explicit operator action. Platform JWT
+verification remains enabled for finance-sync. Its live unauthenticated checks
+do not establish valid-owner journal/sync acceptance.
+

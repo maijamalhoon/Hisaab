@@ -298,3 +298,35 @@ restore acceptance result. Platform Auth settings, API keys and encryption roots
 are outside the dump; local-copy expiry and interrupted-cluster cleanup remain
 open. [Evidence](../feasibility/database-checkpoint-2026-12-03.json) and
 [operator/rollback boundary](database-rollout-runbook.md).
+
+## Hosted canonical schema and Edge deployed
+
+The verified preimage authorized atomic application of canonical_command_sync
+and independent_deletion_journal at 2026-12-03T11:44:38Z. Migration history now has
+five entries and all 15 Hisaab tables have RLS/forced RLS. All client financial
+table/column privileges and legacy bypass RPCs are denied; the reviewed server
+RPCs remain service-only. The deployment checked unchanged Auth records and zero
+financial rows before commit. A subsequent TLS/read-only operator verification
+recognizes the exact five-entry history.
+
+The official CLI's existing authenticated account configured exactly six Edge
+journal settings from private child-environment references. Stored secret digests
+match; no plaintext secret file, command argument, database operator password or
+archive/operator control-role token was sent. finance-sync version 1 is ACTIVE
+with platform JWT verification enabled. Anonymous and invalid-JWT POST requests
+both return 401. Valid-owner financial/journal behavior still needs a real
+authenticated owner session and native acceptance.
+
+The post-deployment advisor has the existing paid-feature leaked-password warning
+and informational no-policy notices for the two server-only canonical tables.
+No client policy was added to suppress those intentional deny-by-default notices.
+No billing or upgrade was enabled. Frozen-lock Edge types and four actual Deno
+HTTP contracts pass; checkpoint 7862c3a passed complete CI run 47098117839.
+
+App readiness flags, scheduled production capture and runtime database credentials
+remain unconfigured/disabled. Independent key escrow, current-revocation hosted
+restore, independent alerts, all-copy retention and device/pilot gates remain.
+Four failed rehearsal directories are protected locally; automatic review rejected
+the attempted removal of two of them. The earlier references to two folders
+describe that rejected action, not a completed inventory/cleanup result.
+[Hosted evidence](../feasibility/hosted-canonical-deployment-2026-12-03.json).

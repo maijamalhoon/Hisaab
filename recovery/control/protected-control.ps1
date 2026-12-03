@@ -1,6 +1,6 @@
 #requires -Version 7.0
 [CmdletBinding()]
-param([ValidateSet('prepare', 'install-hashes', 'probe')][string]$Action = 'prepare')
+param([ValidateSet('prepare', 'install-hashes', 'install-edge', 'probe')][string]$Action = 'prepare')
 $ErrorActionPreference = 'Stop'
 $directory = Join-Path $env:LOCALAPPDATA 'Hisaab\Operations'
 $file = Join-Path $directory 'hisaab-control-v1.dpapi.json'
@@ -72,7 +72,7 @@ try {
   if (-not $child.WaitForExit(60000)) { $child.Kill($true); throw 'Control operation timed out.' }
   if ($child.ExitCode -ne 0) { throw 'Control operation failed.' }
   $report = $output.GetAwaiter().GetResult() | ConvertFrom-Json
-  if ($report.status -notin @('protected-control-prepared','control-hashes-installed','verified-live-control')) {
+  if ($report.status -notin @('protected-control-prepared','control-hashes-installed','edge-journal-secrets-installed','verified-live-control')) {
     throw 'Unexpected control result.'
   }
   $report | ConvertTo-Json -Depth 6
