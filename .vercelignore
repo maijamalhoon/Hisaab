@@ -1,0 +1,24 @@
+# This checkout's CLI link is the isolated Hisaab recovery job.
+/*
+!recovery
+/recovery/*
+!recovery/job
+!supabase
+/supabase/*
+!supabase/operations
+/supabase/operations/*
+!/supabase/operations/*.mjs
+!supabase/functions
+/supabase/functions/*
+!supabase/functions/_shared
+/supabase/functions/_shared/*
+!/supabase/functions/_shared/*.mjs
+!/.vercelignore
+**/node_modules/**
+**/.wrangler/**
+**/dist/**
+**/.env*
+**/*.dpapi.json
+**/*.receipt.json
+**/*.hisaab*
+recovery/job/test/**
