@@ -7,6 +7,7 @@ $file = Join-Path $directory 'hisaab-database-operator-v1.dpapi.json'
 $statusFile = Join-Path $directory 'database-operator.status.json'
 $secure = $null; $plain = $null; $inputJson = $null; $ptr = [IntPtr]::Zero; $child = $null
 $step = 'verify protected directory'
+$failure = $null
 try {
   if (-not (Test-Path -LiteralPath $directory) -or
       ((Get-Item -LiteralPath $directory).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
@@ -57,6 +58,12 @@ try {
   $child.StandardInput.WriteLine($inputJson); $child.StandardInput.Close()
   if (-not $child.WaitForExit(45000)) { $child.Kill($true); throw 'Verification timed out.' }
   $report = $out.GetAwaiter().GetResult() | ConvertFrom-Json
+  if ($report.status -eq 'database-operator-preflight-failed' -and
+      $report.phase -in @('input','TLS configuration','TLS connection','read-only inventory','verification') -and
+      $report.code -in @('invalid-input','authentication-rejected','inventory-permission',
+        'migration-inventory-changed','tls-certificate','network','verification-failed')) {
+    $failure = @{phase=$report.phase; code=$report.code}
+  }
   if ($child.ExitCode -ne 0 -or $report.status -ne 'verified-database-operator' -or
       $report.projectId -ne 'dbabgqndqrfsjusljmmo') { throw 'Database verification failed.' }
   $step = 'save verified operator credential'
@@ -74,10 +81,11 @@ try {
   Write-Host 'Verified. Operator credential is protected outside Git; runtime has not been configured.'
 } catch {
   if (Test-Path -LiteralPath $directory) {
-    @{status='stopped'; step=$step; processId=$PID} | ConvertTo-Json |
+    @{status='stopped'; step=$step; processId=$PID; failure=$failure} | ConvertTo-Json |
       Set-Content -LiteralPath $statusFile -Encoding utf8
   }
   Write-Host ('Setup stopped at: ' + $step)
+  if ($failure) { Write-Host ('Failure category: ' + $failure.code + ' (' + $failure.phase + ')') }
   Write-Host 'No secret is printed. Existing credentials and data are preserved.'
 } finally {
   if ($ptr -ne [IntPtr]::Zero) { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr) }

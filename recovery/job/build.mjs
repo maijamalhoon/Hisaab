@@ -1,7 +1,7 @@
 import { build } from "esbuild";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { mkdir } from "node:fs/promises";
+import { mkdir, copyFile } from "node:fs/promises";
 const directory = path.dirname(fileURLToPath(import.meta.url));
 await mkdir(path.join(directory, "public"), { recursive: true });
 await build({
@@ -15,3 +15,6 @@ await build({
   packages: "external",
   sourcemap: false,
 });
+await mkdir(path.join(directory, "dist/certificates"), { recursive: true });
+await copyFile(path.join(directory, "../../supabase/operations/certificates/supabase-prod-ca-2021.crt"),
+  path.join(directory, "dist/certificates/supabase-prod-ca-2021.crt"));

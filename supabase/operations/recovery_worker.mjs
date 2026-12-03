@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 import pg from "pg";
+import { databaseConnectionOptions } from "./database_tls.mjs";
 import {
   allocateRestoreEpoch,
   inspectArchive,
@@ -190,8 +191,7 @@ export async function execute(
       throw Error("Invalid recovery command.");
     }
     db = new pg.Client({
-      connectionString: process.env.HISAAB_OPERATIONS_DB_URL,
-      ssl: { rejectUnauthorized: true },
+      ...databaseConnectionOptions(process.env.HISAAB_OPERATIONS_DB_URL),
       connectionTimeoutMillis: 15000,
       statement_timeout: 30000,
       query_timeout: 35000,

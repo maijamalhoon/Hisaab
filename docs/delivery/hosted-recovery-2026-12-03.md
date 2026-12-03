@@ -235,3 +235,27 @@ database-input privacy check. The job's five groups, control's three groups and
 eleven real PostgreSQL contracts pass. Checkpoint ea003e1 passed all jobs in
 CI run 47088483730, including Android verification; later helper/evidence commits
 require their own CI completion. There is still no signed device upgrade/release.
+
+## Database preflight TLS correction
+
+The owner's operator attempt stopped before credential persistence. Its old
+generic diagnostic did not distinguish authentication from TLS. A same-machine
+credential-free PostgreSQL SSL handshake reproduced SELF_SIGNED_CERT_IN_CHAIN:
+the client lacked the provider's trust anchor, so password validity was not
+established. No password reset, migration, data or runtime change occurred.
+
+Downloaded the public Supabase Root 2021 CA from the exact link in the
+owner-signed-in project's SSL settings, verified/pinned its fingerprint,
+CA/self-signature and validity, and supplied it only to PostgreSQL clients.
+Certificate-chain and hostname verification remain enabled. A real TLS 1.3
+handshake now succeeds on the correct pooler hostname; a wrong hostname still
+fails. No password was sent by either TLS probe. URL parameters cannot replace
+the pinned trust options or redirect authentication. The job bundle packages
+and tests the same public CA. The helper now records only allowlisted failure
+categories, distinguishing TLS, authentication, network and inventory failures.
+
+The complete local operations suite passes 86 groups and the job passes six,
+including bundled certificate loading. The earlier helper checkpoint 337a6d5
+passed complete CI run 47090588589; this correction requires its follow-up CI.
+The owner must rerun the masked local prompt because the failed attempt did not
+save its password. [Non-secret TLS evidence](../feasibility/database-tls-preflight-2026-12-03.json).

@@ -19,6 +19,10 @@ test("actual schedule SDK rejects an ordinary public request before the callback
   const response = await POST(new Request("https://capture.example/api/capture", { method: "POST" }));
   assert.equal(response.status, 400);
 });
+test("built capture loads its packaged pinned CA with full certificate verification", async () => {
+  const { validateCaptureConfiguration: validateBuilt } = await import("../dist/capture.mjs");
+  assert.doesNotThrow(() => validateBuilt(env));
+});
 test("capture refuses disabled/wrong project, driver, database, key and role before work", async () => {
   for (const change of [{ HISAAB_CAPTURE_ENABLED: "false" }, { HISAAB_RECOVERY_ID: "other" },
     { HISAAB_ARCHIVE_DRIVER: "s3" }, { HISAAB_ARCHIVE_CONTROL_ROLE: "operator" },

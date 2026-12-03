@@ -1,5 +1,6 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { execute } from "../../../supabase/operations/recovery_worker.mjs";
+import { databaseConnectionOptions } from "../../../supabase/operations/database_tls.mjs";
 
 export function validateCaptureConfiguration(env) {
   let database;
@@ -30,6 +31,7 @@ export function validateCaptureConfiguration(env) {
     env.HISAAB_SERVICE_BACKUP_KEY === env.HISAAB_REVOCATION_KEY) {
     throw Error("Capture configuration is not ready.");
   }
+  databaseConnectionOptions(env.HISAAB_OPERATIONS_DB_URL);
 }
 
 // Schedules does not retry function failures. The complete invocation is bounded

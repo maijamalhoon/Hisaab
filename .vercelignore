@@ -8,6 +8,7 @@
 !supabase/operations
 /supabase/operations/*
 !/supabase/operations/*.mjs
+!/supabase/operations/certificates
 !supabase/functions
 /supabase/functions/*
 !supabase/functions/_shared

@@ -9,6 +9,6 @@ test("database preflight rejects malformed/foreign/oversized secret input withou
     const result = spawnSync(process.execPath,[target],{input,encoding:"utf8",timeout:10000});
     assert.ifError(result.error); assert.equal(result.status,1);
     assert.equal(result.stderr,""); assert.ok(!result.stdout.includes(secret));
-    assert.deepEqual(JSON.parse(result.stdout),{status:"database-operator-preflight-failed",phase:"input"});
+    assert.deepEqual(JSON.parse(result.stdout),{status:"database-operator-preflight-failed",phase:"input",code:"invalid-input"});
   }
 });
