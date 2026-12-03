@@ -24,10 +24,12 @@ class AccountGate extends StatefulWidget {
     this.openVault = FinanceController.openDevice,
     this.migrationSourceFactory,
     this.migrationTransportFactory,
+    this.syncReady = const bool.fromEnvironment('HISAAB_SYNC_READY'),
   });
   final AccountAccess access;
   final bool emailReady;
   final bool googleReady;
+  final bool syncReady;
   final RecoveryIdentity Function(String owner, String deviceVault)?
   recoveryIdentityFactory;
   final Future<FinanceController> Function({String? authenticatedOwnerId})
@@ -110,7 +112,8 @@ class _AccountGateState extends State<AccountGate> {
         _vault = opened;
         _opening = false;
       });
-      if ((widget.migrationSourceFactory != null || opened.hasDeviceFile) &&
+      if ((widget.syncReady || widget.migrationTransportFactory != null) &&
+          (widget.migrationSourceFactory != null || opened.hasDeviceFile) &&
           await opened.database.preference('deviceMigrationBatch') == null &&
           await opened.database.preference('deviceMigrationOfferDismissed') !=
               'true') {
@@ -364,6 +367,15 @@ class _AccountGateState extends State<AccountGate> {
           theme: hisaabTheme(Brightness.light),
           darkTheme: hisaabTheme(Brightness.dark),
           home: DeviceMigrationPage(
+            accountLabel: widget.access is SupabaseAccountAccess
+                ? (widget.access as SupabaseAccountAccess)
+                      .client
+                      .auth
+                      .currentUser
+                      ?.email
+                : null,
+            onlineReady:
+                widget.syncReady || widget.migrationTransportFactory != null,
             source: _migrationSource!,
             target: _vault!,
             transport:

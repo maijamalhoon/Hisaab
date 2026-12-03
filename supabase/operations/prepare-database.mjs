@@ -40,8 +40,9 @@ try {
   const expected = ["20261201105901", "20261201105904", "20261201110104"];
   const deployed = [...expected, "20261202062302", "20261202114456"];
   const archive = [...deployed, "20261203114728"];
+  const device = [...archive, "20261203124320"];
   if (
-    ![expected, deployed, archive, [...archive, "20261203124320"]].some(
+    ![expected, deployed, archive, device, [...device, "20261203135220"]].some(
       (versions) =>
         JSON.stringify(migrations.rows.map((row) => row.version)) ===
           JSON.stringify(versions),

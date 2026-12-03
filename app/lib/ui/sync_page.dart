@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../application/finance_controller.dart';
 import 'design.dart';
 import 'forms.dart';
+import 'backup_page.dart';
 import '../domain/models.dart';
 
 String _reviewLabel(String reason) {
@@ -52,12 +53,18 @@ class SyncPage extends StatelessWidget {
             Text(
               sync.busy
                   ? 'Syncing...'
+                  : sync.syncNotReady
+                  ? 'Sync not enabled'
+                  : sync.historyNeedsReview
+                  ? 'History needs review'
                   : sync.reviewCount > 0
                   ? sync.reviewCount == 1
                         ? 'Review a change'
                         : 'Review your changes'
                   : sync.error != null
                   ? 'Offline'
+                  : sync.pendingCount > 0
+                  ? 'Waiting to sync'
                   : sync.lastSuccess == null
                   ? 'Ready to sync'
                   : 'Up to date',
@@ -67,6 +74,18 @@ class SyncPage extends StatelessWidget {
             Text(
               '${sync.pendingCount} pending · ${sync.reviewCount} to review',
             ),
+            if (sync.historyNeedsReview)
+              const VisualFact(
+                icon: Icons.history_rounded,
+                label: 'Device copy kept',
+                value: 'Save a backup · Contact support',
+              ),
+            if (sync.syncNotReady)
+              const VisualFact(
+                icon: Icons.phone_android_rounded,
+                label: 'New entries stay here',
+                value: 'Until account sync is enabled',
+              ),
             const SizedBox(height: 12),
             FilledButton.icon(
               onPressed: sync.busy ? null : sync.run,
@@ -74,6 +93,16 @@ class SyncPage extends StatelessWidget {
               label: const Text('Sync now'),
             ),
             if (sync.busy) const LinearProgressIndicator(),
+            if (sync.historyNeedsReview)
+              OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => BackupPage(controller: controller),
+                  ),
+                ),
+                icon: const Icon(Icons.backup_outlined),
+                label: const Text('Save backup'),
+              ),
             if (sync.recoveryEpoch != null)
               OutlinedButton(
                 onPressed: () async {
@@ -112,11 +141,19 @@ class SyncPage extends StatelessWidget {
                 }
                 final reviews = snapshot.data!;
                 if (reviews.isEmpty) {
-                  return const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 20),
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 20),
                     child: VisualFact(
-                      icon: Icons.cloud_done_outlined,
-                      label: 'All clear',
+                      icon: sync.error != null
+                          ? Icons.cloud_off_outlined
+                          : sync.pendingCount > 0
+                          ? Icons.cloud_upload_outlined
+                          : Icons.cloud_done_outlined,
+                      label: sync.error != null
+                          ? 'Device copy kept'
+                          : sync.pendingCount > 0
+                          ? 'Entries pending'
+                          : 'All clear',
                     ),
                   );
                 }

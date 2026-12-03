@@ -46,6 +46,7 @@ jobs:
           node ../experiments/backend/canonical-sync-test.mjs
           node ../experiments/backend/database-checkpoint-test.mjs
           node ../experiments/backend/device-migration-test.mjs
+          node ../experiments/backend/versioned-wire-test.mjs
 
       - name: Verify Edge types and HTTP contract
         run: |

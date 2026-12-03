@@ -18,7 +18,9 @@ export async function reviewedMigrationPlan(versions = checkpointVersions) {
       ]
       : stage === 1
       ? ["20261203114728_archive_worker_access.sql"]
-      : ["20261203124320_device_migration_batch.sql"])
+      : stage === 2
+      ? ["20261203124320_device_migration_batch.sql"]
+      : ["20261203135220_versioned_sync_wire.sql"])
   ) {
     const sql = await fs.readFile(
       new URL(`../migrations/${filename}`, import.meta.url),
@@ -80,6 +82,7 @@ export async function verifyArchiveWorkerAccess(db) {
 export async function verifyCanonicalDatabase(db) {
   const result = (await db.query(`SELECT
     (SELECT count(*)::int FROM pg_tables WHERE schemaname='hisaab') AS tables,
+    to_regclass('hisaab.sync_wire_deltas') IS NOT NULL AS wire,
     NOT EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
       WHERE n.nspname='hisaab' AND c.relkind IN ('r','p') AND (NOT c.relrowsecurity OR NOT c.relforcerowsecurity)) AS rls,
     NOT EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
@@ -102,9 +105,9 @@ export async function verifyCanonicalDatabase(db) {
     has_function_privilege('service_role','public.hisaab_finalize_account_deletion(uuid,timestamptz)','EXECUTE') AS server_allowed
   `)).rows[0];
   if (
-    result.tables !== 15 ||
+    result.tables !== (result.wire ? 16 : 15) ||
     Object.entries(result).some(([name, value]) =>
-      name !== "tables" && value !== true
+      !["tables", "wire"].includes(name) && value !== true
     )
   ) {
     throw Error("Canonical database verification failed.");
@@ -131,6 +134,37 @@ export async function verifyDeviceMigrationAccess(db) {
   return result;
 }
 
+export async function verifyWireAccess(db) {
+  const signatures = [
+    "hisaab.service_wire_read(uuid,uuid,bigint,integer,text)",
+    "public.hisaab_service_wire_read(uuid,uuid,bigint,integer,text)",
+    "hisaab.service_compute_read(uuid,uuid)",
+    "public.hisaab_service_compute_read(uuid,uuid)",
+    "hisaab.commit_wire_command(uuid,uuid,text,text,bigint,jsonb,jsonb,text,jsonb)",
+    "public.hisaab_wire_commit(uuid,uuid,text,text,bigint,jsonb,jsonb,text,jsonb)",
+    "hisaab.service_photo_read(uuid,uuid,jsonb)",
+    "public.hisaab_service_photo_read(uuid,uuid,jsonb)",
+  ];
+  const result = (await db.query(
+    `SELECT
+    NOT EXISTS(SELECT 1 FROM unnest(ARRAY['anon','authenticated','hisaab_archive_worker']) r,
+      unnest($1::text[]) f WHERE has_function_privilege(r,f,'EXECUTE')) AS clients_and_archive_denied,
+    NOT EXISTS(SELECT 1 FROM unnest($1::text[]) f WHERE NOT has_function_privilege('service_role',f,'EXECUTE')) AS server_allowed,
+    (SELECT count(*)=2 FROM pg_trigger WHERE tgrelid='hisaab.sync_spaces'::regclass AND tgenabled IN('O','A') AND
+      ((tgname='stamp_wire_projection' AND tgfoid='hisaab.stamp_wire_projection()'::regprocedure) OR
+       (tgname='record_wire_delta' AND tgfoid='hisaab.record_wire_delta()'::regprocedure))) AS cache_triggers_enabled,
+    EXISTS(SELECT 1 FROM pg_constraint WHERE conrelid='hisaab.sync_wire_deltas'::regclass AND
+      contype='f' AND confrelid='hisaab.sync_spaces'::regclass AND confdeltype='c') AS owner_deletion_cascades,
+    (SELECT relrowsecurity AND relforcerowsecurity FROM pg_class WHERE oid='hisaab.sync_wire_deltas'::regclass) AS derived_rls
+  `,
+    [signatures],
+  )).rows[0];
+  if (Object.values(result).some((value) => value !== true)) {
+    throw Error("Wire access verification failed.");
+  }
+  return result;
+}
+
 export async function deployReviewedMigrations(
   db,
   checkpoint,
@@ -152,7 +186,9 @@ export async function deployReviewedMigrations(
           ? ["20261202062302", "20261202114456"]
           : stage === 1
           ? ["20261203114728"]
-          : ["20261203124320"],
+          : stage === 2
+          ? ["20261203124320"]
+          : ["20261203135220"],
       )
   ) throw Error("Fresh verified checkpoint required.");
   const expected = [
@@ -169,7 +205,13 @@ export async function deployReviewedMigrations(
         "SELECT pg_try_advisory_xact_lock(1212764977,20261203) AS locked",
       )).rows[0].locked
     ) throw Error("Another rollout is active.");
-    const current = await databaseInventory(db);
+    const inventoryOptions = {
+      includeTriggers: checkpoint.inventory.triggersSha256 !== undefined,
+    };
+    if (stage === 3 && !inventoryOptions.includeTriggers) {
+      throw Error("Trigger inventory required.");
+    }
+    const current = await databaseInventory(db, inventoryOptions);
     const versions = current.migrations.map((row) => row.version);
     let alreadyApplied = false;
     if (JSON.stringify(versions) === JSON.stringify(expected)) {
@@ -204,10 +246,11 @@ export async function deployReviewedMigrations(
     const archiveWorker = stage >= 1
       ? await verifyArchiveWorkerAccess(db)
       : undefined;
-    const deviceMigration = stage === 2
+    const deviceMigration = stage >= 2
       ? await verifyDeviceMigrationAccess(db)
       : undefined;
-    const final = await databaseInventory(db);
+    const wire = stage === 3 ? await verifyWireAccess(db) : undefined;
+    const final = await databaseInventory(db, inventoryOptions);
     if (
       JSON.stringify(final.migrations.map((row) => row.version)) !==
         JSON.stringify(expected) ||
@@ -234,6 +277,7 @@ export async function deployReviewedMigrations(
       verification,
       archiveWorker,
       deviceMigration,
+      wire,
     };
   } catch (error) {
     await db.query("ROLLBACK").catch(() => {});

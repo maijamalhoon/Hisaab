@@ -1,0 +1,60 @@
+{
+  "checkedAt": "2026-12-03T15:20:39.610Z",
+  "sourceBaseCommit": "003b9aab6f93cb216533de5e094e579cc15f7373",
+  "version": "0.2.0+5",
+  "checks": {
+    "analysis": "PASS",
+    "cacheAndPendingStatusTests": 9,
+    "migrationTests": 14,
+    "ownerTransportTests": 5,
+    "postgresWireGroups": 5,
+    "collectionTransformations": 300,
+    "rolloutGroups": 7,
+    "operationsTests": 92,
+    "canonicalPostgresGroups": 11,
+    "denoHttpGroups": 7,
+    "fullCi": "pending"
+  },
+  "visualAudit": [
+    {
+      "width": 320,
+      "height": 568,
+      "textScale": 2,
+      "screenCount": 58,
+      "missedTapsFatal": true
+    },
+    {
+      "width": 740,
+      "height": 360,
+      "textScale": 2,
+      "screenCount": 58,
+      "missedTapsFatal": true
+    }
+  ],
+  "previousCompleteMatrix": {
+    "checkpoint": "device-migration-checkpoint.json",
+    "screensPerViewport": 54,
+    "viewports": 6,
+    "sourceCommit": "a8963b423445563cff707cafa0be81f53b0f5393"
+  },
+  "newStates": [
+    "sync-history-review",
+    "sync-not-enabled",
+    "device-migration-unavailable",
+    "device-migration-pending"
+  ],
+  "synthetic": true,
+  "physicalAndroid": false,
+  "hostedCapacityProof": false,
+  "sourceFingerprintPolicy": "SHA-256 of UTF-8 source normalized to LF",
+  "fingerprints": {
+    "app/lib/sync/canonical_sync.dart": "6e983a9f877a6dc1d8ad55ff192aae340e4acabb258973be3cac139174319a43",
+    "app/lib/sync/versioned_transport.dart": "6fcbbe19fb6d8f4c02f2ee94b4db5f5d89357bc2bfb929bc1555a69f2e92c800",
+    "app/lib/data/local_database.dart": "332cde2197d94ebd6ff4e918a25f81935cd35b5e71140ec2e85953fda628c14e",
+    "app/lib/application/finance_controller.dart": "0ace2e56e24a3032e3ebcfe4b7443bc37783022a055e06d4e347aa28e8ddab2a",
+    "app/lib/auth/account_gate.dart": "a7dc55b712c0bda1f10bcc02450940eb9d0b97156a798c30a0efa378e0268ede",
+    "app/lib/ui/device_migration_page.dart": "ffe355b45202e1100cf055c51bf56b02f7a9e7830fb89378dbc8ce72a88d8ac7",
+    "app/lib/ui/sync_page.dart": "4af845cf0a285288c70a8061072f27c6dfa87cf29b11eb24b05f29f4f92c0523",
+    "app/tool/capture_ux_audit_test.dart": "bd2c8f4e2c51a0d8ec5aa06353875add2fc18857ad74990279fa2858ba6396a1"
+  }
+}

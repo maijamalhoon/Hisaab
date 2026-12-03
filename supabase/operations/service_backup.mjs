@@ -57,7 +57,13 @@ export async function capture(db) {
   await db.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
   try {
     const rows = async (table) =>
-      (await db.query(`SELECT * FROM hisaab.${table}`)).rows;
+      (await db.query(
+        `SELECT ${
+          table === "sync_spaces"
+            ? "owner_id,state,cursor,restore_epoch,updated_at"
+            : "*"
+        } FROM hisaab.${table}`,
+      )).rows;
     const result = {
       format: "hisaab-service-snapshot",
       version: 1,

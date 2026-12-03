@@ -24,6 +24,30 @@ class ForeignResponse implements CanonicalTransport {
 
 void main() {
   test(
+    'server admission refusal preserves identity and has its own sync state',
+    () async {
+      final f = RecoveryAuthFixture();
+      await f.initialize();
+      addTearDown(f.close);
+      final transport = SupabaseCanonicalTransport(
+        f.main,
+        ownerId: recoveryOwner,
+      );
+      f.functionStatus = 503;
+      await expectLater(
+        transport.call({'action': 'pull'}),
+        throwsA(isA<SyncAdmissionRequired>()),
+      );
+      f.functionStatus = 403;
+      f.functionCode = 'pilot_access';
+      await expectLater(
+        transport.call({'action': 'pull'}),
+        throwsA(isA<SyncAdmissionRequired>()),
+      );
+      expect(f.main.auth.currentUser!.id, recoveryOwner);
+    },
+  );
+  test(
     'a transport belongs to its vault owner before any financial request',
     () async {
       final f = RecoveryAuthFixture();

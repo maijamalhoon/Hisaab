@@ -392,3 +392,46 @@ inspection confirmed version 3 and the wrapper now recognizes that status.
 No financial runtime, app readiness, billing, valid-owner/native acceptance or
 independent key escrow is claimed. Versioned sync/photo transport remains a
 separate in-progress source change.
+
+## Versioned sync and admission — 2026-12-03
+
+Source now separates the canonical wire base from pending local state, sends
+bounded changed rows and caches private photo versions inside encrypted SQLite.
+The financial projection and all backup formats retain complete inline photos.
+Masked server computation plus atomic photo reattachment avoids repeated image
+downloads on ordinary money commands. Full reconciliation, original operation
+receipts, exact int64 values, restoration epochs and owner deletion remain
+required. History forks stop pending uploads and provide a backup route.
+
+Identity alone cannot activate cloud money: the server defaults closed behind
+a valid explicit pilot UUID list and separate readiness/10-or-50 limit settings.
+The app similarly permits viewing the original while financial migration is
+disabled. Migration review identifies the selected account and a pending move
+keeps its original read-only for safe retry.
+
+Eight client cache tests, a pending-status widget check, 14 migration tests and five transport identity tests
+pass. Five PostgreSQL wire groups include 300 collection transformations; seven
+rollout groups, 92 recovery operations tests, 11 canonical PostgreSQL groups and
+seven Deno HTTP groups pass. In a declared synthetic one-owner fixture, JSON
+bytes are 116,880 for a complete legacy pull, 1,120 for photo-masked computation,
+1,135 for one delta and 148 for an unchanged head. A shared 57,882-byte photo
+version is downloaded once; this is not a 50-user/hosted/phone capacity claim.
+[Measurements](../feasibility/versioned-wire-results.json).
+
+A fresh seven-entry encrypted preimage captured 14:26:38Z passed exact restored
+inventory, new trigger/access checks and rollback of the pending eighth
+migration. It preserved two Auth users, zero sessions and zero financial rows.
+Full CI, hosted transport/admission deployment and native/capacity acceptance
+remain pending at this source checkpoint. The protected Edge/rehearsal source
+checkpoint 003b9aa passed complete CI run 47122411815. Owner independent-note
+readback, scheduled recovery, independent monitoring, retention/restore drills
+and physical/pilot tests are still open; no release or billing is enabled.
+
+Local saves now mark pending status immediately after durable commit, rather
+than waiting for the next network run. Indexed aggregate counts avoid reading
+accepted command/photo payloads; the maintenance index leaves schema version,
+financial columns and vault keys unchanged. Pending/error states cannot say
+Up to date or All clear. The changed review/admission/migration states extend
+the renderer to 58 states, with focused 200% portrait/landscape rerenders in
+addition to the earlier complete six-configuration matrix.
+[Exact follow-up checks and source fingerprints](../feasibility/versioned-sync-ui-checkpoint.json).

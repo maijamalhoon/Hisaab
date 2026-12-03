@@ -205,6 +205,46 @@ try {
   console.log(
     "PASS device migration rollout preserves the restricted role, denies direct clients and reconciles lost acknowledgements",
   );
+  const wireCheckpoint = {
+    capturedAt: new Date().toISOString(),
+    inventory: await databaseInventory(db, { includeTriggers: true }),
+  };
+  const wirePlan = await reviewedMigrationPlan(
+    wireCheckpoint.inventory.migrations.map((row) => row.version),
+  );
+  const incomplete = structuredClone(wireCheckpoint);
+  delete incomplete.inventory.triggersSha256;
+  await assert.rejects(deployReviewedMigrations(db, incomplete, wirePlan));
+  await db.query("BEGIN");
+  await db.query(wirePlan[0].sql);
+  await db.query("ROLLBACK");
+  assert.deepEqual(
+    await databaseInventory(db, { includeTriggers: true }),
+    wireCheckpoint.inventory,
+  );
+  const wireRollout = await deployReviewedMigrations(
+    db,
+    wireCheckpoint,
+    wirePlan,
+  );
+  assert.equal(wireRollout.wire.cache_triggers_enabled, true);
+  assert.equal(wireRollout.wire.owner_deletion_cascades, true);
+  assert.equal(wireRollout.verification.tables, 16);
+  assert.equal(
+    (await deployReviewedMigrations(db, wireCheckpoint, wirePlan))
+      .alreadyApplied,
+    true,
+  );
+  await db.query(
+    "ALTER TABLE hisaab.sync_spaces DISABLE TRIGGER stamp_wire_projection",
+  );
+  await assert.rejects(deployReviewedMigrations(db, wireCheckpoint, wirePlan));
+  await db.query(
+    "ALTER TABLE hisaab.sync_spaces ENABLE TRIGGER stamp_wire_projection",
+  );
+  console.log(
+    "PASS wire rollout requires exact trigger inventory, rolls back all derived state and denies disabled cache triggers",
+  );
   await db.query(
     "INSERT INTO hisaab.sync_spaces(owner_id,cursor) VALUES($1,9007199254740993)",
     [owner],

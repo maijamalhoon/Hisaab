@@ -72,7 +72,7 @@ export async function captureChanged(
     ).map((m) => m.owner_id);
     const spaces = changed.length
       ? (await db.query(
-        "SELECT * FROM hisaab.sync_spaces WHERE owner_id=ANY($1::uuid[]) ORDER BY owner_id",
+        "SELECT owner_id,state,cursor,restore_epoch,updated_at FROM hisaab.sync_spaces WHERE owner_id=ANY($1::uuid[]) ORDER BY owner_id",
         [changed],
       )).rows
       : [];

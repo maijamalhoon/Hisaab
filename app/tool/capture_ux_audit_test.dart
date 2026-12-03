@@ -421,6 +421,16 @@ void main() {
     await c.sync!.run();
     await page(SyncPage(controller: c));
     await capture('sync-conflict');
+    c.sync!.historyNeedsReview = true;
+    c.sync!.error = CanonicalSync.historyReviewMessage;
+    await page(SyncPage(controller: c));
+    await capture('sync-history-review');
+    c.sync!.historyNeedsReview = false;
+    c.sync!.syncNotReady = true;
+    c.sync!.error = 'Account sync is not enabled for this pilot account. Your device records are kept.';
+    await page(SyncPage(controller: c));
+    await capture('sync-not-enabled');
+    c.sync!.syncNotReady = false;
     final migrationSource = await tester.runAsync(
       () => FinanceController.attach(HisaabDatabase(NativeDatabase.memory())),
     );
@@ -449,6 +459,8 @@ void main() {
     });
     await page(
       DeviceMigrationPage(
+        onlineReady: true,
+        accountLabel: 'owner@example.invalid',
         source: migrationSource!,
         target: migrationTarget!,
         transport: AuditMigrationTransport(),
@@ -462,8 +474,36 @@ void main() {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 100)),
     );
-    expect(find.text('Review this copy'),findsOneWidget);
+    expect(find.text('Review this copy'), findsOneWidget);
     await capture('device-migration-review');
+    await page(
+      DeviceMigrationPage(
+        onlineReady: false,
+        accountLabel: 'owner@example.invalid',
+        source: migrationSource,
+        target: migrationTarget,
+        transport: AuditMigrationTransport(),
+        isCurrentOwner: (id) => id == AuditMigrationTransport.owner,
+        onComplete: () async {},
+        onSkip: () async {},
+      ),
+    );
+    await capture('device-migration-unavailable');
+    migrationSource.deviceMigrationOwner = AuditMigrationTransport.owner;
+    migrationSource.recoverySealed = true;
+    await page(
+      DeviceMigrationPage(
+        onlineReady: true,
+        accountLabel: 'owner@example.invalid',
+        source: migrationSource,
+        target: migrationTarget,
+        transport: AuditMigrationTransport(),
+        isCurrentOwner: (id) => id == AuditMigrationTransport.owner,
+        onComplete: () async {},
+        onSkip: () async {},
+      ),
+    );
+    await capture('device-migration-pending');
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.runAsync(() async {
       await migrationSource.close();

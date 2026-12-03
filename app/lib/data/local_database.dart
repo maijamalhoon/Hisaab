@@ -219,6 +219,11 @@ class HisaabDatabase extends _$HisaabDatabase {
     onUpgrade: (m, from, to) async {
       if (from < 2) await _createPreferences();
     },
+    // Derived maintenance index: no financial schema/key/data rewrite. It also
+    // covers existing schema-2 vaults and keeps status reads away from photos.
+    beforeOpen: (_) async => customStatement(
+      "CREATE INDEX IF NOT EXISTS outbox_unsettled_status ON outbox_table(status) WHERE status IN ('pending','needsReview')",
+    ),
   );
 
   Future<String?> preference(String key) async => (await customSelect(

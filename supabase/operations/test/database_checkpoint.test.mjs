@@ -8,6 +8,7 @@ import {
   canonicalCheckpointVersions,
   checkpointProject,
   checkpointVersions,
+  deviceCheckpointVersions,
   digest,
   openCheckpoint,
   runTool,
@@ -54,6 +55,15 @@ test("operator checkpoint authenticates exact project, full dump and independent
   canonical.inventory.migrations = archiveCheckpointVersions.map((version) => ({
     version,
   }));
+  assert.deepEqual(
+    openCheckpoint(sealCheckpoint(canonical, key), key),
+    canonical,
+  );
+  canonical.inventory.migrations = deviceCheckpointVersions.map((version) => ({
+    version,
+  }));
+  assert.throws(() => openCheckpoint(sealCheckpoint(canonical, key), key));
+  canonical.inventory.triggersSha256 = "a".repeat(64);
   assert.deepEqual(
     openCheckpoint(sealCheckpoint(canonical, key), key),
     canonical,

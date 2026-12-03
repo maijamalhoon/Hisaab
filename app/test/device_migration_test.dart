@@ -27,12 +27,13 @@ const owner = '11111111-1111-4111-8111-111111111111';
 class MigrationServer implements CanonicalTransport {
   LedgerState state = LedgerState.withDefaults();
   String? batch, commandsJson;
-  int cursor = 0, posts = 0;
+  int cursor = 0, posts = 0, calls = 0;
   bool loseAck = false;
   String? deletedOwner;
   void Function()? afterCommit;
   @override
   Future<Map<String, dynamic>> call(Map<String, dynamic> r) async {
+    calls++;
     if (deletedOwner != null) {
       return {
         'status': 'deleted',
@@ -424,6 +425,35 @@ void main() {
       reason: 'All stale account and source handles must close',
     );
   });
+  testWidgets('identity access alone never enables financial migration', (
+    tester,
+  ) async {
+    final f = await tester.runAsync(fixture);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DeviceMigrationPage(
+          source: f!.source,
+          target: f.target,
+          transport: f.server,
+          isCurrentOwner: (id) => id == owner,
+          onComplete: () async {},
+          onSkip: () async {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Sync not enabled'), findsOneWidget);
+    expect(find.text('Review device copy'), findsNothing);
+    expect(f.server.calls, 0);
+    expect(f.server.posts, 0);
+    expect(
+      await tester.runAsync(
+        () => f.source.database.preference('deviceMigrationClaim'),
+      ),
+      isNull,
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
   for (final config in [
     (const Size(320, 568), 2.0),
     (const Size(740, 360), 1.0),
@@ -444,6 +474,7 @@ void main() {
               child: child!,
             ),
             home: DeviceMigrationPage(
+              onlineReady: true,
               source: f!.source,
               target: f.target,
               transport: f.server,

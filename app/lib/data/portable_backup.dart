@@ -541,6 +541,7 @@ class PortableBackup {
         throw const BackupProblem('Invalid profile revision.');
       }
       await db.setPreference('syncedProfile', jsonEncode(profile));
+      await db.setPreference('canonicalWireCacheV2', '');
       await db.setPreference('profileName', profile['name'] as String);
       await db.setPreference('profileColor', profile['color'] as String);
       await db.setPreference('profilePhoto', profile['photo'] as String? ?? '');

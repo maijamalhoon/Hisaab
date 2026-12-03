@@ -17,6 +17,7 @@ import {
   reviewedMigrationPlan,
   verifyArchiveWorkerAccess,
   verifyDeviceMigrationAccess,
+  verifyWireAccess,
 } from "../../supabase/operations/database_rollout.mjs";
 let cluster, db, directory, started = false, phase = "input";
 const root = path.resolve(
@@ -151,7 +152,10 @@ try {
     dump.fill(0);
   }
   phase = "restored-inventory";
-  const before = await databaseInventory(db);
+  const inventoryOptions = {
+    includeTriggers: payload.inventory.triggersSha256 !== undefined,
+  };
+  const before = await databaseInventory(db, inventoryOptions);
   if (JSON.stringify(before) !== JSON.stringify(payload.inventory)) {
     const mismatch = {
       migrations: JSON.stringify(before.migrations) !==
@@ -195,8 +199,9 @@ try {
   if (pending[0].version === "20261203124320") {
     await verifyDeviceMigrationAccess(db);
   }
+  if (pending[0].version === "20261203135220") await verifyWireAccess(db);
   await db.query("ROLLBACK");
-  const after = await databaseInventory(db);
+  const after = await databaseInventory(db, inventoryOptions);
   phase = "rollback-inventory";
   if (
     JSON.stringify(after) !== JSON.stringify(before) ||

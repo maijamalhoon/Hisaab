@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
@@ -14,6 +15,7 @@ import '../security/device_lock.dart';
 import '../security/vault_registry.dart';
 import '../security/secure_key_store.dart';
 import '../sync/canonical_sync.dart';
+import '../sync/versioned_transport.dart';
 
 import '../data/portable_backup.dart';
 import '../domain/ledger_engine.dart';
@@ -510,7 +512,7 @@ class FinanceController extends ChangeNotifier {
       );
       if (accountDeleted) throw StateError('Account deleted.');
       state = result.state;
-      sync?.schedule();
+      sync?.localMutationCommitted(newPending: prior == null);
       try {
         await reminders?.reconcile(state);
         reminderWarning = null;
@@ -649,6 +651,7 @@ class FinanceController extends ChangeNotifier {
         await reminders?.reconcile(state);
       },
     );
+    unawaited(sync!.refreshCounts().catchError((Object _) {}));
     if (automatic) {
       sync!.start();
     }
@@ -673,9 +676,13 @@ class FinanceController extends ChangeNotifier {
         activeOwnerId != ownerId &&
         const bool.fromEnvironment('HISAAB_SYNC_READY')) {
       connectSync(
-        SupabaseCanonicalTransport(
-          Supabase.instance.client,
+        VersionedCanonicalTransport(
+          db: database,
           ownerId: activeOwnerId,
+          inner: SupabaseCanonicalTransport(
+            Supabase.instance.client,
+            ownerId: activeOwnerId,
+          ),
         ),
       );
     }

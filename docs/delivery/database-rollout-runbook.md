@@ -1,7 +1,7 @@
 # Reviewed empty-pilot database rollout
 
 This operator workflow is restricted to Hisaab project dbabgqndqrfsjusljmmo,
-the recorded three-, five- or six-migration baseline and **zero application rows**. It is not
+the recorded three-, five-, six- or seven-migration baseline and **zero application rows**. It is not
 a general production migration or restore tool. The operator credential stays
 in current-user DPAPI outside Git and must never become a scheduled-job credential.
 
@@ -101,3 +101,13 @@ limit, verifies migration-RPC denial for clients and that principal, then proves
 that transaction rollback removes only the new functions while preserving the
 existing restricted role and complete baseline inventory. No runtime password
 is copied into the rehearsal.
+
+The seven-entry baseline selects only versioned sync transport. Its fresh
+preimage must include the separate trigger-definition digest. Rehearsal verifies
+both derived-cache triggers, forced RLS, service-only read/compute/commit/photo
+RPCs, archive/client denial and owner-deletion cascade, then rolls back every
+column, function, table and trigger to the exact original inventory. Older
+preimages retain their original inventory format and remain readable. Read-only
+operator checks recognize the completed eight-entry history; another migration
+needs a separately reviewed stage. Neither schema nor Edge rollout enables
+HISAAB_SYNC_READY or populates the pilot UUID allowlist.

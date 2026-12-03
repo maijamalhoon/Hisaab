@@ -49,6 +49,8 @@ class RecoveryAuthFixture {
   final pulls = <Map<String, dynamic>>[];
   Completer<void>? pullWait;
   String? lastAuthorization;
+  int functionStatus = 200;
+  String functionCode = 'sync_not_ready';
   Future<void> switchMainOwner(String id) =>
       main.auth.setInitialSession(jsonEncode(_session(id, 'switch')));
 
@@ -104,6 +106,16 @@ class RecoveryAuthFixture {
       pulls.add(body);
       lastAuthorization = request.headers['Authorization'];
       await pullWait?.future;
+      if (functionStatus != 200) {
+        return http.Response(
+          jsonEncode({
+            'code': functionCode,
+            'error': 'Account sync is not enabled.',
+          }),
+          functionStatus,
+          headers: {'content-type': 'application/json'},
+        );
+      }
       if (deleted) {
         return http.Response(
           jsonEncode({

@@ -2,6 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.99.2";
 import "./engine.js";
 import { journal } from "./journal_store.ts";
 import { migrateDevice } from "./device_migration.ts";
+import { admission } from "./admission.ts";
 
 declare global {
   var hisaabApply: (request: string) => string;
@@ -127,6 +128,18 @@ Deno.serve(
         }
         return reply(200, { ...data, ownerId: identity.user.id });
       }
+      const admitted = admission(
+        Deno.env.get("HISAAB_SYNC_READY"),
+        Deno.env.get("HISAAB_SYNC_OWNERS"),
+        Deno.env.get("HISAAB_SYNC_PILOT_LIMIT"),
+        identity.user.id,
+      );
+      if (admitted !== "ready") {
+        return reply(admitted === "pilot_access" ? 403 : 503, {
+          code: admitted,
+          error: "Account sync is not enabled. Device records are kept.",
+        });
+      }
       if (body.action === "migrate") {
         return reply(
           200,
@@ -141,6 +154,55 @@ Deno.serve(
             ownerId: identity.user.id,
           },
         );
+      }
+      if (body.action === "photos") {
+        if (
+          !Array.isArray(body.versions) || !body.versions.length ||
+          body.versions.length > 8 ||
+          new Set(body.versions).size !== body.versions.length ||
+          body.versions.some((v: unknown) =>
+            typeof v !== "string" || !/^hisaab-photo-v1:[a-f0-9]{64}$/.test(v)
+          )
+        ) return reply(400, { error: "Invalid photo batch." });
+        const { data, error } = await service.rpc("hisaab_service_photo_read", {
+          p_owner: identity.user.id,
+          p_session: session,
+          p_versions: body.versions,
+        });
+        if (error || !data) {
+          return reply(error?.code === "42501" ? 401 : 503, {
+            error: "Private photos are unavailable.",
+          });
+        }
+        return reply(200, { ...data, ownerId: identity.user.id });
+      }
+      if (body.action === "pull" && body.wireVersion === 2) {
+        const { data, error } = await service.rpc("hisaab_service_wire_read", {
+          p_owner: identity.user.id,
+          p_session: session,
+          p_after: body.after ?? null,
+          p_epoch: body.epoch ?? null,
+          p_tag: body.tag ?? null,
+        });
+        if (error || !data) {
+          return reply(error?.code === "42501" ? 401 : 503, {
+            error: "Account sync is unavailable.",
+          });
+        }
+        if (
+          data.status === "active" && data.mode === "full" && data.state == null
+        ) {
+          // Shared defaults remain defined by Dart. The empty service has no
+          // canonical tag yet, so bootstrap does not publish a cached v2 base.
+          return reply(200, {
+            status: "active",
+            ownerId: identity.user.id,
+            cursor: data.cursor,
+            epoch: data.epoch,
+            state: apply({}).state,
+          });
+        }
+        return reply(200, { ...data, ownerId: identity.user.id });
       }
       if (!["pull", "submit"].includes(body.action)) {
         return reply(400, {
@@ -161,13 +223,17 @@ Deno.serve(
       ].map((b) => b.toString(16).padStart(2, "0")).join("");
       for (let attempt = 0; attempt < 8; attempt++) {
         const { data: space, error } = await service.rpc(
-          "hisaab_service_sync_read",
-          {
-            p_owner: identity.user.id,
-            p_session: session,
-            p_after: body.action === "pull" ? body.after ?? null : null,
-            p_epoch: body.action === "pull" ? body.epoch ?? null : null,
-          },
+          body.action === "pull"
+            ? "hisaab_service_sync_read"
+            : "hisaab_service_compute_read",
+          body.action === "pull"
+            ? {
+              p_owner: identity.user.id,
+              p_session: session,
+              p_after: body.action === "pull" ? body.after ?? null : null,
+              p_epoch: body.action === "pull" ? body.epoch ?? null : null,
+            }
+            : { p_owner: identity.user.id, p_session: session },
         );
         if (error || !space) {
           return reply(401, {
@@ -195,7 +261,7 @@ Deno.serve(
           payload: body.payload,
         });
         const { data: committed, error: writeError } = await service.rpc(
-          "hisaab_sync_commit",
+          "hisaab_wire_commit",
           {
             p_owner: identity.user.id,
             p_session: session,
@@ -203,6 +269,8 @@ Deno.serve(
             p_hash: hash,
             p_expected: space.cursor,
             p_state: result.state ?? null,
+            p_kind: body.kind,
+            p_payload: body.payload,
             p_result: {
               status: result.status,
               reason: result.reason,

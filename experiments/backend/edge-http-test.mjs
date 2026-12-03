@@ -11,6 +11,7 @@ import net from "node:net";
 import { spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { admission } from "../../supabase/functions/finance-sync/admission.ts";
 const root = path.dirname(fileURLToPath(import.meta.url)),
   repo = path.resolve(root, "../..");
 const runtime = path.join(root, "runtime", `edge-http-${Date.now()}`),
@@ -37,6 +38,7 @@ const cluster = new EmbeddedPostgres({
 });
 let admin, pool, adapter, worker, started = false;
 const tokens = new Map(), owner = randomUUID(), session = randomUUID();
+const migrationOwner = randomUUID(), migrationSession = randomUUID();
 const journalObjects = new Map();
 let journalDown = false, journalWriteFail = false, finalizeFailOnce = false;
 const token =
@@ -187,6 +189,42 @@ try {
             body.p_epoch ?? null,
           ],
         );
+      } else if (req.url === "/rest/v1/rpc/hisaab_service_compute_read") {
+        result = await client.query(
+          "SELECT public.hisaab_service_compute_read($1,$2) r",
+          [body.p_owner, body.p_session],
+        );
+      } else if (req.url === "/rest/v1/rpc/hisaab_service_wire_read") {
+        result = await client.query(
+          "SELECT public.hisaab_service_wire_read($1,$2,$3,$4,$5) r",
+          [
+            body.p_owner,
+            body.p_session,
+            body.p_after ?? null,
+            body.p_epoch ?? null,
+            body.p_tag ?? null,
+          ],
+        );
+      } else if (req.url === "/rest/v1/rpc/hisaab_service_photo_read") {
+        result = await client.query(
+          "SELECT public.hisaab_service_photo_read($1,$2,$3) r",
+          [body.p_owner, body.p_session, JSON.stringify(body.p_versions)],
+        );
+      } else if (req.url === "/rest/v1/rpc/hisaab_wire_commit") {
+        result = await client.query(
+          "SELECT public.hisaab_wire_commit($1,$2,$3,$4,$5,$6,$7,$8,$9) r",
+          [
+            body.p_owner,
+            body.p_session,
+            body.p_op,
+            body.p_hash,
+            body.p_expected,
+            body.p_state,
+            body.p_result,
+            body.p_kind,
+            body.p_payload,
+          ],
+        );
       } else if (req.url === "/rest/v1/rpc/hisaab_sync_commit") {
         result = await client.query(
           "SELECT public.hisaab_sync_commit($1,$2,$3,$4,$5,$6,$7) r",
@@ -270,6 +308,9 @@ try {
     env: {
       ...process.env,
       HISAAB_BIND_ADDRESS: "127.0.0.1",
+      HISAAB_SYNC_READY: "true",
+      HISAAB_SYNC_OWNERS: JSON.stringify([owner, migrationOwner]),
+      HISAAB_SYNC_PILOT_LIMIT: "10",
       SUPABASE_URL: `http://127.0.0.1:${port}`,
       SUPABASE_SERVICE_ROLE_KEY: "synthetic-service",
       SUPABASE_ANON_KEY: "synthetic-anon",
@@ -297,6 +338,67 @@ try {
   if (!ready) {
     throw Error("Deno worker did not start: " + messages.slice(-8).join(""));
   }
+  await check(
+    "financial admission defaults closed and only explicitly approved pilot UUIDs can proceed",
+    async () => {
+      assert(
+        admission(undefined, undefined, undefined, owner) === "sync_not_ready",
+        "default closed",
+      );
+      const list = JSON.stringify([owner, migrationOwner]);
+      assert(
+        admission("false", list, "10", owner) === "sync_not_ready",
+        "identity readiness does not enable finance",
+      );
+      assert(
+        admission("true", list, "10", owner) === "ready",
+        "explicit owner",
+      );
+      assert(
+        admission("true", "not-json", "10", owner) === "sync_not_ready",
+        "corrupt settings",
+      );
+      assert(
+        admission("true", JSON.stringify([owner, owner]), "10", owner) ===
+          "sync_not_ready",
+        "duplicates",
+      );
+      assert(
+        admission(
+          "true",
+          JSON.stringify(Array.from({ length: 11 }, () => randomUUID())),
+          "10",
+          owner,
+        ) === "sync_not_ready",
+        "pilot cap",
+      );
+      assert(
+        admission("true", list, "11", owner) === "sync_not_ready",
+        "unknown limit",
+      );
+      assert(
+        admission("true", list, "50", owner) === "ready",
+        "expansion is an explicit separate setting",
+      );
+      const id = randomUUID(), sid = randomUUID();
+      const bearer = token.split(".")[0] + "." +
+        Buffer.from(
+          JSON.stringify({
+            sub: id,
+            session_id: sid,
+            role: "authenticated",
+            aud: "authenticated",
+            exp: Math.floor(Date.now() / 1000) + 3600,
+          }),
+        ).toString("base64url") + ".synthetic";
+      tokens.set(bearer, { owner: id, session: sid });
+      const denied = await request({ action: "pull" }, bearer);
+      assert(
+        denied.status === 403 && denied.body.code === "pilot_access",
+        "real handler rejects unadmitted identity before SQL access",
+      );
+    },
+  );
   const submit = (op, kind, payload, epoch = 1) =>
     request({
       action: "submit",
@@ -439,9 +541,98 @@ try {
     },
   );
   await check(
+    "Deno v2 pulls send exact deltas and private photos stay behind the live journal gate",
+    async () => {
+      const photo =
+        "data:image;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jCioAAAAASUVORK5CYII=";
+      const added = await submit("wire-photo", "upsert_person", {
+        id: "wire-person",
+        name: "Friend",
+        relationship: "Friend",
+        avatarColorHex: "#A798FF",
+        avatarSeed: 0,
+        photo,
+        _expected: {},
+      });
+      assert(
+        added.body.status === "accepted",
+        "photo accepted through shared engine",
+      );
+      const full = await request({ action: "pull", wireVersion: 2 });
+      assert(
+        full.body.mode === "full" && full.body.ownerId === owner,
+        "owned full wire head",
+      );
+      const version = full.body.state.people.find((p) =>
+        p.id === "wire-person"
+      ).photo;
+      assert(
+        version ===
+          "hisaab-photo-v1:" + createHash("sha256").update(photo).digest("hex"),
+        "content version",
+      );
+      const image = await request({ action: "photos", versions: [version] });
+      assert(
+        image.body.assets[version] === photo,
+        "private exact-version readback",
+      );
+      assert(
+        (await request({ action: "photos", versions: [version] }, null))
+          .status === 401,
+        "anonymous image denied",
+      );
+      assert(
+        (await request({ action: "photos", versions: Array(9).fill(version) }))
+          .status === 400,
+        "bounded asset batch",
+      );
+      await submit("wire-income", "income", {
+        accountId: "bank",
+        amountMinor: "1",
+        date: "2026-12-02",
+      });
+      const delta = await request({
+        action: "pull",
+        wireVersion: 2,
+        after: full.body.cursor,
+        epoch: full.body.epoch,
+        tag: full.body.tag,
+      });
+      assert(
+        delta.body.mode === "delta" && delta.body.patches.length === 1,
+        "incremental history",
+      );
+      assert(
+        !JSON.stringify(delta.body).includes(photo),
+        "unchanged images not retransmitted",
+      );
+      const unchanged = await request({
+        action: "pull",
+        wireVersion: 2,
+        after: delta.body.cursor,
+        epoch: delta.body.epoch,
+        tag: delta.body.tag,
+      });
+      assert(unchanged.body.unchanged === true, "unchanged head is small");
+      assert(
+        (await request({ action: "pull" })).body.state.people.find((p) =>
+          p.id === "wire-person"
+        ).photo === photo,
+        "legacy and backup authority stays complete",
+      );
+      journalDown = true;
+      assert(
+        (await request({ action: "photos", versions: [version] })).status ===
+          503,
+        "journal outage closes image access",
+      );
+      journalDown = false;
+    },
+  );
+  await check(
     "Deno migration is bounded, authenticated and atomic across retries",
     async () => {
-      const id = randomUUID(), sid = randomUUID();
+      const id = migrationOwner, sid = migrationSession;
       await admin.query("INSERT INTO auth.users VALUES($1)", [id]);
       await admin.query("INSERT INTO auth.sessions VALUES($1,$2,null)", [
         sid,

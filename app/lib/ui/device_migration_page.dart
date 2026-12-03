@@ -20,8 +20,12 @@ class DeviceMigrationPage extends StatefulWidget {
     required this.isCurrentOwner,
     required this.onComplete,
     required this.onSkip,
+    this.onlineReady = const bool.fromEnvironment('HISAAB_SYNC_READY'),
+    this.accountLabel,
   });
   final FinanceController source, target;
+  final bool onlineReady;
+  final String? accountLabel;
   final CanonicalTransport transport;
   final bool Function(String owner) isCurrentOwner;
   final Future<void> Function() onComplete, onSkip;
@@ -85,7 +89,7 @@ class _DeviceMigrationPageState extends State<DeviceMigrationPage>
   }
 
   Future<void> _review() async {
-    if (_busy) return;
+    if (_busy || !widget.onlineReady) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -106,9 +110,10 @@ class _DeviceMigrationPageState extends State<DeviceMigrationPage>
     } catch (e) {
       if (mounted) {
         setState(
-          () => _error = e is StateError
-              ? e.message
-              : 'Connect and verify account access to review this copy.',
+          () => _error = _message(
+            e,
+            'Connect and verify account access to review this copy.',
+          ),
         );
       }
     } finally {
@@ -117,7 +122,7 @@ class _DeviceMigrationPageState extends State<DeviceMigrationPage>
   }
 
   Future<void> _accept() async {
-    if (_busy || _preview == null) return;
+    if (_busy || _preview == null || !widget.onlineReady) return;
     if (_needsPin &&
         (_pin.text.length != _pinLength || _pin.text != _repeat.text)) {
       setState(
@@ -137,7 +142,10 @@ class _DeviceMigrationPageState extends State<DeviceMigrationPage>
     } catch (e) {
       if (mounted) {
         setState(
-          () => _error = e is StateError ? e.message : 'Migration was interrupted. Your original is kept; retry with this account.',
+          () => _error = _message(
+            e,
+            'Migration was interrupted. Your original is kept; retry with this account.',
+          ),
         );
       }
     } finally {
@@ -148,6 +156,12 @@ class _DeviceMigrationPageState extends State<DeviceMigrationPage>
   bool get _needsPin =>
       widget.source.deviceLock?.enabled == true &&
       widget.target.deviceLock?.enabled != true;
+  String _message(Object error, String fallback) =>
+      error is SyncAdmissionRequired
+      ? 'Account sync is not enabled. Your original is kept.'
+      : error is StateError
+      ? error.message
+      : fallback;
   @override
   Widget build(BuildContext context) {
     if (widget.target.accountDeleted) {
@@ -179,12 +193,22 @@ class _DeviceMigrationPageState extends State<DeviceMigrationPage>
               padding: const EdgeInsets.all(24),
               children: [
                 Text(
-                  _preview == null
-                      ? 'Bring your device records'
+                  !widget.onlineReady
+                      ? 'Your device records'
+                      : _preview == null
+                      ? widget.source.deviceMigrationOwner != null
+                            ? 'Finish moving your records'
+                            : 'Bring your device records'
                       : 'Review this copy',
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
                 const SizedBox(height: 16),
+                if (widget.accountLabel?.isNotEmpty == true)
+                  VisualFact(
+                    icon: Icons.account_circle_outlined,
+                    label: 'Account',
+                    value: widget.accountLabel,
+                  ),
                 const VisualFact(
                   icon: Icons.phone_android_rounded,
                   label: 'Original kept',
@@ -195,7 +219,20 @@ class _DeviceMigrationPageState extends State<DeviceMigrationPage>
                   label: 'One account',
                   value: 'No automatic merge with other account records',
                 ),
-                if (_preview == null) ...[
+                if (!widget.onlineReady)
+                  const VisualFact(
+                    icon: Icons.cloud_off_outlined,
+                    label: 'Sync not enabled',
+                    value: 'Keep using the original copy',
+                  ),
+                if (widget.source.deviceMigrationOwner != null &&
+                    _preview?.alreadyOnline != true)
+                  const VisualFact(
+                    icon: Icons.pending_actions_outlined,
+                    label: 'Move pending',
+                    value: 'Original is read-only · Retry with this account',
+                  ),
+                if (_preview == null && widget.onlineReady) ...[
                   if (_interrupted)
                     const Text(
                       'Migration paused when you left the app. Unlock and review again.',
@@ -205,7 +242,7 @@ class _DeviceMigrationPageState extends State<DeviceMigrationPage>
                     onPressed: _busy ? null : _review,
                     child: const Text('Review device copy'),
                   ),
-                ] else ...[
+                ] else if (_preview != null && widget.onlineReady) ...[
                   if (_preview!.alreadyOnline)
                     const VisualFact(
                       icon: Icons.cloud_done_outlined,

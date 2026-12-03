@@ -401,6 +401,7 @@ class DeviceMigration {
           'deviceMigrationBatch',
           preview.batch,
         );
+        await target.database.setPreference('canonicalWireCacheV2', '');
         await target.database
             .update(target.database.vaultMetaTable)
             .write(

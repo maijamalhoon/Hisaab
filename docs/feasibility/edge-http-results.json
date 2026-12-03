@@ -1,6 +1,10 @@
 {
-  "checkedAt": "2026-12-03T13:43:27.912Z",
+  "checkedAt": "2026-12-03T14:42:10.014Z",
   "results": [
+    {
+      "name": "financial admission defaults closed and only explicitly approved pilot UUIDs can proceed",
+      "status": "PASS"
+    },
     {
       "name": "actual Deno bootstrap, command receipt and duplicate acknowledgment",
       "status": "PASS"
@@ -11,6 +15,10 @@
     },
     {
       "name": "stale edits, invalid money and restored epochs never silently post",
+      "status": "PASS"
+    },
+    {
+      "name": "Deno v2 pulls send exact deltas and private photos stay behind the live journal gate",
       "status": "PASS"
     },
     {

@@ -23,11 +23,16 @@ export const archiveCheckpointVersions = [
   ...canonicalCheckpointVersions,
   "20261203114728",
 ];
+export const deviceCheckpointVersions = [
+  ...archiveCheckpointVersions,
+  "20261203124320",
+];
 export function checkpointStage(versions) {
   return [
     checkpointVersions,
     canonicalCheckpointVersions,
     archiveCheckpointVersions,
+    deviceCheckpointVersions,
   ].findIndex(
     (expected) => JSON.stringify(versions) === JSON.stringify(expected),
   );
@@ -97,6 +102,10 @@ export function openCheckpoint(bytes, key) {
       Date.parse(result.capturedAt) > Date.now() + 60000 ||
       checkpointStage(result.inventory?.migrations?.map((row) => row.version)) <
         0 ||
+      (checkpointStage(
+            result.inventory?.migrations?.map((row) => row.version),
+          ) === 3 &&
+        !/^[a-f0-9]{64}$/.test(result.inventory?.triggersSha256 ?? "")) ||
       typeof result.dump !== "string" ||
       digest(Buffer.from(result.dump, "base64")) !== result.dumpSha256
     ) invalid();
@@ -219,7 +228,7 @@ export async function runTool(
   });
 }
 
-export async function databaseInventory(db) {
+export async function databaseInventory(db, { includeTriggers = false } = {}) {
   // Row JSON must be independent of the operator machine's time zone.
   await db.query("SET TIME ZONE 'UTC'");
   const migrations = (await db.query(
@@ -276,7 +285,7 @@ export async function databaseInventory(db) {
           LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a
         WHERE n.nspname='hisaab' AND a.grantee<>p.proowner) x)
     )::text AS catalog`)).rows[0].catalog;
-  return {
+  const result = {
     migrations,
     rows,
     catalogSha256: digest(catalog),
@@ -286,6 +295,13 @@ export async function databaseInventory(db) {
       ) => [name, digest(JSON.stringify(value))]),
     ),
   };
+  if (includeTriggers) {
+    const triggers = (await db.query(
+      "SELECT coalesce(jsonb_agg(pg_get_triggerdef(t.oid) ORDER BY c.relname,t.tgname),'[]'::jsonb)::text AS definitions FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='hisaab' AND NOT t.tgisinternal",
+    )).rows[0].definitions;
+    result.triggersSha256 = digest(triggers);
+  }
+  return result;
 }
 
 export async function captureDatabaseCheckpoint(
@@ -297,7 +313,7 @@ export async function captureDatabaseCheckpoint(
   const capturedAt = new Date().toISOString();
   await db.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
   try {
-    const inventory = await databaseInventory(db);
+    const inventory = await databaseInventory(db, { includeTriggers: true });
     const stage = checkpointStage(
       inventory.migrations.map((row) => row.version),
     );

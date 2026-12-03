@@ -1,5 +1,12 @@
 # Pilot data-volume assessment
 
+The later [versioned-wire sample](versioned-wire-results.json) measures private
+photo reuse, masked server computation, exact deltas and unchanged polls on one
+local fixture. It does not replace the 50-user model below or prove hosted free
+capacity. A revised pilot assessment must include derived wire-state duplication,
+up to 2 MB of delta storage per owner, asset bootstrap, retries, HTTP/TLS overhead
+and actual provider usage before admitting or expanding testers.
+
 Measured 2026-12-02 against the shared engine and real local PostgreSQL 17.12. **Changed-owner recovery substantially reduces repeated database downloads.** It does not establish hosted load, availability, native performance or unconditional zero-budget acceptance for 50 users.
 
 ## Before and after

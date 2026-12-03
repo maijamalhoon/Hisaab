@@ -13,6 +13,10 @@ import '../domain/models.dart';
 
 class SyncAccessRequired implements Exception {}
 
+class SyncHistoryReviewRequired implements Exception {}
+
+class SyncAdmissionRequired implements Exception {}
+
 class RestoreReviewRequired implements Exception {
   RestoreReviewRequired(this.epoch);
   final int epoch;
@@ -31,6 +35,12 @@ class SyncReview {
 
 abstract interface class CanonicalTransport {
   Future<Map<String, dynamic>> call(Map<String, dynamic> request);
+}
+
+/// A transport's derived base is published with the durable financial projection,
+/// never merely because its network request completed.
+abstract interface class CanonicalProjectionCache {
+  Future<void> acceptProjection(Map<String, dynamic> response);
 }
 
 class SupabaseCanonicalTransport implements CanonicalTransport {
@@ -71,6 +81,13 @@ class SupabaseCanonicalTransport implements CanonicalTransport {
       return data;
     } on FunctionException catch (e) {
       if (e.status == 401) throw SyncAccessRequired();
+      if (e.details is Map &&
+          [
+            'sync_not_ready',
+            'pilot_access',
+          ].contains((e.details as Map)['code'])) {
+        throw SyncAdmissionRequired();
+      }
       rethrow;
     }
   }
@@ -79,6 +96,8 @@ class SupabaseCanonicalTransport implements CanonicalTransport {
 /// Uploads durable commands, then atomically projects canonical state and
 /// replays unsent commands. A conflict retains intent and never overwrites data.
 class CanonicalSync extends ChangeNotifier {
+  static const historyReviewMessage =
+      'Online history changed unexpectedly. Keep a backup and contact support before syncing.';
   CanonicalSync({
     required this.db,
     required this.vault,
@@ -96,8 +115,11 @@ class CanonicalSync extends ChangeNotifier {
   bool busy = false, _closed = false, _deleted = false;
   String? error;
   bool requiresSignIn = false;
+  bool historyNeedsReview = false;
+  bool syncNotReady = false;
   int? recoveryEpoch;
   int pendingCount = 0, reviewCount = 0;
+  int _countsGeneration = 0;
   DateTime? lastSuccess;
   Timer? _timer;
   int _failures = 0;
@@ -124,10 +146,34 @@ class CanonicalSync extends ChangeNotifier {
   }
 
   Future<void> refreshCounts() async {
-    final rows = await db.select(db.outboxTable).get();
-    pendingCount = rows.where((r) => r.status == 'pending').length;
-    reviewCount = rows.where((r) => r.status == 'needsReview').length;
+    final generation = _countsGeneration;
+    final rows = await db
+        .customSelect(
+          "SELECT status,count(*) AS total FROM outbox_table WHERE status IN ('pending','needsReview') GROUP BY status",
+        )
+        .get();
+    if (generation != _countsGeneration) return;
+    pendingCount = 0;
+    reviewCount = 0;
+    for (final row in rows) {
+      if (row.read<String>('status') == 'pending') {
+        pendingCount = row.read<int>('total');
+      } else {
+        reviewCount = row.read<int>('total');
+      }
+    }
     if (!_closed) notifyListeners();
+  }
+
+  void localMutationCommitted({required bool newPending}) {
+    if (_closed || _deleted) return;
+    if (newPending) {
+      pendingCount++;
+      _countsGeneration++;
+    }
+    notifyListeners();
+    unawaited(refreshCounts().catchError((Object _) {}));
+    schedule();
   }
 
   Future<void> _review(
@@ -220,6 +266,8 @@ class CanonicalSync extends ChangeNotifier {
     _timer = null;
     busy = true;
     error = null;
+    historyNeedsReview = false;
+    syncNotReady = false;
     notifyListeners();
     try {
       final metaBefore = await db.select(db.vaultMetaTable).getSingle();
@@ -234,6 +282,12 @@ class CanonicalSync extends ChangeNotifier {
       _checkResponseOwner(before);
       if (before['epoch'] != metaBefore.restoreEpoch) {
         throw RestoreReviewRequired(before['epoch'] as int);
+      }
+      if (before['status'] == 'history_review') {
+        throw SyncHistoryReviewRequired();
+      }
+      if (before['status'] != 'active') {
+        throw StateError('Account history could not be verified.');
       }
       final pending =
           await (db.select(db.outboxTable)
@@ -359,6 +413,10 @@ class CanonicalSync extends ChangeNotifier {
             );
           }
         }
+        final cache = transport;
+        if (cache is CanonicalProjectionCache) {
+          await (cache as CanonicalProjectionCache).acceptProjection(canonical);
+        }
         await db.replaceProjection(state, cursor: cursor, epoch: epoch);
         await db.setPreference('syncNeedsProjection', 'false');
       });
@@ -373,6 +431,14 @@ class CanonicalSync extends ChangeNotifier {
     } on RestoreReviewRequired catch (e) {
       recoveryEpoch = e.epoch;
       error = 'The service recovered an earlier copy. Review before reconciling your device changes.';
+    } on SyncAdmissionRequired {
+      syncNotReady = true;
+      requiresSignIn = false;
+      recoveryEpoch = null;
+      error = 'Account sync is not enabled for this pilot account. Your device records are kept.';
+    } on SyncHistoryReviewRequired {
+      historyNeedsReview = true;
+      error = historyReviewMessage;
     } catch (_) {
       _failures++;
       error = 'Offline or sync unavailable. Your device changes are kept.';
