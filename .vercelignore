@@ -3,6 +3,9 @@
 !recovery
 /recovery/*
 !recovery/job
+!recovery/control
+/recovery/control/*
+!/recovery/control/health.mjs
 !supabase
 /supabase/*
 !supabase/operations

@@ -508,3 +508,16 @@ The [owner resume guide](owner-resume-2026-12-03.md) preserves the remaining ord
 saved-note readback and alert/support ownership, live recovery/retention/capacity,
 then real native sessions/financial journeys, signed upgrade and tester study.
 No merge, public launch, billing activation or completed physical gate is claimed.
+
+## Capture shipping-boundary follow-up — 2026-12-03
+
+Before updating the inactive capture Preview, inspection found that its root
+shipping filter excluded the newly shared `recovery/control/health.mjs`. A normal
+full-checkout bundle had not caught the missing provider input. The actual build
+now validates every bundled dependency, build/package inputs and pinned CA
+against `.vercelignore`; the crypto module is explicitly included while control
+Worker/operator/secret helpers remain excluded. The old filter reproduced a
+build failure before the fix. Eight job groups now include a real filtered
+bundle, deliberate excluded-dependency failure and private-file/operator boundary
+checks. The official CLI dry-run also contains the required module/guard/CA and
+excludes user data and unrelated apps. No financial callback was invoked.

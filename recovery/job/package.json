@@ -3,16 +3,21 @@
   "version": "0.2.0",
   "private": true,
   "type": "module",
-  "engines": {"node": "24.x"},
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "build": "node build.mjs",
     "pretest": "npm run build",
     "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
-    "@vercel/schedules": "0.0.3",
     "@aws-sdk/client-s3": "3.1181.0",
+    "@vercel/schedules": "0.0.3",
     "pg": "8.23.1"
   },
-  "devDependencies": {"esbuild": "0.28.2"}
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "ignore": "7.0.17"
+  }
 }

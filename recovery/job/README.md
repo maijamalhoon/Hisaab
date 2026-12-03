@@ -19,8 +19,9 @@ and concurrent invocations; no financial command is replayed.
 Run npm ci --ignore-scripts then npm test here. The pretest builds only the
 reviewed relative operations/shared source into dist; package dependencies remain
 external and pinned. The SDK rejects ordinary requests before the callback.
-Six focused groups cover configuration/project/role/driver/database boundaries,
-retry/redaction, warning handling, cancellation and the real schedule SDK.
+Eight focused groups cover configuration/project/role/driver/database boundaries,
+retry/redaction, warning handling, cancellation, the real schedule SDK and the
+complete source dependency graph through the actual shipping filter.
 The backend contract suite separately verifies active-query cancellation and
 rollback against real isolated PostgreSQL.
 
@@ -48,6 +49,11 @@ included for the reviewed build. Preview schedules start inactive; do not enable
 or promote to Production until migration inventory/recovery copy/rollback,
 canonical deployment, current independent journal continuity and protected
 configuration are verified. Never make the capture function a public fallback.
+The build itself checks every bundled source against the root `.vercelignore`
+and checks package/build inputs and the pinned CA. The shared health-only crypto
+module is included explicitly; control Worker/operator/secret helpers stay out.
+A negative build test removes that module and must fail, preventing a checkout
+containing extra files from hiding an incomplete provider upload.
 After deployment, prove scheduled execution/readback, duplicate/lost-ack behavior,
 CPU/memory/runtime and shared quota use. The independent five-minute monitor,
 weekly full verify, before-restore full verification, current revocation union,
