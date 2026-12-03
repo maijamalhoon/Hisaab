@@ -230,7 +230,7 @@ try {
     key: "9a".repeat(32),
     recoveryId: "test-service",
     store: {
-      async assertUnversioned() {},
+      async assertSafeStorage() {},
       async get(k) {
         const bytes = journalObjects.get(k);
         return bytes ? { bytes } : null;

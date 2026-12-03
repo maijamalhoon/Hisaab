@@ -5,10 +5,27 @@ import {
   S3Client,
 } from "npm:@aws-sdk/client-s3@3.1181.0";
 import { RevocationJournal } from "../_shared/revocation_journal.mjs";
+import { D1ControlStore } from "../_shared/d1_control_store.mjs";
 
 let cached: RevocationJournal | undefined;
 export function journal(): RevocationJournal {
   if (cached) return cached;
+  const driver = Deno.env.get("HISAAB_JOURNAL_DRIVER") ?? "s3";
+  if (driver === "d1") {
+    cached = new RevocationJournal({
+      store: new D1ControlStore({
+        endpoint: Deno.env.get("HISAAB_CONTROL_ENDPOINT"),
+        role: "edge",
+        token: Deno.env.get("HISAAB_JOURNAL_CONTROL_TOKEN"),
+        recoveryId: Deno.env.get("HISAAB_RECOVERY_ID"),
+        registryId: Deno.env.get("HISAAB_CONTROL_REGISTRY_ID"),
+      }),
+      key: Deno.env.get("HISAAB_REVOCATION_KEY"),
+      recoveryId: Deno.env.get("HISAAB_RECOVERY_ID"),
+    });
+    return cached;
+  }
+  if (driver !== "s3") throw Error("Unsupported journal driver");
   const bucket = Deno.env.get("HISAAB_JOURNAL_BUCKET");
   const region = Deno.env.get("HISAAB_JOURNAL_REGION");
   const endpoint = Deno.env.get("HISAAB_JOURNAL_ENDPOINT");
@@ -35,7 +52,7 @@ export function journal(): RevocationJournal {
     responseChecksumValidation: "WHEN_REQUIRED",
   });
   const store = {
-    async assertUnversioned() {
+    async assertSafeStorage() {
       const result = await client.send(
         new GetBucketVersioningCommand({ Bucket: bucket }),
         { abortSignal: AbortSignal.timeout(8000) },

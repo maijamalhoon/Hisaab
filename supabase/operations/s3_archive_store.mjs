@@ -40,6 +40,9 @@ export class S3ArchiveStore {
     );
     if (result.Status) throw Error("Use an unversioned archive bucket.");
   }
+  async assertSafeStorage() {
+    await this.assertUnversioned();
+  }
   async get(key) {
     let response;
     try {

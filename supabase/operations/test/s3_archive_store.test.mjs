@@ -225,6 +225,7 @@ test("real S3 SDK transport signs bounded private operations, conditional writes
   for (const status of ["Enabled", "Suspended"]) {
     versioning = status;
     await assert.rejects(store.assertUnversioned());
+    await assert.rejects(store.assertSafeStorage());
   }
   deny = true;
   await assert.rejects(store.get("denied-object"));

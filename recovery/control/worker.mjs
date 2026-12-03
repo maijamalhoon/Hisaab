@@ -190,6 +190,18 @@ function storedRecord(row, config) {
 }
 
 async function execute(operation, input, role, config) {
+  if (operation === "inspect") {
+    if (Object.keys(input).length) invalid();
+    await liveRegistry(config);
+    return reply(200, {
+      format: "hisaab-control-v1",
+      recoveryId: config.recoveryId,
+      registryId: config.registryId,
+      role,
+      primaryReads: true,
+      immutableRevocations: true,
+    });
+  }
   if (operation === "list") {
     if (Object.keys(input).some((key) => !["prefix", "after"].includes(key))) {
       invalid();
@@ -301,9 +313,13 @@ export async function handleControlRequest(request, env) {
     if (request.method !== "POST") return reply(405);
     if (
       url.protocol !== "https:" || url.search ||
-      !/^\/v1\/(read|create|cas|list|remove)$/.test(url.pathname)
+      !/^\/v1\/(inspect|read|create|cas|list|remove)$/.test(url.pathname)
     ) return reply(404);
     const role = await authenticate(request, config);
+    if (
+      request.headers.get("x-hisaab-recovery-id") !== config.recoveryId ||
+      request.headers.get("x-hisaab-registry-id") !== config.registryId
+    ) unavailable();
     return await execute(
       url.pathname.slice(4),
       await body(request),

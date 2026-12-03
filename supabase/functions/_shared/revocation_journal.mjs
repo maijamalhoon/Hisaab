@@ -34,7 +34,7 @@ export class RevocationJournal {
   // Explicit operator provisioning only. Requests never create a missing
   // registry: a wrong bucket or key must not look like zero deleted accounts.
   async initialize() {
-    await this.store.assertUnversioned();
+    await this.store.assertSafeStorage();
     if (await this.store.get(this.marker)) return this.assertReady();
     for await (const _ of this.store.list(this.prefix)) invalid();
     try {
@@ -153,7 +153,7 @@ export class RevocationJournal {
     return object ? this.decode(object.bytes, owner) : null;
   }
   async revoke(owner) {
-    await this.store.assertUnversioned();
+    await this.store.assertSafeStorage();
     const existing = await this.get(owner);
     if (existing) return existing;
     const record = {
@@ -184,7 +184,7 @@ export class RevocationJournal {
     return verified;
   }
   async export() {
-    await this.store.assertUnversioned();
+    await this.store.assertSafeStorage();
     await this.assertReady();
     const createdAt = new Date(this.clock()).toISOString(), revocations = [];
     for await (const object of this.store.list(this.prefix)) {

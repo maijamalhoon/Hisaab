@@ -11,7 +11,7 @@ class Store {
   failRead = false;
   missingReadback = false;
   versioned = false;
-  async assertUnversioned() {
+  async assertSafeStorage() {
     if (this.versioned) throw Error("versioned");
   }
   async get(k) {

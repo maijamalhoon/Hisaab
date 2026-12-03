@@ -42,14 +42,19 @@ credential through a protected owner workflow before any upload/deployment.
 
 ## Source and CI
 
-An owner-run helper reached B2 authentication successfully, then stopped at
-private-bucket verification before recording a creation intent. No scoped key
-was created by that attempt. Its generic error did not identify the differing
-field; the follow-up records only count/ID/name/account/privacy match booleans,
-fixed mismatch codes and exception type. All seven Windows cases pass locally,
-including five bucket-preflight failure variants. Actual bucket API compatibility
-and successful runtime-key provisioning are not yet verified. The master secret
-was not persisted, so another owner-entered protected invocation is required.
+An owner-run helper reached B2 authentication successfully, then stopped while
+constructing the private-bucket request, before recording a creation intent.
+No scoped key was created by that attempt. Diagnostic status reported
+`System.FormatException` with no bucket response/HTTP status. The same local
+Authorization parser failure was reproduced using a synthetic opaque Native
+token containing colon/padding. The helper now rejects whitespace/control
+characters and bounds that token, then sends the provider-defined raw header
+using PowerShell's dedicated header-format option. HTTPS/certificate validation,
+redirect rejection and scope checks stay enabled. Eight focused Windows groups
+pass, including five bucket-failure variants and unsafe token rejection. This
+is a diagnosed local transport problem, not evidence of a public/wrong bucket.
+Actual bucket API compatibility and scoped-key creation still require owner
+retry. The master secret was not persisted.
 
 Checkpoint `af25fe3` passed the complete
 [CI run 47061526455](https://github.com/maijamalhoon/Hisaab/actions/runs/47061526455),
@@ -59,8 +64,14 @@ provider's explicit replication read-authorization envelope and requests its
 read-only replication/lifecycle capabilities. Unknown/filtered replication
 settings still fail; S3 rejection of versioned/suspended/unsupported storage stays.
 
-The independent [control Worker source](../../recovery/control/README.md) has
-real-SQLite contract tests but is not deployed or connected to the journal or
-archive worker. D1 client/integration, Vercel schedule, independent monitor,
+The independent [control Worker/client source](../../recovery/control/README.md)
+now connects the encrypted journal through an explicit D1 driver in both Node
+operations and the Deno Edge gate. Eleven Worker groups and eight client/journal
+groups exercise actual local SQLite, registry binding, permissions, crypto,
+concurrency and failure behavior. The integrated suite passed 66 local Node
+tests before the additional opaque-token case, plus frozen-lock Edge typecheck
+and all four Deno HTTP groups on the legacy S3 path. The new focused owner-helper
+suite passes eight cases. No control service is deployed. B2 archive-reference
+integration, Vercel schedule, independent monitor,
 current-revocation restore, production keys and measured free capacity remain
 unfinished. Auth/sync readiness flags remain false.

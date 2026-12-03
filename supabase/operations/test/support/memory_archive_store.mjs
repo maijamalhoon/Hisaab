@@ -6,6 +6,9 @@ export class MemoryStore {
   async assertUnversioned() {
     if (this.versioned) throw Error("versioned");
   }
+  async assertSafeStorage() {
+    await this.assertUnversioned();
+  }
   async get(k) {
     return this.objects.get(k) ?? null;
   }

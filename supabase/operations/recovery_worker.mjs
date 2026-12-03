@@ -10,10 +10,25 @@ import {
   runBackup,
 } from "./recovery_archive.mjs";
 import { S3ArchiveStore } from "./s3_archive_store.mjs";
+import { D1ControlStore } from "../functions/_shared/d1_control_store.mjs";
 import { checkpointAge, recoveryPointAge, seal } from "./service_backup.mjs";
 import { RevocationJournal } from "../functions/_shared/revocation_journal.mjs";
 
 function storeFromEnvironment(signal, purpose = "ARCHIVE") {
+  if (purpose === "JOURNAL") {
+    const driver = process.env.HISAAB_JOURNAL_DRIVER ?? "s3";
+    if (driver === "d1") {
+      return new D1ControlStore({
+        endpoint: process.env.HISAAB_CONTROL_ENDPOINT,
+        role: process.env.HISAAB_JOURNAL_CONTROL_ROLE ?? "archive",
+        token: process.env.HISAAB_JOURNAL_CONTROL_TOKEN,
+        recoveryId: process.env.HISAAB_RECOVERY_ID,
+        registryId: process.env.HISAAB_CONTROL_REGISTRY_ID,
+        signal,
+      });
+    }
+    if (driver !== "s3") throw Error("Unsupported journal driver");
+  }
   return new S3ArchiveStore({
     bucket: process.env[`HISAAB_${purpose}_BUCKET`],
     endpoint: process.env[`HISAAB_${purpose}_ENDPOINT`] || undefined,

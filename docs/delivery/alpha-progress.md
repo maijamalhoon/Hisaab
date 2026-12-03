@@ -8,6 +8,20 @@ The owner requested the entire approved app, professional GitHub/code/architectu
 
 ### Version-aware B2 primitive — 2026-12-03
 
+The bounded Node/Deno control client now binds every request to project/registry
+identity and connects the encrypted journal through explicit `d1` selection in
+operations and Edge source. Eleven Worker and eight client/journal groups cover
+real local SQLite, primary reads, exact encrypted readback, scoped creation/CAS,
+pagination, stale/missing settings and outages. The integrated Node suite passed
+66 tests; frozen-lock Edge typecheck and four actual-handler HTTP groups pass.
+The extra Native-token case brings the focused Windows helper suite to eight
+passing groups. Actual B2 authentication reached the bucket-request stage, where
+PowerShell raised `System.FormatException` before sending its raw Native token;
+the documented header-format fix preserves TLS, redirect and control-character
+checks. Live retry/scoped-key creation, D1 deployment, B2 financial-reference
+publication, scheduled capture/monitoring and hosted acceptance remain open.
+[Evidence](hosted-recovery-2026-12-03.md).
+
 The owner has now created the B2 account. Its dedicated private bucket has
 provider encryption, disabled Object Lock and saved/read-back 26-day hide plus
 one-day delete rules for both financial prefixes. Existing zero-dollar caps

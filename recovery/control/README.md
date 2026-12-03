@@ -1,7 +1,8 @@
 # Independent control service
 
-Source prototype; not deployed or connected to the canonical Edge gate/backup
-worker yet. The financial ledger stays in Supabase. This Worker/D1 database is
+Source integration; not deployed. The Node/Deno control client and explicit D1
+journal driver are wired in source; B2 archive-reference publication remains
+unfinished. The financial ledger stays in Supabase. This Worker/D1 database is
 only for small encrypted revocations, journal identity, current archive pointer,
 nonrepeating restore generation and opaque archive-version references. Clients
 must authenticate/decrypt each envelope and verify its project/owner bindings.
@@ -22,13 +23,20 @@ each successful mutation prevents reusing an earlier revision token.
 
 ## Protocol and roles
 
-POST HTTPS `/v1/read`, `/v1/create`, `/v1/cas`, `/v1/list`, `/v1/remove`, using
+POST HTTPS `/v1/inspect`, `/v1/read`, `/v1/create`, `/v1/cas`, `/v1/list`, `/v1/remove`, using
 `Authorization: Hisaab <role>:<256-bit lowercase hex token>`. No query-string
 credentials, CORS access or public application credential is supported. Tokens
 are generated/protected outside source. Worker configuration contains only the
 distinct SHA-256 token hashes in secret `HISAAB_ROLE_HASHES` (JSON keyed by all
 four roles). A digest comparison examines all 32 bytes. TLS protects bearer
 credentials in transit; leaked credentials must be revoked/rotated.
+
+Every request also supplies `X-Hisaab-Recovery-Id` and `X-Hisaab-Registry-Id`.
+The Worker rejects a mismatch after authentication and before any record lookup;
+the client checks live identity through `inspect` too. A wrong destination cannot
+silently report missing revocations. The shared client accepts only an exact
+HTTPS Workers origin, rejects redirects and bounds responses/ciphertext/pages.
+Unknown 404s, quota, corruption and network errors never become absence.
 
 | Role | Reads | Mutations |
 | --- | --- | --- |
@@ -58,8 +66,17 @@ verified control/epoch continuity before reopening access.
 
 ## Remaining integration and hosted gates
 
-- Build the bounded Node/Deno client and connect the journal and B2 reference/CAS
-  publication protocol. Keep unversioned S3 checks strict on the existing path.
+- Connect B2 reference/CAS archive publication. Journal transport is selectable
+  with `HISAAB_JOURNAL_DRIVER=d1`, `HISAAB_CONTROL_ENDPOINT`,
+  `HISAAB_CONTROL_REGISTRY_ID`, `HISAAB_RECOVERY_ID`, and protected
+  `HISAAB_JOURNAL_CONTROL_TOKEN`. Edge uses the `edge` role. Node backup/export
+  defaults to `archive`; explicit provisioning uses
+  `HISAAB_JOURNAL_CONTROL_ROLE=operator` with its separate token. Preserve
+  `HISAAB_REVOCATION_KEY` across transport migration and carry every revoke.
+  Unknown drivers fail; a failed D1 connection never falls back to S3. The legacy
+  S3 path retains its GetBucketVersioning rejection, including through the new
+  `assertSafeStorage` capability check. Do not run both old/new journals without
+  a reviewed complete migration and verified current revocation union.
 - Provision only on Workers/D1 Free, without billing/card upgrade. No account,
   binding, credential or deployed endpoint is created by these files.
 - Measure actual request CPU against the 10 ms Free limit, primary-read latency,
@@ -70,7 +87,8 @@ verified control/epoch continuity before reopening access.
   immediate revocation, lost acknowledgements, journal-first deletion completion,
   rollback recovery, credential rotation and independently delivered monitoring.
 
-Eleven tests use real local SQLite with a D1 interface adapter. They exercise SQL
+Eleven Worker groups and eight client/journal groups use real local SQLite with
+a D1 interface adapter. They exercise SQL
 constraints, conditional concurrency, primary access, indexed pagination,
 scope/registry failures, immutability, body limits and outages. They do not prove
 Cloudflare runtime compatibility, free CPU/capacity or a live recovery service.
