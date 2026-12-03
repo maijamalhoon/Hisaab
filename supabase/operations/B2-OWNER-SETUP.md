@@ -66,10 +66,13 @@ verify runtime scope/readback and preserve an owner-controlled recovery path.
 Never send the DPAPI file, password or secret to chat. These files are not
 automatically loaded by an app or deployed anywhere.
 
-Six Windows tests use synthetic B2 responses and real Windows DPAPI: no-effect
+Seven Windows tests use synthetic B2 responses and real Windows DPAPI: no-effect
 preview, writer/reader scope and encryption round trips, quarantined unexpected
 rights, lost acknowledgement without retry/secret disclosure, and diagnostic
 statuses for empty input/public key IDs, and safe reuse of a protected folder.
+Bucket preflight records only field-match booleans/count and an exception class;
+its tests reject wrong/missing bucket identity, ownership and public access before
+key creation. No response body, token or entered secret is recorded.
 They do not
 use a live master key or establish hosted upload/deletion acceptance. Standard
 public-repository Windows CI runs the same tests without provider credentials.

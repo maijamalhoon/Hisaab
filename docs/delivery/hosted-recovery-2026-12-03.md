@@ -42,6 +42,15 @@ credential through a protected owner workflow before any upload/deployment.
 
 ## Source and CI
 
+An owner-run helper reached B2 authentication successfully, then stopped at
+private-bucket verification before recording a creation intent. No scoped key
+was created by that attempt. Its generic error did not identify the differing
+field; the follow-up records only count/ID/name/account/privacy match booleans,
+fixed mismatch codes and exception type. All seven Windows cases pass locally,
+including five bucket-preflight failure variants. Actual bucket API compatibility
+and successful runtime-key provisioning are not yet verified. The master secret
+was not persisted, so another owner-entered protected invocation is required.
+
 Checkpoint `af25fe3` passed the complete
 [CI run 47061526455](https://github.com/maijamalhoon/Hisaab/actions/runs/47061526455),
 including 181 Flutter tests, 39 Node operations tests, PostgreSQL/Edge contracts

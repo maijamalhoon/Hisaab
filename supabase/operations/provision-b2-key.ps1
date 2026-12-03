@@ -46,11 +46,15 @@ $statusFile = Join-Path $privateDirectory ('setup-' + $taskId + '.status.json')
 $step = 'prepare protected destination'
 $failureCode = $null
 $httpStatus = $null
+$exceptionType = $null
+$bucketCheck = $null
 function Write-SetupStatus([string]$State) {
   $status = [ordered]@{
     status = $State; step = $step; role = $Role; keyName = $keyName
+    processId = $PID
     updatedAtUtc = [DateTime]::UtcNow.ToString('o')
     httpStatus = $httpStatus; failureCode = $failureCode; receiptFile = $receiptFile
+    exceptionType = $exceptionType; bucketCheck = $bucketCheck
   }
   [IO.File]::WriteAllText($statusFile, ($status | ConvertTo-Json -Depth 4), [Text.UTF8Encoding]::new($false))
 }
@@ -149,10 +153,20 @@ try {
     -Uri ([uri]::new($api, '/b2api/v4/b2_list_buckets')) -Headers $headers `
     -ContentType 'application/json' `
     -Body (@{ accountId = $expectedAccount; bucketId = $expectedBucket } | ConvertTo-Json -Compress)
-  if (@($buckets.buckets).Count -ne 1 -or $buckets.buckets[0].bucketId -ne $expectedBucket -or
-    $buckets.buckets[0].bucketName -ne $expectedName -or
-    $buckets.buckets[0].accountId -ne $expectedAccount -or
-    $buckets.buckets[0].bucketType -ne 'allPrivate') { throw 'Bucket identity/privacy mismatch.' }
+  $bucketRows = @($buckets.buckets)
+  $bucketCheck = [ordered]@{
+    count = $bucketRows.Count
+    idMatches = $bucketRows.Count -eq 1 -and $bucketRows[0].bucketId -eq $expectedBucket
+    nameMatches = $bucketRows.Count -eq 1 -and $bucketRows[0].bucketName -eq $expectedName
+    accountMatches = $bucketRows.Count -eq 1 -and $bucketRows[0].accountId -eq $expectedAccount
+    isPrivate = $bucketRows.Count -eq 1 -and $bucketRows[0].bucketType -eq 'allPrivate'
+  }
+  if ($bucketCheck.count -ne 1) { $failureCode = 'bucket-count-mismatch' }
+  elseif (-not $bucketCheck.idMatches) { $failureCode = 'bucket-id-mismatch' }
+  elseif (-not $bucketCheck.nameMatches) { $failureCode = 'bucket-name-mismatch' }
+  elseif (-not $bucketCheck.accountMatches) { $failureCode = 'bucket-account-mismatch' }
+  elseif (-not $bucketCheck.isPrivate) { $failureCode = 'bucket-not-private' }
+  if ($failureCode) { throw 'Bucket identity/privacy mismatch.' }
 
   # Save a non-secret intent BEFORE the non-idempotent create. A lost response
   # leaves this named pending receipt for operator inventory; never auto-retry.
@@ -208,6 +222,7 @@ try {
   Write-Host ('Non-secret receipt: ' + $receiptFile)
   Write-Host 'Keep the master credential private. This DPAPI copy requires this Windows user and computer.'
 } catch {
+  $exceptionType = $_.Exception.GetType().FullName
   Write-Host ('Setup stopped at: ' + $step) -ForegroundColor Red
   if ($_.Exception.Response -and $_.Exception.Response.StatusCode) {
     $httpStatus = [int]$_.Exception.Response.StatusCode
@@ -221,6 +236,7 @@ try {
       Write-Host ('Provider error code: ' + $failureCode)
     }
   } catch { }
+  if ($failureCode) { Write-Host ('Setup check: ' + $failureCode) }
   try { Write-SetupStatus 'failed' } catch { }
   Write-Host 'No secret is printed. If creation may have started, inspect its named pending receipt/key before retrying.'
   Write-Host ('Key name: ' + $keyName)

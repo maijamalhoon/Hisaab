@@ -43,8 +43,14 @@ function Invoke-RestMethod {
       } }
     }
     '/b2api/v4/b2_list_buckets' {
-      return @{ buckets = @(@{ accountId = '69a1f9a5824a'; bucketId = '56292af1efb93aa5a822041a';
-        bucketName = 'hisaab-dbabgqndqrfsjusljmmo-recovery'; bucketType = 'allPrivate' }) }
+      $bucket = @{ accountId = '69a1f9a5824a'; bucketId = '56292af1efb93aa5a822041a';
+        bucketName = 'hisaab-dbabgqndqrfsjusljmmo-recovery'; bucketType = 'allPrivate' }
+      if ($Mode -eq 'bucket-count') { return @{ buckets = @() } }
+      if ($Mode -eq 'bucket-id') { $bucket.bucketId = 'other' }
+      if ($Mode -eq 'bucket-name') { $bucket.bucketName = 'other' }
+      if ($Mode -eq 'bucket-account') { $bucket.Remove('accountId') }
+      if ($Mode -eq 'bucket-type') { $bucket.bucketType = 'allPublic' }
+      return @{ buckets = @($bucket) }
     }
     '/b2api/v4/b2_create_key' {
       $request = $Body | ConvertFrom-Json
@@ -257,6 +263,35 @@ test(
       assert.equal(result.setupStatus.status, "failed");
       assert.equal(result.setupStatus.step, "read owner application key");
       assert.equal(result.setupStatus.failureCode, code);
+    }
+  },
+);
+
+test(
+  "B2 owner setup identifies bucket count/identity/privacy failures before creating any key",
+  windows,
+  async () => {
+    for (
+      const [mode, code] of [
+        ["bucket-count", "bucket-count-mismatch"],
+        ["bucket-id", "bucket-id-mismatch"],
+        ["bucket-name", "bucket-name-mismatch"],
+        ["bucket-account", "bucket-account-mismatch"],
+        ["bucket-type", "bucket-not-private"],
+      ]
+    ) {
+      const result = await run(mode);
+      assert.equal(result.status, 1);
+      assert.equal(result.receipt, null);
+      assert.equal(result.setupStatus.failureCode, code);
+      assert.equal(
+        result.setupStatus.exceptionType,
+        "System.Management.Automation.RuntimeException",
+      );
+      assert.deepEqual(result.calls, [
+        "/b2api/v4/b2_authorize_account",
+        "/b2api/v4/b2_list_buckets",
+      ]);
     }
   },
 );
