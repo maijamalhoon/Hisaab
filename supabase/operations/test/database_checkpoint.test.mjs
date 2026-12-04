@@ -14,6 +14,7 @@ import {
   runTool,
   sealCheckpoint,
   toolEnvironment,
+  wireCheckpointVersions,
 } from "../database_checkpoint.mjs";
 const fixture = () => ({
   format: "hisaab-database-checkpoint-v1",
@@ -69,6 +70,15 @@ test("operator checkpoint authenticates exact project, full dump and independent
     canonical,
   );
   canonical.inventory.migrations.push({ version: "20261203999999" });
+  assert.throws(() => openCheckpoint(sealCheckpoint(canonical, key), key));
+  canonical.inventory.migrations = wireCheckpointVersions.map((version) => ({
+    version,
+  }));
+  assert.deepEqual(
+    openCheckpoint(sealCheckpoint(canonical, key), key),
+    canonical,
+  );
+  delete canonical.inventory.triggersSha256;
   assert.throws(() => openCheckpoint(sealCheckpoint(canonical, key), key));
   wrong.dumpSha256 = payload.dumpSha256;
   wrong.inventory.migrations.pop();

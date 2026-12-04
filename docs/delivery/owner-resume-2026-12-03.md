@@ -17,7 +17,8 @@ A separate Brevo SMTP credential for private operational alerts is now held in
 owner-only DPAPI storage. It is separate from the existing Supabase OTP sender
 credential. The protected installer pins the existing control Worker and sends
 only this mail route; no archive parent or control token goes to Brevo. Actual
-relay acceptance, owner Inbox receipt and Worker CPU remain separate gates.
+relay acceptance and owner Gmail Inbox receipt passed on 4 December; Worker CPU
+and scheduled warning/recovery delivery remain open.
 The private test mailbox is not a public support address.
 
 ## Finish hosted recovery before financial cloud acceptance
@@ -27,7 +28,12 @@ is staged with empty health tables, no financial head and monitoring disabled.
 The restricted archive database role remains NOLOGIN; no runtime password is
 configured. Vercel capture and its 15-minute schedule remain inactive.
 
-After verified escrow/alert setup, configure only the restricted worker runtime,
+Escrow and the explicit SMTP alert test are verified. The restricted-login
+source has real local PostgreSQL coverage, but its local Windows owner bridge
+hit Access Denied and subsequently was absent. Cause is unconfirmed; inspect the
+local security/file event before proceeding. Do not disable protection or bypass
+the blocked bridge. No hosted role/login change was attempted. Then configure
+only the restricted worker runtime,
 run encrypted exact-version capture/readback, prove scheduled execution and
 bounded retries, and measure CPU, request counts, storage/traffic and caps.
 Activate the separate five-minute monitor only after those checks. Exercise

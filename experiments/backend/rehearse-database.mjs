@@ -16,6 +16,7 @@ import {
 import {
   reviewedMigrationPlan,
   verifyArchiveWorkerAccess,
+  verifyCanonicalDatabase,
   verifyDeviceMigrationAccess,
   verifyWireAccess,
 } from "../../supabase/operations/database_rollout.mjs";
@@ -196,10 +197,16 @@ try {
     .rows[0];
   if (grants.direct || grants.client || !grants.server) throw Error();
   if (pending.length === 1) await verifyArchiveWorkerAccess(db);
-  if (pending[0].version === "20261203124320") {
+  if (pending[0]?.version === "20261203124320") {
     await verifyDeviceMigrationAccess(db);
   }
-  if (pending[0].version === "20261203135220") await verifyWireAccess(db);
+  if (pending[0]?.version === "20261203135220") await verifyWireAccess(db);
+  if (!pending.length) {
+    await verifyCanonicalDatabase(db);
+    await verifyArchiveWorkerAccess(db);
+    await verifyDeviceMigrationAccess(db);
+    await verifyWireAccess(db);
+  }
   await db.query("ROLLBACK");
   const after = await databaseInventory(db, inventoryOptions);
   phase = "rollback-inventory";

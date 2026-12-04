@@ -54,6 +54,8 @@ test("the deployment boundary ships its pinned build inputs/CA but excludes oper
   for (
     const excluded of [
       "supabase/operations/prepare-database.mjs",
+      "supabase/operations/prepare-archive-database.mjs",
+      "supabase/operations/archive_worker_access.mjs",
       "supabase/operations/checkpoint-database.mjs",
       "recovery/control/protected-control.mjs",
       "recovery/control/health-secrets.mjs",

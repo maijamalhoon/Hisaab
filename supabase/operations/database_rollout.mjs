@@ -20,7 +20,9 @@ export async function reviewedMigrationPlan(versions = checkpointVersions) {
       ? ["20261203114728_archive_worker_access.sql"]
       : stage === 2
       ? ["20261203124320_device_migration_batch.sql"]
-      : ["20261203135220_versioned_sync_wire.sql"])
+      : stage === 3
+      ? ["20261203135220_versioned_sync_wire.sql"]
+      : [])
   ) {
     const sql = await fs.readFile(
       new URL(`../migrations/${filename}`, import.meta.url),
@@ -37,15 +39,26 @@ export async function reviewedMigrationPlan(versions = checkpointVersions) {
   return result;
 }
 
-export async function verifyArchiveWorkerAccess(db) {
+export async function verifyArchiveWorkerAccess(
+  db,
+  { loginEnabled = false, now = Date.now() } = {},
+) {
   const role = (await db.query(
-    "SELECT rolcanlogin,rolsuper,rolcreatedb,rolcreaterole,rolinherit,rolreplication,rolbypassrls,rolconnlimit FROM pg_roles WHERE rolname='hisaab_archive_worker'",
+    "SELECT rolcanlogin,rolsuper,rolcreatedb,rolcreaterole,rolinherit,rolreplication,rolbypassrls,rolconnlimit,rolvaliduntil FROM pg_roles WHERE rolname='hisaab_archive_worker'",
   )).rows[0];
   if (
-    !role || role.rolcanlogin || role.rolsuper || role.rolcreatedb ||
+    !role || role.rolcanlogin !== loginEnabled || role.rolsuper ||
+    role.rolcreatedb ||
     role.rolcreaterole || role.rolinherit || role.rolreplication ||
     role.rolbypassrls || role.rolconnlimit !== 2
   ) throw Error("Worker role verification failed.");
+  if (
+    loginEnabled && (!(role.rolvaliduntil instanceof Date) ||
+      role.rolvaliduntil.getTime() <= now ||
+      role.rolvaliduntil.getTime() > now + 90 * 86400000)
+  ) {
+    throw Error("Bounded worker credential required.");
+  }
   const permissions = (await db.query(`SELECT
     NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname IN ('anon','authenticated','authenticator','service_role')
       AND pg_has_role(oid,'hisaab_archive_worker','MEMBER')) AS isolated,
@@ -72,7 +85,7 @@ export async function verifyArchiveWorkerAccess(db) {
     });
   }
   return {
-    noLogin: true,
+    noLogin: !role.rolcanlogin,
     noBypassRls: true,
     connectionLimit: 2,
     ...permissions,
@@ -174,7 +187,7 @@ export async function deployReviewedMigrations(
   const base = checkpoint.inventory?.migrations?.map((row) => row.version);
   const stage = checkpointStage(base);
   if (
-    stage < 0 ||
+    stage < 0 || stage > 3 ||
     !Number.isFinite(now) ||
     !Number.isFinite(Date.parse(checkpoint.capturedAt)) ||
     now - Date.parse(checkpoint.capturedAt) > 3600000 ||

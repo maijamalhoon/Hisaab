@@ -27,12 +27,17 @@ export const deviceCheckpointVersions = [
   ...archiveCheckpointVersions,
   "20261203124320",
 ];
+export const wireCheckpointVersions = [
+  ...deviceCheckpointVersions,
+  "20261203135220",
+];
 export function checkpointStage(versions) {
   return [
     checkpointVersions,
     canonicalCheckpointVersions,
     archiveCheckpointVersions,
     deviceCheckpointVersions,
+    wireCheckpointVersions,
   ].findIndex(
     (expected) => JSON.stringify(versions) === JSON.stringify(expected),
   );
@@ -104,7 +109,7 @@ export function openCheckpoint(bytes, key) {
         0 ||
       (checkpointStage(
             result.inventory?.migrations?.map((row) => row.version),
-          ) === 3 &&
+          ) >= 3 &&
         !/^[a-f0-9]{64}$/.test(result.inventory?.triggersSha256 ?? "")) ||
       typeof result.dump !== "string" ||
       digest(Buffer.from(result.dump, "base64")) !== result.dumpSha256
@@ -320,7 +325,7 @@ export async function captureDatabaseCheckpoint(
     if (
       stage < 0 ||
       inventory.rows.filter((r) => ["public", "hisaab"].includes(r.schema))
-          .length !== (stage === 0 ? 13 : 15) ||
+          .length !== (stage === 0 ? 13 : stage === 4 ? 16 : 15) ||
       inventory.rows.filter((r) => ["public", "hisaab"].includes(r.schema))
         .some((r) => r.count !== "0")
     ) invalid();

@@ -13,7 +13,12 @@ import {
 import {
   deployReviewedMigrations,
   reviewedMigrationPlan,
+  verifyArchiveWorkerAccess,
 } from "../../supabase/operations/database_rollout.mjs";
+import {
+  provisionArchiveWorker,
+  verifyArchiveLogin,
+} from "../../supabase/operations/archive_worker_access.mjs";
 const root = path.dirname(fileURLToPath(import.meta.url));
 const directory = path.join(root, "runtime", `checkpoint-${randomUUID()}`);
 const cluster = new EmbeddedPostgres({
@@ -32,6 +37,10 @@ let db, started = false;
 try {
   await fs.mkdir(directory, { recursive: true });
   await cluster.initialise();
+  await fs.writeFile(
+    path.join(directory, "pg_hba.conf"),
+    "local all all trust\nhost all all 127.0.0.1/32 scram-sha-256\n",
+  );
   await cluster.start();
   started = true;
   db = new pg.Client({
@@ -244,6 +253,83 @@ try {
   );
   console.log(
     "PASS wire rollout requires exact trigger inventory, rolls back all derived state and denies disabled cache triggers",
+  );
+  const currentCheckpoint = {
+    capturedAt: new Date().toISOString(),
+    inventory: await databaseInventory(db, { includeTriggers: true }),
+  };
+  const noPending = await reviewedMigrationPlan(
+    currentCheckpoint.inventory.migrations.map((row) => row.version),
+  );
+  assert.deepEqual(noPending, []);
+  await assert.rejects(
+    deployReviewedMigrations(db, currentCheckpoint, noPending),
+  );
+  assert.deepEqual(
+    await databaseInventory(db, { includeTriggers: true }),
+    currentCheckpoint.inventory,
+  );
+  console.log(
+    "PASS current wire checkpoint has no pending migrations and cannot reapply a completed rollout",
+  );
+  const workerPassword = "a".repeat(64);
+  const workerExpiry = new Date(Date.now() + 86400000).toISOString();
+  const workerLogin = async (password = workerPassword) => {
+    const client = new pg.Client({
+      host: "127.0.0.1",
+      port: 56448,
+      user: "hisaab_archive_worker",
+      password,
+      database: "postgres",
+    });
+    try {
+      await client.connect();
+      await verifyArchiveLogin(client);
+    } finally {
+      await client.end();
+    }
+  };
+  const provisionOptions = {
+    password: workerPassword,
+    expiresAt: workerExpiry,
+    checkpoint: { ...currentCheckpoint, projectId: "dbabgqndqrfsjusljmmo" },
+    verifyLogin: workerLogin,
+  };
+  await assert.rejects(
+    provisionArchiveWorker(db, {
+      ...provisionOptions,
+      checkpoint: {
+        ...provisionOptions.checkpoint,
+        capturedAt: "2000-01-01T00:00:00Z",
+      },
+    }),
+  );
+  assert.equal((await verifyArchiveWorkerAccess(db)).noLogin, true);
+  assert.equal(
+    (await provisionArchiveWorker(db, provisionOptions)).resumed,
+    false,
+  );
+  await assert.rejects(
+    workerLogin("b".repeat(64)),
+    (error) => error.code === "28P01",
+  );
+  assert.equal(
+    (await provisionArchiveWorker(db, provisionOptions)).resumed,
+    true,
+  );
+  await assert.rejects(
+    provisionArchiveWorker(db, {
+      ...provisionOptions,
+      expiresAt: new Date(Date.now() + 2 * 86400000).toISOString(),
+    }),
+  );
+  await assert.rejects(verifyArchiveWorkerAccess(db));
+  assert.equal(
+    (await verifyArchiveWorkerAccess(db, { loginEnabled: true })).noLogin,
+    false,
+  );
+  console.log(
+    "PASS bounded SCRAM login proves real role authentication/read scope, denies Auth/writes and reconciles retries without rotation",
   );
   await db.query(
     "INSERT INTO hisaab.sync_spaces(owner_id,cursor) VALUES($1,9007199254740993)",

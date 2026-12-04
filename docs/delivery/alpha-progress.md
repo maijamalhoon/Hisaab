@@ -540,3 +540,41 @@ and preserved monitor leases. An explicit operator-only test sends the actual
 status without manufacturing scheduled freshness/readiness. The installer never
 forwards archive/control credentials to the relay. Actual hosted email receipt,
 CPU/quotas, capture/restore/retention and native/pilot gates remain open.
+
+## Live private alert and current-schema rollback copy — 2026-12-04
+
+Health email source 38494c3 passed all three required CI jobs in run 47277889925.
+The correct control Worker is deployed with the SMTP route, monitor flag false
+and no Cron. Its explicit operator test submitted the real `unavailable` status
+to Brevo, and the owner confirmed Gmail Inbox receipt. Temporary sender rewriting
+was observed. The test writes no scheduled freshness/readiness; live health still
+reports unavailable/unready. No financial head or automatic capture exists yet.
+[Hosted alert observations](../feasibility/hosted-private-alerts-2026-12-04.json).
+
+Preparing restricted runtime access exposed a checkpoint-tool gap: the current
+eight-migration/16-table schema was not accepted as a new rollback-copy baseline.
+The tool now accepts exactly that reviewed stage, requires trigger inventory and
+returns an empty pending plan. A completed rollout cannot be reapplied. A fresh
+448,934-byte encrypted copy captured at 2026-12-04T06:02:22.624Z restored locally
+with exact table/catalog/grant/trigger comparison, no pending migration, verified
+rollback and confirmed temporary-cluster cleanup. Two Auth users, zero sessions
+and no financial rows were preserved. Its SHA-256 is
+`6879b7e8a22f079f87d5267dec07faaad8f23d7d5015ca87871ee3b9cff97ff9`.
+
+The restricted-login source uses a pre-persisted random candidate, salted SCRAM,
+a maximum 90-day expiry, the existing narrow role and exact current checkpoint.
+Real local PostgreSQL tests prove login, wrong-password rejection, denied Auth
+reads/financial writes, resumed setup without rotation and expiry mismatch
+rejection. Operator-only preparation modules are excluded from capture shipping.
+This has NOT enabled the hosted role or created a runtime credential. The local
+Windows owner bridge returned Access Denied and subsequently was absent; the
+cause is unconfirmed. No protection was disabled, missing file recreated or
+alternate credential path executed. Resolve that local security/file event
+before the protected hosted provision step.
+
+Supported Chrome access now works. Protected landing home/privacy/support DOM
+navigation, 320px horizontal bounds, visible home/checksum focus, keyboard
+checksum disclosure and support skip-navigation were observed. Home desktop and
+phone/privacy phone screenshots were inspected. Browser capture was intermittent;
+remaining page sections, desktop privacy/support, 200% zoom and reduced-motion
+visual checks are still open. The temporary viewport was reset and audit tab closed.

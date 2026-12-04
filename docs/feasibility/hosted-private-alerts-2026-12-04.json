@@ -1,0 +1,57 @@
+{
+  "format": "hisaab-private-health-alert-checkpoint-v1",
+  "recordedAt": "2026-12-04T06:20:38.636677+00:00",
+  "sourceCommit": "38494c352b62847b6055ae381ba9ce109fd4f086",
+  "ci": {
+    "runId": 47277889925,
+    "conclusion": "success",
+    "jobs": [
+      "analyze-and-test",
+      "protected-operations-windows",
+      "android-build"
+    ]
+  },
+  "ownerRecoveryNote": {
+    "readbackVerified": true,
+    "independentSaveOwnerAttested": true,
+    "physicalDisasterRestoreTested": false
+  },
+  "worker": {
+    "endpoint": "https://hisaab-control.jamalarain186.workers.dev",
+    "currentVersion": "af02c672-09e1-4528-9b76-f66bf41d2b99",
+    "codeUploadVersion": "32e4b20c-39d7-47ea-bf4f-a837fde980b7",
+    "monitorEnabled": false,
+    "cron": []
+  },
+  "smtp": {
+    "provider": "Brevo",
+    "host": "smtp-relay.brevo.com",
+    "port": 465,
+    "implicitTls": true,
+    "dedicatedSendCredential": true,
+    "relayAccepted": true,
+    "ownerInboxReceiptAttested": true,
+    "ownerReportedCheckedAt": "2026-12-04T06:00:34.342Z",
+    "reportedStatus": "unavailable",
+    "senderRewriteObserved": true,
+    "permanentDeliverabilityAssurance": false,
+    "scheduledReadinessUpdatedByTest": false,
+    "hostedCpuMeasured": false
+  },
+  "liveHealthRead": {
+    "healthStatus": "unavailable",
+    "monitorFresh": false,
+    "alertsReady": false,
+    "ready": false
+  },
+  "financialCaptureActivated": false,
+  "appFinancialAdmissionOpened": false,
+  "billingChanged": false,
+  "openGates": [
+    "restricted runtime database login",
+    "actual B2 archive and clean financial restore",
+    "scheduled monitoring and CPU/quota measurements",
+    "all-copy retention",
+    "native and tester acceptance"
+  ]
+}
