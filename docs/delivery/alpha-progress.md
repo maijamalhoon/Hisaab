@@ -648,3 +648,25 @@ on that dependency-free job. Input-only validation now loads no provider modules
 a fresh-checkout fixture proves it without node_modules. Seventeen local job
 checks pass, including the native DPAPI fixture, actual shipping boundary and
 opaque Config readback model. A new full required CI run is needed for this fix.
+
+## First hosted capture and independent full readback — 2026-12-04
+
+The Windows dependency fix passed every required job in run 47290476951 at
+0a180d5. The exact private Preview dpl_Gjj7obAGpmRFk5dr4PwVwaX3nd1r then received
+a deployment-only capture enable override. The project-level enable flag remains
+false and the single branch/user-scoped schedule remains inactive. One explicit
+manual invocation succeeded (schx_22KRZQSCSEMYWKPCEAQ00GX2EX, 10,952 ms).
+
+The resulting checkpoint is 2026-12-04T07:42:15.927Z, expiring at
+2027-01-02T07:42:15.927Z. A separate local protected read authenticated/decrypted
+the full published archive through exact B2 file references and read the current
+independent journal at 07:49:48.332Z. No DB was contacted, no remote state was
+written and no decrypted financial file was created by that read. There were
+zero owner spaces, receipts and revocations. This proves the empty hosted path,
+not nonzero financial recovery, Auth mapping or restoration into a clean target.
+
+The independent health reader observed healthy checkpoint status, with
+monitorFresh/alertsReady/ready false because automatic monitoring is not active.
+Automatic trigger delivery, actual CPU/traffic/storage, stopped-provider/monitor
+alerts and clean restore/retention remain required. Financial admission and
+public release remain closed; native and pilot acceptance have not run.

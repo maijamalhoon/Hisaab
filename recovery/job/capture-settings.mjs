@@ -179,6 +179,109 @@ async function preflight(config) {
   }
 }
 
+async function readArchive(config) {
+  const [
+    { B2ArchiveVersions },
+    { D1ControlStore },
+    { B2D1ArchiveStore },
+    { inspectArchive },
+    { RevocationJournal },
+  ] = await Promise.all([
+    import("../../supabase/operations/b2_archive_versions.mjs"),
+    import("../../supabase/functions/_shared/d1_control_store.mjs"),
+    import("../../supabase/operations/b2_d1_archive_store.mjs"),
+    import("../../supabase/operations/recovery_archive.mjs"),
+    import("../../supabase/functions/_shared/revocation_journal.mjs"),
+  ]);
+  const signal = AbortSignal.timeout(120000);
+  const b2 = new B2ArchiveVersions({
+    accountId: config.b2.accountId,
+    bucketId: config.b2.bucketId,
+    applicationKeyId: config.b2.keyId,
+    applicationKey: config.b2.applicationKey,
+    recoveryId,
+    mode: "writer",
+    signal,
+  });
+  const control = new D1ControlStore({
+    endpoint,
+    recoveryId,
+    registryId,
+    role: "archive",
+    token: config.archiveToken,
+    signal,
+  });
+  const store = new B2D1ArchiveStore({
+    b2,
+    control,
+    key: config.archiveKey,
+    recoveryId,
+  });
+  try {
+    // Uses the published exact B2 file IDs, authenticates/decrypts every
+    // referenced owner object, and reads the live independent journal. It
+    // neither publishes health nor allocates an epoch or changes any state.
+    const observed = await inspectArchive({
+      store,
+      key: config.archiveKey,
+      recoveryId,
+      full: true,
+    });
+    const currentJournal = await new RevocationJournal({
+      store: control,
+      key: config.revocationKey,
+      recoveryId,
+    }).export();
+    return { observed, currentJournal };
+  } finally {
+    store.close();
+  }
+}
+
+export async function verifyCaptureArchive(
+  config,
+  { read = readArchive, now = Date.now() } = {},
+) {
+  captureSettings(config, now);
+  const { observed, currentJournal } = await read(config);
+  const snapshot = observed?.snapshot;
+  if (
+    !["healthy", "warning", "overdue"].includes(observed?.status) ||
+    !Number.isSafeInteger(observed.ageSeconds) || observed.ageSeconds < 0 ||
+    [observed.checkpoint, observed.expiresAt, currentJournal?.createdAt].some(
+      (value) =>
+        typeof value !== "string" || !Number.isFinite(Date.parse(value)),
+    ) ||
+    snapshot?.format !== "hisaab-service-snapshot" || snapshot.version !== 1 ||
+    currentJournal?.format !== "hisaab-service-snapshot" ||
+    currentJournal.version !== 1 ||
+    ![
+      snapshot.spaces,
+      snapshot.receipts,
+      snapshot.revocations,
+      currentJournal.revocations,
+    ].every(Array.isArray)
+  ) fail();
+  // Explicit operational allowlist: decrypted records, object keys, owner
+  // IDs, credentials and unfiltered provider responses never leave this child.
+  return {
+    status: "hosted-archive-full-verified",
+    checkpointStatus: observed.status,
+    checkpoint: observed.checkpoint,
+    ageSeconds: observed.ageSeconds,
+    expiresAt: observed.expiresAt,
+    owners: snapshot.spaces.length,
+    receipts: snapshot.receipts.length,
+    archivedRevocations: snapshot.revocations.length,
+    currentRevocations: currentJournal.revocations.length,
+    currentJournalCheckedAt: currentJournal.createdAt,
+    allReferencedObjectsAuthenticated: true,
+    databaseContacted: false,
+    remoteStateWritten: false,
+    restoreCompleted: false,
+  };
+}
+
 const records = (rows, key, target) =>
   rows.filter((row) =>
     row.key === key && !row.gitBranch && row.target?.includes(target)

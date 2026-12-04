@@ -1,6 +1,6 @@
 #requires -Version 7.0
 [CmdletBinding()]
-param([Parameter(Mandatory=$true)][string]$B2ReceiptFile,[switch]$ValidateOnly)
+param([Parameter(Mandatory=$true)][string]$B2ReceiptFile,[switch]$ValidateOnly,[switch]$VerifyArchive)
 $ErrorActionPreference='Stop'
 $held=[Collections.Generic.List[Security.SecureString]]::new()
 $pointers=[Collections.Generic.List[IntPtr]]::new()
@@ -20,6 +20,7 @@ function Open-ScopedText([string]$Ciphertext) {
   return [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer)
 }
 try {
+  if($ValidateOnly -and $VerifyArchive){throw 'Select one operation.'}
   $directory=[IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'Hisaab\Operations'))
   if((Get-Item -LiteralPath $directory).Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Unexpected operations directory.'}
   $sid=[Security.Principal.WindowsIdentity]::GetCurrent().User;$acl=Get-Acl -LiteralPath $directory
@@ -60,6 +61,7 @@ try {
   $start=[Diagnostics.ProcessStartInfo]::new();$start.FileName=(Get-Command node).Source
   $start.ArgumentList.Add((Join-Path $PSScriptRoot 'capture-settings-cli.mjs'))
   if($ValidateOnly){$start.ArgumentList.Add('--validate')}
+  if($VerifyArchive){$start.ArgumentList.Add('--verify')}
   $start.UseShellExecute=$false;$start.CreateNoWindow=$true
   $start.RedirectStandardInput=$true;$start.RedirectStandardOutput=$true;$start.RedirectStandardError=$true
   $null=$start.Environment.Remove('NODE_OPTIONS');$null=$start.Environment.Remove('NODE_DEBUG')
@@ -67,9 +69,9 @@ try {
   $child.StandardInput.Write($json);$child.StandardInput.Close()
   if(-not $child.WaitForExit(300000)){$child.Kill($true);throw 'Staging timed out.'}
   $report=$output.GetAwaiter().GetResult()|ConvertFrom-Json
-  $expected=if($ValidateOnly){'capture-settings-input-verified'}else{'capture-settings-staged'}
+  $expected=if($ValidateOnly){'capture-settings-input-verified'}elseif($VerifyArchive){'hosted-archive-full-verified'}else{'capture-settings-staged'}
   if($child.ExitCode -ne 0 -or $report.status -ne $expected){
-    if($report.status -eq 'capture-settings-stopped' -and $report.phase -match '^(input|provider-staging|project|owner-password|provider-preflight|intent|readback|stage:[A-Z_]+|config-readback:(production|preview))$'){
+    if($report.status -eq 'capture-settings-stopped' -and $report.phase -match '^(input|archive-verification|provider-staging|project|owner-password|provider-preflight|intent|readback|stage:[A-Z_]+|config-readback:(production|preview))$'){
       Write-Host ('Capture staging stopped at: '+$report.phase)
     }
     throw 'Staging failed.'

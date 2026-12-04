@@ -124,3 +124,27 @@ step failing and resumes without secret rewrites.
 Provider preflight dependencies are loaded only for actual staging. Input-only
 validation can run on a fresh Windows checkout without pg/provider packages;
 the separate fixture copies only the two operator modules to prove that boundary.
+
+## First private hosted checkpoint — 2026-12-04
+
+Source 0a180d5 passed all required jobs in CI run 47290476951. The private Preview
+`dpl_Gjj7obAGpmRFk5dr4PwVwaX3nd1r` received a deployment-only capture enable
+override; project settings remain disabled in Production and Preview. One manual
+invocation of the inactive schedule succeeded in 10,952 ms (execution
+`schx_22KRZQSCSEMYWKPCEAQ00GX2EX`). The restricted database login, authenticated
+exact-version B2 readback, encrypted D1 publication and health report completed.
+No financial owner spaces or receipts existed at capture.
+
+`stage-capture.ps1 -B2ReceiptFile <existing protected writer receipt> -VerifyArchive`
+independently reads and authenticates the complete published archive and current
+independent journal. It uses the existing archive-scoped material, contacts no
+database, writes no remote state, emits only operational counts/times and never
+writes decrypted financial files. Verification does not allocate a restore epoch,
+restore a database, refresh health or turn a stale checkpoint healthy.
+
+The actual first full verification read the checkpoint at
+2026-12-04T07:42:15.927Z and the current journal at 07:49:48.332Z. All referenced
+objects authenticated; owners/receipts/current revocations were zero. This is
+infrastructure evidence only. Scheduled delivery, measured CPU/traffic, clean
+restore, nonzero financial recovery, monitor activation, retention and physical
+acceptance remain separate gates.

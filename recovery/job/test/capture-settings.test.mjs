@@ -5,7 +5,11 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { captureSettings, stageCaptureSettings } from "../capture-settings.mjs";
+import {
+  captureSettings,
+  stageCaptureSettings,
+  verifyCaptureArchive,
+} from "../capture-settings.mjs";
 
 const config = () => ({
   format: "hisaab-capture-settings-v1",
@@ -23,6 +27,64 @@ const config = () => ({
     prefix: "hisaab/dbabgqndqrfsjusljmmo/",
     expiresAt: Date.now() + 86400000,
   },
+});
+
+test("full verification emits only operational counts and keeps stale status", async () => {
+  const privateOwner = "private-owner-must-not-be-printed";
+  const now = new Date().toISOString();
+  const result = await verifyCaptureArchive(config(), {
+    read: async () => ({
+      observed: {
+        status: "overdue",
+        checkpoint: now,
+        expiresAt: now,
+        ageSeconds: 4000,
+        objectKey: "private-object-name",
+        headEtag: "private-provider-reference",
+        snapshot: {
+          format: "hisaab-service-snapshot",
+          version: 1,
+          spaces: [{
+            owner_id: privateOwner,
+            state: { private: "financial-record" },
+          }],
+          receipts: [{ owner_id: privateOwner }],
+          revocations: [],
+        },
+      },
+      currentJournal: {
+        format: "hisaab-service-snapshot",
+        version: 1,
+        createdAt: now,
+        revocations: [{ owner_id: privateOwner }],
+      },
+    }),
+  });
+  assert.equal(result.checkpointStatus, "overdue");
+  assert.equal(result.owners, 1);
+  assert.equal(result.receipts, 1);
+  assert.equal(result.currentRevocations, 1);
+  assert.equal(result.restoreCompleted, false);
+  assert.equal(result.remoteStateWritten, false);
+  assert.equal(result.databaseContacted, false);
+  assert.ok(
+    !/private|financial-record|objectKey|headEtag/.test(JSON.stringify(result)),
+  );
+});
+
+test("full verification rejects invalid scope before contacting providers and invalid reports", async () => {
+  const input = config();
+  input.b2.prefix = "another-project/";
+  let contacted = false;
+  await assert.rejects(verifyCaptureArchive(input, {
+    read: async () => {
+      contacted = true;
+    },
+  }));
+  assert.equal(contacted, false);
+  await assert.rejects(verifyCaptureArchive(config(), {
+    read: async () => ({ observed: { status: "healthy" }, currentJournal: {} }),
+  }));
 });
 async function fixture(t) {
   const directory = await fs.mkdtemp(

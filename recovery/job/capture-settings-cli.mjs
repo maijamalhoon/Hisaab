@@ -1,5 +1,9 @@
 import path from "node:path";
-import { captureSettings, stageCaptureSettings } from "./capture-settings.mjs";
+import {
+  captureSettings,
+  stageCaptureSettings,
+  verifyCaptureArchive,
+} from "./capture-settings.mjs";
 let phase = "input";
 try {
   let input = "";
@@ -18,6 +22,9 @@ try {
         providerContacted: false,
       }),
     );
+  } else if (process.argv[2] === "--verify" && process.argv.length === 3) {
+    phase = "archive-verification";
+    console.log(JSON.stringify(await verifyCaptureArchive(config)));
   } else {
     if (process.argv.length !== 2) throw Error();
     phase = "provider-staging";
