@@ -23,7 +23,11 @@ import {
 } from "../../supabase/operations/incremental_backup.mjs";
 import { MemoryStore } from "../../supabase/operations/test/support/memory_archive_store.mjs";
 import { RevocationJournal } from "../../supabase/functions/_shared/revocation_journal.mjs";
-import { reconcileDeletions, endDatabaseOnAbort } from "../../supabase/operations/recovery_worker.mjs";
+import {
+  endDatabaseOnAbort,
+  reconcileDeletions,
+} from "../../supabase/operations/recovery_worker.mjs";
+import { verifyRestoredService } from "../../supabase/operations/restore_verification.mjs";
 const root = path.dirname(fileURLToPath(import.meta.url));
 globalThis.self = globalThis;
 await import("../../supabase/functions/finance-sync/engine.js");
@@ -641,6 +645,55 @@ try {
           restoreEpoch: 7,
         });
       assert(result.restoredUsers === 50, "revoked owner excluded");
+      const proof = await verifyRestoredService(db, decoded, {
+        currentRevocations: revocations,
+        restoreEpoch: 7,
+        existingRevocations: snapshot.revocations,
+      });
+      assert(
+        proof.restoredOwners === 50 && proof.receiptsMatch,
+        "independent exact restore readback",
+      );
+      const readbackOwner = (await db.query(
+        "SELECT owner_id,state FROM hisaab.sync_spaces ORDER BY owner_id LIMIT 1",
+      )).rows[0];
+      await db.query(
+        "UPDATE hisaab.sync_spaces SET state=jsonb_set(state,'{profile,name}','\"corrupt restore\"') WHERE owner_id=$1",
+        [readbackOwner.owner_id],
+      );
+      let mismatchRejected = false;
+      try {
+        await verifyRestoredService(db, decoded, {
+          currentRevocations: revocations,
+          restoreEpoch: 7,
+        });
+      } catch {
+        mismatchRejected = true;
+      } finally {
+        await db.query(
+          "UPDATE hisaab.sync_spaces SET state=$2 WHERE owner_id=$1",
+          [readbackOwner.owner_id, readbackOwner.state],
+        );
+      }
+      assert(mismatchRejected, "restore readback rejects changed projection");
+      const readbackReceipt = (await db.query(
+        "SELECT owner_id,op_id,payload_hash FROM hisaab.sync_receipts ORDER BY owner_id,op_id LIMIT 1",
+      )).rows[0];
+      assert(readbackReceipt, "nonempty receipt readback fixture");
+      await db.query("UPDATE hisaab.sync_receipts SET payload_hash=$3 WHERE owner_id=$1 AND op_id=$2", [
+        readbackReceipt.owner_id, readbackReceipt.op_id,
+        readbackReceipt.payload_hash === "f".repeat(64) ? "a".repeat(64) : "f".repeat(64),
+      ]);
+      mismatchRejected = false;
+      try {
+        await verifyRestoredService(db, decoded, { currentRevocations: revocations, restoreEpoch: 7 });
+      } catch { mismatchRejected = true; }
+      finally {
+        await db.query("UPDATE hisaab.sync_receipts SET payload_hash=$3 WHERE owner_id=$1 AND op_id=$2", [
+          readbackReceipt.owner_id, readbackReceipt.op_id, readbackReceipt.payload_hash,
+        ]);
+      }
+      assert(mismatchRejected, "restore readback rejects changed receipt hash");
       const actual = (await db.query(
         "SELECT owner_id,state,cursor,restore_epoch FROM hisaab.sync_spaces",
       )).rows;

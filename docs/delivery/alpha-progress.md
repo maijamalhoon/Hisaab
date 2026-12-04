@@ -697,3 +697,29 @@ motion acceptance remain open. A direct /support request returned 404 because
 the static route is /support.html; actual page navigation uses the valid route.
 
 [First hosted capture evidence](../feasibility/hosted-first-capture-2026-12-04.json).
+
+## Owner alert receipt and isolated service restoration — 2026-12-04
+
+The owner confirmed the automatic healthy email reached Gmail Inbox. A protected
+non-secret receipt records that attestation. This closes initial scheduled Inbox
+delivery only; warning/overdue/recovery, delivery failure and stopped-monitor
+acceptance still require their separate checks.
+
+The actual 09:20:31.391Z hosted financial checkpoint and current independent
+journal were restored into two newly created loopback-only PostgreSQL targets,
+using the verified separate 06:02 identity/schema copy. Independent D1 allocation
+issued epochs 2 then 3 for the same checkpoint. Exact projection/receipt/revocation
+readback, absent sessions and orderly temporary-cluster removal passed. Existing
+keys/copies and the live financial database were preserved. No DB operator
+password was read or forwarded. The temporary PG directory holds restored records
+under owner-only ACL; encrypted handoff files are removed separately.
+
+Both hosted rehearsals restored zero financial owners and receipts. Nonzero
+financial recovery, fresh real-owner UUID mapping, complete provider Auth/settings
+recovery and all-copy retention remain open. The new readback verifier separately
+passes the real local PostgreSQL contract with 50 active restored owners and
+rejects a deliberately changed projection. Twenty-two private-job checks pass,
+including three orchestration scope/privacy/cleanup controls. Required CI for
+this implementation is pending.
+
+[Isolated service restore evidence](../feasibility/hosted-service-restore-2026-12-04.json).

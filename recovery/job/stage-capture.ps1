@@ -1,12 +1,13 @@
 #requires -Version 7.0
 [CmdletBinding()]
-param([Parameter(Mandatory=$true)][string]$B2ReceiptFile,[switch]$ValidateOnly,[switch]$VerifyArchive)
+param([Parameter(Mandatory=$true)][string]$B2ReceiptFile,[switch]$ValidateOnly,[switch]$VerifyArchive,
+  [switch]$RehearseRestore,[string]$DatabaseArchiveFile,[string]$PostgresBin)
 $ErrorActionPreference='Stop'
 $held=[Collections.Generic.List[Security.SecureString]]::new()
 $pointers=[Collections.Generic.List[IntPtr]]::new()
 $child=$null;$json=$null;$config=$null;$control=$null
-# This deploys existing backup-scoped material only. It never provisions a DB
-# role, reads a DB/operator password, or recreates the blocked database helper.
+# Stages/verifies existing scoped backup material, or explicitly rehearses a
+# local restore. Never provisions a DB role or reads any DB/operator password.
 function Read-ScopedEnvelope([string]$File,[string]$Format) {
   $item=Get-Item -LiteralPath $File
   if(($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $item.Length -gt 65536){throw 'Unexpected scoped credential file.'}
@@ -20,7 +21,8 @@ function Open-ScopedText([string]$Ciphertext) {
   return [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer)
 }
 try {
-  if($ValidateOnly -and $VerifyArchive){throw 'Select one operation.'}
+  if(($ValidateOnly -and ($VerifyArchive -or $RehearseRestore)) -or ($VerifyArchive -and $RehearseRestore)){throw 'Select one operation.'}
+  if(-not $RehearseRestore -and ($DatabaseArchiveFile -or $PostgresBin)){throw 'Restore parameters require the explicit rehearsal operation.'}
   $directory=[IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'Hisaab\Operations'))
   if((Get-Item -LiteralPath $directory).Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Unexpected operations directory.'}
   $sid=[Security.Principal.WindowsIdentity]::GetCurrent().User;$acl=Get-Acl -LiteralPath $directory
@@ -52,16 +54,32 @@ try {
     $control.registryId -ne '656a2090-8e8a-440e-83a9-cf3127cc5a66' -or $control.endpoint -ne 'https://hisaab-control.jamalarain186.workers.dev'){throw 'Unexpected control identity.'}
   $archive=Read-ScopedEnvelope (Join-Path $directory 'hisaab-service-archive-key-v1.dpapi.json') 'hisaab-service-archive-key-dpapi-v1'
   if($archive.projectId -ne 'dbabgqndqrfsjusljmmo'){throw 'Unexpected archive identity.'}
-  # Select archive role only. Edge/monitor/operator tokens do not enter the child.
+  # Normal staging/verification selects archive only. The explicit local restore
+  # mode below separately selects operator scope; Edge/monitor remain excluded.
   $config=@{format='hisaab-capture-settings-v1';recoveryId=$control.recoveryId;registryId=$control.registryId;endpoint=$control.endpoint;
     archiveToken=$control.tokens.archive;revocationKey=$control.revocationKey;archiveKey=Open-ScopedText $archive.keyDpapi;
     b2=@{accountId=$b2.accountId;bucketId=$b2.bucketId;keyId=$b2.keyId;applicationKey=Open-ScopedText $b2.applicationKeyDpapi;
       prefix=$b2.namePrefix;expiresAt=[long]$b2.expirationTimestamp}}
-  $control=$null;$json=$config|ConvertTo-Json -Depth 4 -Compress
+  if($RehearseRestore){
+    if(-not $DatabaseArchiveFile -or -not $PostgresBin){throw 'Existing identity checkpoint and verified local PostgreSQL tools required.'}
+    $databasePath=[IO.Path]::GetFullPath($DatabaseArchiveFile)
+    if([IO.Path]::GetDirectoryName($databasePath) -ne $directory -or
+      [IO.Path]::GetFileName($databasePath) -notmatch '^database-checkpoint-[a-f0-9-]{36}\.hisaab-database$' -or
+      ((Get-Item -LiteralPath $databasePath).Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'Unexpected identity checkpoint path.'}
+    $checkpoint=Read-ScopedEnvelope (Join-Path $directory 'hisaab-database-checkpoint-key-v1.dpapi.json') 'hisaab-database-checkpoint-key-dpapi-v1'
+    if($checkpoint.projectId -ne $control.recoveryId){throw 'Wrong checkpoint identity.'}
+    # Local restoration only: the separate operator token allocates an epoch.
+    # It and the checkpoint key never enter Vercel or the capture runtime.
+    $config=@{format='hisaab-service-rehearsal-v1';capture=$config;archive=$databasePath;
+      checkpointKey=Open-ScopedText $checkpoint.keyDpapi;operatorToken=$control.tokens.operator;
+      postgresBin=[IO.Path]::GetFullPath($PostgresBin)}
+  }
+  $control=$null;$json=$config|ConvertTo-Json -Depth 6 -Compress
   $start=[Diagnostics.ProcessStartInfo]::new();$start.FileName=(Get-Command node).Source
   $start.ArgumentList.Add((Join-Path $PSScriptRoot 'capture-settings-cli.mjs'))
   if($ValidateOnly){$start.ArgumentList.Add('--validate')}
   if($VerifyArchive){$start.ArgumentList.Add('--verify')}
+  if($RehearseRestore){$start.ArgumentList.Add('--rehearse')}
   $start.UseShellExecute=$false;$start.CreateNoWindow=$true
   $start.RedirectStandardInput=$true;$start.RedirectStandardOutput=$true;$start.RedirectStandardError=$true
   $null=$start.Environment.Remove('NODE_OPTIONS');$null=$start.Environment.Remove('NODE_DEBUG')
@@ -69,9 +87,9 @@ try {
   $child.StandardInput.Write($json);$child.StandardInput.Close()
   if(-not $child.WaitForExit(300000)){$child.Kill($true);throw 'Staging timed out.'}
   $report=$output.GetAwaiter().GetResult()|ConvertFrom-Json
-  $expected=if($ValidateOnly){'capture-settings-input-verified'}elseif($VerifyArchive){'hosted-archive-full-verified'}else{'capture-settings-staged'}
+  $expected=if($ValidateOnly){'capture-settings-input-verified'}elseif($VerifyArchive){'hosted-archive-full-verified'}elseif($RehearseRestore){'verified-isolated-service-recovery'}else{'capture-settings-staged'}
   if($child.ExitCode -ne 0 -or $report.status -ne $expected){
-    if($report.status -eq 'capture-settings-stopped' -and $report.phase -match '^(input|archive-verification|provider-staging|project|owner-password|provider-preflight|intent|readback|stage:[A-Z_]+|config-readback:(production|preview))$'){
+    if($report.status -eq 'capture-settings-stopped' -and $report.phase -match '^(input|restore-input|archive-full-readback|independent-epoch|isolated-restore|archive-verification|provider-staging|project|owner-password|provider-preflight|intent|readback|stage:[A-Z_]+|config-readback:(production|preview))$'){
       Write-Host ('Capture staging stopped at: '+$report.phase)
     }
     throw 'Staging failed.'

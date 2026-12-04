@@ -38,3 +38,5 @@ recovery/job/test/**
 /recovery/job/capture-settings-cli.mjs
 /recovery/job/stage-capture.ps1
 /recovery/job/read-capture-config.mjs
+/recovery/job/rehearse-capture.mjs
+/supabase/operations/restore_verification.mjs

@@ -7,6 +7,12 @@ import path from "node:path";
 import { randomBytes, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import {
+  checkpointAge,
+  open,
+  restore,
+} from "../../supabase/operations/service_backup.mjs";
+import { verifyRestoredService } from "../../supabase/operations/restore_verification.mjs";
+import {
   databaseInventory,
   digest,
   openCheckpoint,
@@ -219,6 +225,50 @@ try {
         "SELECT count(*)::int AS n FROM pg_roles WHERE rolname='hisaab_archive_worker'",
       )).rows[0].n !== (payload.roles.includes("hisaab_archive_worker") ? 1 : 0)
   ) throw Object.assign(Error(), { failedChecks: ["rollback-inventory"] });
+  let serviceRecovery;
+  if (config.serviceRecovery) {
+    phase = "service-recovery";
+    const input = config.serviceRecovery;
+    if (
+      !/^[a-f0-9]{64}$/.test(input.key ?? "") ||
+      !Number.isInteger(input.restoreEpoch) || input.restoreEpoch < 2
+    ) throw Error();
+    const readService = async (file, journal = false) => {
+      const target = path.resolve(file);
+      const pattern = journal
+        ? /^service-rehearsal-[a-f0-9-]{36}-revocations\.hisaab-service$/
+        : /^service-rehearsal-[a-f0-9-]{36}\.hisaab-service$/;
+      if (
+        path.dirname(target) !== root || !pattern.test(path.basename(target)) ||
+        (await fs.lstat(target)).isSymbolicLink()
+      ) throw Error();
+      return open(await fs.readFile(target), input.key);
+    };
+    const snapshot = await readService(input.archive),
+      journal = await readService(input.journal, true);
+    if (checkpointAge(snapshot) > 3600000 || checkpointAge(journal) > 3600000) {
+      throw Error();
+    }
+    const existing =
+      (await db.query("SELECT * FROM hisaab.deletion_register")).rows;
+    const blocked = new Set(
+      [...snapshot.revocations, ...journal.revocations].map((r) => r.owner_id),
+    );
+    if (existing.some((r) => !blocked.has(r.owner_id))) throw Error();
+    // This is the newly restored loopback-only rehearsal cluster. Identity
+    // records may be restored; sessions are explicitly discarded before use.
+    await db.query("DELETE FROM auth.sessions");
+    await restore(db, snapshot, {
+      currentRevocations: journal.revocations,
+      restoreEpoch: input.restoreEpoch,
+    });
+    serviceRecovery = await verifyRestoredService(db, snapshot, {
+      currentRevocations: journal.revocations,
+      restoreEpoch: input.restoreEpoch,
+      existingRevocations: existing,
+    });
+    input.key = "";
+  }
   await db.end();
   db = null;
   phase = "local-stop";
@@ -239,6 +289,7 @@ try {
       temporaryClusterRemoved: true,
       hostedRestore: false,
       platformSettingsIncluded: false,
+      ...(serviceRecovery ? { serviceRecovery } : {}),
     }),
   );
 } catch (error) {

@@ -60,6 +60,8 @@ test("the deployment boundary ships its pinned build inputs/CA but excludes oper
       "recovery/job/capture-settings-cli.mjs",
       "recovery/job/stage-capture.ps1",
       "recovery/job/read-capture-config.mjs",
+      "recovery/job/rehearse-capture.mjs",
+      "supabase/operations/restore_verification.mjs",
       "supabase/operations/checkpoint-database.mjs",
       "recovery/control/protected-control.mjs",
       "recovery/control/health-secrets.mjs",

@@ -179,7 +179,8 @@ async function preflight(config) {
   }
 }
 
-async function readArchive(config) {
+export async function readCaptureArchive(config) {
+  captureSettings(config);
   const [
     { B2ArchiveVersions },
     { D1ControlStore },
@@ -240,7 +241,7 @@ async function readArchive(config) {
 
 export async function verifyCaptureArchive(
   config,
-  { read = readArchive, now = Date.now() } = {},
+  { read = readCaptureArchive, now = Date.now() } = {},
 ) {
   captureSettings(config, now);
   const { observed, currentJournal } = await read(config);

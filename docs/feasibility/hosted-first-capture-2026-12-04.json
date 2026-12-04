@@ -57,7 +57,8 @@
     "observedScheduledWallMs": 863,
     "scheduledOutcome": "ok",
     "exceptionCount": 0,
-    "scheduledOwnerInboxVerified": false
+    "scheduledOwnerInboxVerified": true,
+    "ownerReceiptSource": "owner chat confirmation on 2026-12-04"
   },
   "d1Observation": {
     "databaseId": "52a343bf-e1a5-4d48-82d4-bd0e59fdbd4e",

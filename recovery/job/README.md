@@ -148,3 +148,37 @@ objects authenticated; owners/receipts/current revocations were zero. This is
 infrastructure evidence only. Scheduled delivery, measured CPU/traffic, clean
 restore, nonzero financial recovery, monitor activation, retention and physical
 acceptance remain separate gates.
+
+## Isolated recovery rehearsal
+
+The explicit `stage-capture.ps1 -RehearseRestore -B2ReceiptFile <writer receipt>
+-DatabaseArchiveFile <verified protected database checkpoint> -PostgresBin
+<verified local PostgreSQL bin>` mode restores only into a newly created,
+loopback-only temporary cluster. It cannot accept a hosted restore URL, read a
+database operator password or provision a login. The separate checkpoint key and
+operator control token are selected only for this mode; neither is sent to the
+Vercel runtime. Normal staging and full verification still select archive scope.
+
+The orchestrator authenticates the complete live archive and independent journal,
+allocates a fresh monotonic D1 epoch with the operator role, and passes encrypted
+temporary inputs to the existing isolated database rehearsal. That child restores
+the separate identity/schema checkpoint, verifies its exact inventory/grants,
+discards sessions and applies financial recovery only to an empty financial
+target. Pre-existing revocations must be represented in the current union.
+Readback compares exact projections, operation IDs/hashes/results, epoch and
+revocations; it checks identity UUIDs and absence of sessions. No email-based
+identity reassignment is permitted.
+
+The temporary PostgreSQL data directory contains restored records under the
+owner-only operations ACL; it is not an encrypted financial archive. Orderly
+shutdown and scoped cluster removal must pass. Only newly created encrypted
+handoff inputs are removed; earlier copies/clusters are never adopted for cleanup.
+The result emits operational counts/booleans and leaves the live financial DB
+untouched. A failed restore burns its allocated epoch instead of reusing it.
+
+On 4 December the actual empty hosted 09:20:31.391Z checkpoint restored twice
+with independent epochs 2 and 3. All comparisons/session/temporary-cluster checks
+passed. Zero financial owners were present, so this does not close nonzero
+recovery, platform identity restoration or all-copy retention acceptance. The
+real PostgreSQL synthetic contract separately verifies 50 active restored owners,
+revocation exclusion, exact readback and detection of a corrupted projection.

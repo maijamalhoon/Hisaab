@@ -21,6 +21,11 @@ relay acceptance and owner Gmail Inbox receipt passed on 4 December; Worker CPU
 and scheduled warning/recovery delivery remain open.
 The private test mailbox is not a public support address.
 
+The owner subsequently confirmed the automatic healthy email in Gmail Inbox.
+The first two observed scheduled monitor ticks used 7 ms and 3 ms CPU and
+completed successfully; initial live health readiness became true. This does
+not close warning/overdue/recovery or sustained Free-capacity acceptance.
+
 ## Finish hosted recovery before financial cloud acceptance
 
 The eighth migration and Edge v5 are deployed. The first private hosted capture
@@ -59,6 +64,15 @@ mapping, fresh epoch, current independent revocation union and exact receipts.
 All-copy deletion/retention, including preserved private rehearsal copies,
 remains an acceptance gate. App/owner admission flags must stay closed until
 these prerequisites pass; admit the exact owner UUID first, not a matching email.
+
+The actual 09:20:31.391Z empty service checkpoint now restored twice into new
+loopback-only local targets, using the existing protected identity/schema copy.
+Independent control epochs 2 and 3 were consumed for the same checkpoint; never
+reset/recreate that live generation. Exact state/receipt/revocation readback,
+absent sessions and temporary cluster removal passed. Zero financial owners were
+present, so actual nonzero recovery and platform Auth/settings recovery stay open.
+The local synthetic PG contract separately restores 50 active owners and detects
+both projection and receipt-hash corruption.
 
 ## Native APK selection and data preservation
 
