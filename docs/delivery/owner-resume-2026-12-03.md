@@ -39,8 +39,11 @@ alternate launcher to evade that detection. No protection/exclusion change was
 made, and the blocked bridge made no hosted role/login change. The reviewed provider-native flow is now being used; the blocked bridge remains
 unused. The owner does not need to inspect the notification again. Store the
 worker password only as the isolated capture project Secret
-`HISAAB_ARCHIVE_DATABASE_PASSWORD`; do not create a second credential-bearing
-URL variable. Then configure the remaining restricted worker settings,
+`HISAAB_ARCHIVE_DATABASE_PASSWORD`; this is now confirmed as Secret in both
+Production and Preview without reading its value. Do not create a second
+credential-bearing URL variable. The separate scoped staging tool validates
+existing backup-only material and preserves disabled capture; it never reads or
+provisions a DB password. Then configure the remaining restricted worker settings,
 run encrypted exact-version capture/readback, prove scheduled execution and
 bounded retries, and measure CPU, request counts, storage/traffic and caps.
 Activate the separate five-minute monitor only after those checks. Exercise

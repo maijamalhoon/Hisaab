@@ -34,3 +34,6 @@
 /supabase/operations/inspect-b2.mjs
 /supabase/operations/build-sync-engine.mjs
 recovery/job/test/**
+/recovery/job/capture-settings.mjs
+/recovery/job/capture-settings-cli.mjs
+/recovery/job/stage-capture.ps1

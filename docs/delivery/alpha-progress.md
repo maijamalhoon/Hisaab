@@ -615,3 +615,18 @@ for the actual pg parser; ambiguous dual settings, weak/invalid input and TLS
 replacement fail closed. Source and shipping-filtered build tests cover the new
 route. Provider Secret entry, actual runtime login, scheduled capture, complete
 archive/restore, quota/retention and native/pilot acceptance remain open.
+
+## Scoped runtime staging preparation — 2026-12-04
+
+The owner-entered archive database password is confirmed as a sensitive Vercel
+Secret in both Production and Preview on the isolated recovery project. Its
+value was not read. Implementation 2d57443 passed required CI in run 47285634517.
+
+A separate scoped runtime installer has synthetic provider/concurrency/privacy
+coverage and a real Windows-DPAPI fixture. It requires the owner escrow receipt,
+selects only the archive control token, and validates B2 scope/current journal
+before staging. DB administrator/checkpoint keys and Edge/monitor/operator tokens
+are not sent. Private CLI stdin, pinned project/root/runtime, Secret types,
+matching intent reconciliation and disabled capture are enforced. The local
+real-material validation passed without contacting any provider or changing
+keys. Runtime connection/capture/restore and monitor activation remain pending.

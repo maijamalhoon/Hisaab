@@ -83,3 +83,30 @@ rejects control characters/invalid Unicode. It supports password-manager URL
 metacharacters through the actual pg parser without changing the fixed host,
 role, database, port or pinned certificate validation. It must be a Secret on
 the isolated recovery project, never the landing project or a public environment.
+
+## Stage existing scoped backup settings
+
+`stage-capture.ps1 -B2ReceiptFile <existing protected writer receipt> -ValidateOnly`
+checks owner-only ACLs, the owner escrow receipt, current scoped writer identity
+and the selected archive-role/key payload with no provider contact. It neither
+reads nor provisions any database password. The real staging action omits
+`-ValidateOnly`: it authenticates the existing B2 bucket/D1 registry and current
+revocation journal, verifies the pinned Vercel project/root/Node version and
+requires the already owner-entered database password as Secret in Production
+and Preview. Only the archive role is forwarded; Edge/monitor/operator tokens,
+DB administrator password and checkpoint encryption key are excluded.
+
+The official pinned Vercel CLI receives each value through private stdin. Five
+backup keys become Secrets; public routing/config values remain Config. The
+capture enable flag stays false. Unknown pre-existing secrets cannot be adopted
+without the matching protected CreateNew intent. Fingerprints reconcile a lost
+creation acknowledgement without overwriting or revealing provider Secrets.
+Metadata readback is not proof the server authenticated or that encryption keys
+match an existing archive; actual runtime capture/restore remains required.
+The installer cannot deploy, activate a schedule or request billing. All staging
+helpers are excluded from the recovery deployment's shipping boundary.
+
+This scoped runtime staging is a separate operation from the blocked DB-credential
+bridge: the DB credential was created directly by the owner in Supabase and
+entered directly as a Vercel Secret. The blocked helper remains absent. Endpoint
+protection is unchanged; any new detection stops staging for review.

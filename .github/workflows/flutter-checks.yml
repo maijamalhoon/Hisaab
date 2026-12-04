@@ -83,6 +83,8 @@ jobs:
         run: node --test supabase/operations/test/recovery_note.test.mjs
       - name: Verify private send-only SMTP credential setup
         run: node --test supabase/operations/test/health_smtp_credentials.test.mjs
+      - name: Verify scoped capture staging without operator database credentials
+        run: node --test recovery/job/test/capture-settings-windows.test.mjs
 
   android-build:
     runs-on: ubuntu-latest

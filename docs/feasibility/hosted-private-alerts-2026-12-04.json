@@ -90,6 +90,16 @@
     "financialWritesAllowed": false,
     "financialCommitAllowed": false,
     "runtimeAuthenticationVerified": false,
-    "captureScheduleActive": false
+    "captureScheduleActive": false,
+    "vercelSecretStored": {
+      "projectId": "prj_S8JpvQdNyBIpr76eXEoup7l7ie7u",
+      "key": "HISAAB_ARCHIVE_DATABASE_PASSWORD",
+      "type": "sensitive",
+      "targets": [
+        "production",
+        "preview"
+      ],
+      "valueReadByAgent": false
+    }
   }
 }
