@@ -81,6 +81,8 @@ jobs:
         run: node --test recovery/control/test/protected-control.test.mjs
       - name: Verify owner recovery note and redirected-reveal denial
         run: node --test supabase/operations/test/recovery_note.test.mjs
+      - name: Verify private send-only SMTP credential setup
+        run: node --test supabase/operations/test/health_smtp_credentials.test.mjs
 
   android-build:
     runs-on: ubuntu-latest

@@ -13,7 +13,13 @@ test("workerd D1: missing registry, role scope, CAS and immutable revocations", 
     .map((role, i) => [role, String(i + 1).repeat(64)]));
   const mf = new Miniflare(convertV4MiniflareOptions({
     modulesRoot: fileURLToPath(new URL("../", import.meta.url)),
-    modules: ["worker.mjs", "health-worker.mjs", "health.mjs"].map((name) => ({
+    modules: [
+      "worker.mjs",
+      "health-worker.mjs",
+      "health.mjs",
+      "alerts.mjs",
+      "smtp.mjs",
+    ].map((name) => ({
       type: "ESModule",
       path: fileURLToPath(new URL(`../${name}`, import.meta.url)),
     })),

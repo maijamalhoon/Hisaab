@@ -178,7 +178,7 @@ Edge is denied. `health` requires a recent matching independent tick and a
 successfully acknowledged alert route before `ready` can be true.
 
 Activation requires owner escrow readback, actual capture/full verification and
-an owner-observed HTTPS alert receiver. Install its URL and independent 256-bit
+an owner-observed alert route. For a webhook, install its URL and independent 256-bit
 token as protected `HISAAB_HEALTH_ALERT_URL` / `HISAAB_HEALTH_ALERT_TOKEN`; never
 reuse control/archive credentials. Then explicitly set
 `HISAAB_HEALTH_MONITOR_ENABLED=true` and Cron `*/5 * * * *` in reviewed config.
@@ -189,3 +189,29 @@ acknowledgement alone is not evidence the owner received the message.
 
 Current source leaves the Cron list empty and enable flag false. Source/runtime
 tests do not establish live monitor/alert, one-hour RPO or retention acceptance.
+
+## Private Brevo SMTP alerts
+
+The alternative `HISAAB_HEALTH_ALERT_PROVIDER=smtp` uses one protected JSON secret
+`HISAAB_HEALTH_SMTP` with `user`, `key`, `from`, and `to`. Use a separate SMTP
+send credential, not an API key with access to OTP email logs. The relay is pinned
+to `smtp-relay.brevo.com:465` with implicit TLS; there is no plaintext/STARTTLS
+fallback. Bounded replies and an eight-second timeout fail closed. Only the
+actual health status and time are mailed; financial records are excluded.
+
+The owner-only `prepare-health-smtp.ps1` captures the key into current-user DPAPI
+outside Git and rejects redirected capture or silent replacement. Then
+`protected-control.ps1 -Action install-health-smtp` stages only that route using
+private Wrangler stdin. It cannot enable Cron or send a message. Credential or
+recipient changes invalidate previous alert acknowledgement. A lost SMTP ACK
+can cause a later retry to deliver a duplicate notification; the monitor lease
+bounds concurrent attempts, and SMTP is not an exactly-once delivery service.
+
+`protected-control.ps1 -Action test-health-alert` explicitly requests one real
+status email via the operator-only endpoint. This test never writes scheduled
+freshness or alert readiness. The response confirms relay acceptance only; the
+owner must independently check the Inbox. `-Action check-health` reads current
+status using the read-only monitor role. Free Worker CPU, real scheduled delivery,
+warning/recovery and unavailable-provider tests remain required before activation.
+Primary references: [Brevo SMTP](https://developers.brevo.com/docs/smtp-integration)
+and [Workers TLS sockets](https://developers.cloudflare.com/workers/runtime-apis/tcp-sockets/).

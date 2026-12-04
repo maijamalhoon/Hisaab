@@ -315,7 +315,7 @@ export async function handleControlRequest(request, env) {
     if (request.method !== "POST") return reply(405);
     if (
       url.protocol !== "https:" || url.search ||
-      !/^\/v1\/(inspect|read|create|cas|list|remove|health|health-read|health-publish)$/.test(url.pathname)
+      !/^\/v1\/(inspect|read|create|cas|list|remove|health|health-read|health-publish|health-alert-test)$/.test(url.pathname)
     ) return reply(404);
     const role = await authenticate(request, config);
     if (

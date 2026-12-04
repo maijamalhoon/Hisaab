@@ -1,6 +1,6 @@
 #requires -Version 7.0
 [CmdletBinding()]
-param([ValidateSet('prepare', 'install-hashes', 'install-edge', 'deploy-edge', 'install-health', 'probe')][string]$Action = 'prepare')
+param([ValidateSet('prepare', 'install-hashes', 'install-edge', 'deploy-edge', 'install-health', 'install-health-smtp', 'probe', 'check-health', 'test-health-alert')][string]$Action = 'prepare')
 $ErrorActionPreference = 'Stop'
 $directory = Join-Path $env:LOCALAPPDATA 'Hisaab\Operations'
 $file = Join-Path $directory 'hisaab-control-v1.dpapi.json'
@@ -73,6 +73,16 @@ try {
       $archiveSecure.Dispose(); $healthInput=$null
     }
   }
+  if ($Action -eq 'install-health-smtp') {
+    . (Join-Path $PSScriptRoot '../../supabase/operations/health-smtp-credentials.ps1')
+    $smtpCredential=Read-PrivateHealthSmtpCredential
+    $smtpInput=$plain | ConvertFrom-Json
+    $smtpInput | Add-Member -NotePropertyName smtp -NotePropertyValue @{
+      user=$smtpCredential.smtpUser;key=$smtpCredential.smtpKey;from=$smtpCredential.from;to=$smtpCredential.to
+    }
+    $plain=$smtpInput | ConvertTo-Json -Depth 5 -Compress
+    $smtpInput=$null;$smtpCredential=$null
+  }
   $start = [Diagnostics.ProcessStartInfo]::new()
   $start.FileName = (Get-Command node).Source
   $start.ArgumentList.Add((Join-Path $PSScriptRoot 'protected-control.mjs'))
@@ -90,7 +100,7 @@ try {
   if (-not $child.WaitForExit(60000)) { $child.Kill($true); throw 'Control operation timed out.' }
   if ($child.ExitCode -ne 0) { throw 'Control operation failed.' }
   $report = $output.GetAwaiter().GetResult() | ConvertFrom-Json
-  if ($report.status -notin @('protected-control-prepared','control-hashes-installed','edge-journal-secrets-installed','verified-edge-journal-deployment','verified-live-control','health-key-staged')) {
+  if ($report.status -notin @('protected-control-prepared','control-hashes-installed','edge-journal-secrets-installed','verified-edge-journal-deployment','verified-live-control','health-key-staged','health-smtp-staged','observed-live-health','health-alert-relay-accepted')) {
     throw 'Unexpected control result.'
   }
   $report | ConvertTo-Json -Depth 6

@@ -1,4 +1,9 @@
 import { healthStatus, openHealth } from "./health.mjs";
+import {
+  alertConfiguration,
+  alertFingerprint,
+  sendHealthAlert,
+} from "./alerts.mjs";
 
 const unavailable = () => {
   throw Error("Recovery health unavailable.");
@@ -37,32 +42,6 @@ async function assess(row, config, env, now) {
   return healthStatus(value, row.current_head, now);
 }
 
-function alertConfiguration(env) {
-  let url;
-  try {
-    url = new URL(env.HISAAB_HEALTH_ALERT_URL);
-  } catch {
-    return null;
-  }
-  if (
-    url.protocol !== "https:" || url.username || url.password || url.hash ||
-    !/^[a-f0-9]{64}$/.test(env.HISAAB_HEALTH_ALERT_TOKEN ?? "")
-  ) return null;
-  return url;
-}
-
-async function alertFingerprint(env) {
-  if (!alertConfiguration(env)) return null;
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(
-      `${env.HISAAB_HEALTH_ALERT_URL}\n${env.HISAAB_HEALTH_ALERT_TOKEN}`,
-    ),
-  );
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-}
-
 export async function executeHealth(
   operation,
   input,
@@ -70,6 +49,7 @@ export async function executeHealth(
   config,
   env,
   now = Date.now(),
+  request = fetch,
 ) {
   if (!["archive", "operator", "monitor"].includes(role)) {
     return Response.json({}, { status: 403 });
@@ -110,6 +90,29 @@ export async function executeHealth(
   }
   if (Object.keys(input).length) unavailable();
   const row = await read(config);
+  if (operation === "health-alert-test") {
+    if (role !== "operator") return Response.json({}, { status: 403 });
+    // Explicit operator test sends the actual assessed status. It deliberately
+    // writes neither scheduled-tick freshness nor alert-readiness evidence.
+    const route = alertConfiguration(env);
+    if (!route) unavailable();
+    let observed;
+    try {
+      observed = await assess(row, config, env, now);
+    } catch {
+      observed = "unavailable";
+    }
+    if (
+      !await sendHealthAlert(route, config.recoveryId, observed, now, request)
+    ) unavailable();
+    return Response.json({
+      relayAccepted: true,
+      status: observed,
+      inboxVerified: false,
+      monitorActivated: false,
+      readinessUpdated: false,
+    });
+  }
   if (operation === "health-read") {
     return Response.json({ value: row.value ?? null });
   }
@@ -188,27 +191,13 @@ export async function runHealthTick(
   if (!claimed) return { status, alertsReady: true };
   let delivered = false;
   try {
-    // Fixed operational fields only. No owners, ledger, keys or ciphertext.
-    const response = await request(url, {
-      method: "POST",
-      redirect: "error",
-      headers: {
-        authorization: `Bearer ${env.HISAAB_HEALTH_ALERT_TOKEN}`,
-        "content-type": "application/json",
-        "cache-control": "no-store",
-        "idempotency-key": `hisaab-health:${config.recoveryId}:${status}:${
-          Math.floor(now / 300000)
-        }`,
-      },
-      body: JSON.stringify({
-        event: "hisaab-recovery-health",
-        status,
-        checkedAt: new Date(now).toISOString(),
-      }),
-      signal: AbortSignal.timeout(8000),
-    });
-    delivered = response.ok;
-    await response.body?.cancel();
+    delivered = await sendHealthAlert(
+      url,
+      config.recoveryId,
+      status,
+      now,
+      request,
+    );
   } catch { /* Retry next tick; never log provider details. */ }
   await config.db.prepare(
     `UPDATE recovery_monitor SET alert_at=CASE WHEN ? THEN ? ELSE alert_at END,

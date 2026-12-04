@@ -521,3 +521,22 @@ build failure before the fix. Eight job groups now include a real filtered
 bundle, deliberate excluded-dependency failure and private-file/operator boundary
 checks. The official CLI dry-run also contains the required module/guard/CA and
 excludes user data and unrelated apps. No financial callback was invoked.
+
+## Owner escrow and private alert delivery — 2026-12-04
+
+Owner hidden recovery-note readback passed against the existing project,
+registry and saved-note digest. No master key was replaced. This closes the
+saved-note verification step, not physical disaster restore/signing custody.
+
+Shipping fix 5918b10 passed all three CI jobs in run 47161024075. The filtered
+Node 24 recovery Preview dpl_FRqhbQEeUyopjg5VmrScrqdmviba is READY. Its private
+schedule callback has no public URL (authenticated ordinary HTTP returns 404),
+and the single 15-minute schedule remains inactive. No capture was invoked.
+
+The separate protected Brevo SMTP credential passed local DPAPI/identity/TLS
+checks. Source now supports pinned implicit-TLS email alerts with bounded SMTP
+parsing, fail-closed timeout/authentication, key/destination-bound acknowledgements
+and preserved monitor leases. An explicit operator-only test sends the actual
+status without manufacturing scheduled freshness/readiness. The installer never
+forwards archive/control credentials to the relay. Actual hosted email receipt,
+CPU/quotas, capture/restore/retention and native/pilot gates remain open.

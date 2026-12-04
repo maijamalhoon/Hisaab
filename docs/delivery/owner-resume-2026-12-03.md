@@ -4,30 +4,21 @@ The code checkpoint and all automated checks are not release acceptance.
 Continue in the existing checkout/branch; do not create a substitute project,
 delete original records, regenerate existing keys or enable billing.
 
-## First owner-only step: saved recovery note
+## Recovery note verified — 2026-12-04
 
-The password-manager note was saved, but its hidden readback receipt is missing.
-The improved helper accepts the entire copied JSON, including wrapped lines.
-In an owner-controlled PowerShell console, from the repository, run:
+The owner completed hidden readback of the complete saved note. The protected
+receipt verifies the existing project/registry and exact saved-note digest at
+2026-12-04T10:28:43.6311147+05:00. Existing archive, journal, operator and database
+checkpoint keys were preserved. This is independent-save owner attestation and
+readback, not a physical disaster restore or signing-key custody test. Do not
+repeat the reveal or regenerate keys.
 
-```powershell
-pwsh -NoProfile -File supabase/operations/recovery-note.ps1 -Action VerifySavedNote
-```
-
-Copy the **whole saved note, from its first `{` to its final `}`**, not the note
-title or a single key. Paste only into the helper's hidden prompt, finish with
-Enter twice and complete its `SAVED` attestation. Do not paste it into chat or
-send a screenshot. It contains `archiveKey`, `revocationKey`,
-`controlOperatorToken`, `databaseCheckpointKey` and destination metadata. An
-incorrect/partial paste must preserve existing keys; it is not a reason to
-reset them. The health key is derived from existing material and requires no
-new independent master secret.
-
-An owner-controlled alert destination and private support route still need to
-be selected. The Gmail OTP test mailbox is not automatically a public support
-address. Use protected local prompts for provider secrets; never reuse control
-tokens as notification credentials. Validate actual owner receipt and recovery
-notifications, not just a successful provider response.
+A separate Brevo SMTP credential for private operational alerts is now held in
+owner-only DPAPI storage. It is separate from the existing Supabase OTP sender
+credential. The protected installer pins the existing control Worker and sends
+only this mail route; no archive parent or control token goes to Brevo. Actual
+relay acceptance, owner Inbox receipt and Worker CPU remain separate gates.
+The private test mailbox is not a public support address.
 
 ## Finish hosted recovery before financial cloud acceptance
 

@@ -6,6 +6,7 @@ import { D1ControlStore } from "../../supabase/functions/_shared/d1_control_stor
 import { RevocationJournal } from "../../supabase/functions/_shared/revocation_journal.mjs";
 import { installEdgeSecrets } from "./edge-secrets.mjs";
 import { installHealthKey } from "./health-secrets.mjs";
+import { installHealthSmtp } from "./smtp-secrets.mjs";
 
 const roles = ["edge", "archive", "monitor", "operator"];
 const recoveryId = "dbabgqndqrfsjusljmmo";
@@ -56,6 +57,66 @@ try {
   } else if (action === "install-health") {
     phase = "install-health";
     console.log(JSON.stringify(await installHealthKey(config)));
+  } else if (action === "install-health-smtp") {
+    phase = "install-health-smtp";
+    console.log(JSON.stringify(await installHealthSmtp(config)));
+  } else if (action === "check-health" || action === "test-health-alert") {
+    phase = action;
+    const testAlert = action === "test-health-alert";
+    const role = testAlert ? "operator" : "monitor";
+    const response = await fetch(
+      `${endpoint}/v1/${testAlert ? "health-alert-test" : "health"}`,
+      {
+        method: "POST",
+        redirect: "error",
+        signal: AbortSignal.timeout(15000),
+        headers: {
+          authorization: `Hisaab ${role}:${config.tokens[role]}`,
+          "content-type": "application/json",
+          "x-hisaab-recovery-id": recoveryId,
+          "x-hisaab-registry-id": registryId,
+        },
+        body: "{}",
+      },
+    );
+    if (!response.ok) throw Error();
+    const health = await response.json();
+    assert.ok(
+      [
+        "healthy",
+        "warning",
+        "overdue",
+        "unavailable",
+        "head_changed",
+        "verification_required",
+      ].includes(health.status),
+    );
+    if (testAlert) {
+      assert.equal(health.relayAccepted, true);
+      assert.equal(health.readinessUpdated, false);
+      console.log(
+        JSON.stringify({
+          status: "health-alert-relay-accepted",
+          at: new Date().toISOString(),
+          healthStatus: health.status,
+          inboxVerified: false,
+          monitorActivated: false,
+          readinessUpdated: false,
+        }),
+      );
+    } else {
+      assert.equal(health.format, "hisaab-monitor-v1");
+      console.log(
+        JSON.stringify({
+          status: "observed-live-health",
+          at: new Date().toISOString(),
+          healthStatus: health.status,
+          monitorFresh: health.monitorFresh === true,
+          alertsReady: health.alertsReady === true,
+          ready: health.ready === true,
+        }),
+      );
+    }
   } else if (action === "probe") {
     const stores = Object.fromEntries(roles.map(role => [role, new D1ControlStore({
       endpoint, role, token: config.tokens[role], recoveryId, registryId,

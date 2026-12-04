@@ -242,6 +242,45 @@ test("alerts require acknowledged delivery; concurrent ticks deduplicate, failed
   ]);
 });
 
+test("explicit alert test is operator-only, uses actual status and never manufactures scheduled freshness or readiness", async (t) => {
+  const f = await setup(t), config = context(f);
+  for (const role of ["edge", "archive", "monitor"]) {
+    assert.equal((await f.request("health-alert-test", {}, role)).status, 403);
+  }
+  f.env.HISAAB_HEALTH_ALERT_URL = "https://owner-alert.example/test";
+  f.env.HISAAB_HEALTH_ALERT_TOKEN = "b".repeat(64);
+  let calls = 0;
+  const response = await executeHealth(
+    "health-alert-test",
+    {},
+    "operator",
+    config,
+    f.env,
+    now,
+    async (_, init) => {
+      calls++;
+      assert.equal(JSON.parse(init.body).status, "unavailable"); // No real archive exists.
+      return new Response(null, { status: 204 });
+    },
+  );
+  assert.equal(calls, 1);
+  assert.deepEqual(await response.json(), {
+    relayAccepted: true,
+    status: "unavailable",
+    inboxVerified: false,
+    monitorActivated: false,
+    readinessUpdated: false,
+  });
+  assert.equal(
+    f.db.db.prepare("SELECT count(*) AS n FROM recovery_monitor").get().n,
+    0,
+  );
+  assert.equal(
+    (await (await f.request("health", {}, "monitor")).json()).ready,
+    false,
+  );
+});
+
 test("publisher performs actual full archive verification at bootstrap/weekly, preserves proof between captures and rejects altered readback", async () => {
   const healthKey = await deriveHealthKey(key, recoveryId, registryId);
   let stored = null, full = 0, time = now;

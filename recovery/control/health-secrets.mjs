@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { deriveHealthKey } from "./health.mjs";
 
-async function putSecret(name, value) {
+export async function putSecret(name, value) {
   await new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [
       fileURLToPath(
