@@ -4,7 +4,7 @@ The code checkpoint and all automated checks are not release acceptance.
 Continue in the existing checkout/branch; do not create a substitute project,
 delete original records, regenerate existing keys or enable billing.
 
-## Recovery note verified — 2026-12-04
+## Recovery note verified â€” 2026-12-04
 
 The owner completed hidden readback of the complete saved note. The protected
 receipt verifies the existing project/registry and exact saved-note digest at
@@ -30,9 +30,13 @@ configured. Vercel capture and its 15-minute schedule remain inactive.
 
 Escrow and the explicit SMTP alert test are verified. The restricted-login
 source has real local PostgreSQL coverage, but its local Windows owner bridge
-hit Access Denied and subsequently was absent. Cause is unconfirmed; inspect the
-local security/file event before proceeding. Do not disable protection or bypass
-the blocked bridge. No hosted role/login change was attempted. Then configure
+was deleted by Bitdefender on-access scanning, confirmed by the owner screenshot
+on 4 December at 11:08 Asia/Karachi. The detector reported the CMD-Heur family.
+The helper must not be restored, renamed, recreated or executed through an
+alternate launcher to evade that detection. No protection/exclusion change or
+hosted role/login change was attempted. A vendor assessment or a reviewed
+provider-native provisioning flow is required before restricted runtime setup.
+The owner does not need to inspect the notification again. Then configure
 only the restricted worker runtime,
 run encrypted exact-version capture/readback, prove scheduled execution and
 bounded retries, and measure CPU, request counts, storage/traffic and caps.

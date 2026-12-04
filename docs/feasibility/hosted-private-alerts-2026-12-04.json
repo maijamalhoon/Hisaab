@@ -53,5 +53,23 @@
     "scheduled monitoring and CPU/quota measurements",
     "all-copy retention",
     "native and tester acceptance"
-  ]
+  ],
+  "subsequentSourceVerification": {
+    "commit": "1443102d33717e0734c8c067e06e558d26d671cc",
+    "ciRunId": 47280736103,
+    "conclusion": "success"
+  },
+  "restrictedRuntimeBlocker": {
+    "source": "owner-provided screenshot",
+    "product": "Bitdefender Endpoint Security Tools",
+    "event": "on-access threat detection; file deleted",
+    "detectorFamily": "CMD-Heur",
+    "file": "supabase/operations/prepare-archive-database.ps1",
+    "reportedLocalTime": "2026-12-04 11:08 Asia/Karachi",
+    "vendorFalsePositiveAssessmentCompleted": false,
+    "blockedFileRestoredOrRecreated": false,
+    "protectionDisabled": false,
+    "exclusionAdded": false,
+    "hostedRoleChangeAttempted": false
+  }
 }

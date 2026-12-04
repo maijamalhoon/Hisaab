@@ -522,7 +522,7 @@ bundle, deliberate excluded-dependency failure and private-file/operator boundar
 checks. The official CLI dry-run also contains the required module/guard/CA and
 excludes user data and unrelated apps. No financial callback was invoked.
 
-## Owner escrow and private alert delivery — 2026-12-04
+## Owner escrow and private alert delivery â€” 2026-12-04
 
 Owner hidden recovery-note readback passed against the existing project,
 registry and saved-note digest. No master key was replaced. This closes the
@@ -541,7 +541,7 @@ status without manufacturing scheduled freshness/readiness. The installer never
 forwards archive/control credentials to the relay. Actual hosted email receipt,
 CPU/quotas, capture/restore/retention and native/pilot gates remain open.
 
-## Live private alert and current-schema rollback copy — 2026-12-04
+## Live private alert and current-schema rollback copy â€” 2026-12-04
 
 Health email source 38494c3 passed all three required CI jobs in run 47277889925.
 The correct control Worker is deployed with the SMTP route, monitor flag false
@@ -578,3 +578,21 @@ checksum disclosure and support skip-navigation were observed. Home desktop and
 phone/privacy phone screenshots were inspected. Browser capture was intermittent;
 remaining page sections, desktop privacy/support, 200% zoom and reduced-motion
 visual checks are still open. The temporary viewport was reset and audit tab closed.
+
+## Confirmed local endpoint-security block â€” 2026-12-04
+
+The owner supplied the Bitdefender event for the missing Windows operator bridge.
+On-access scanning reported a CMD-Heur detection and deleted
+`supabase/operations/prepare-archive-database.ps1` at 11:08 Asia/Karachi. This
+resolves the earlier unknown file disappearance. The file was an agent-authored
+setup helper; its intended purpose does not establish a vendor false positive.
+It was not restored/recreated, exclusions were not added and protection remains
+unchanged. The proposed bridge gathered protected credentials for a private
+operator child process; that local execution path stays blocked pending security
+review. Do not use another filename, encoding or launcher to evade detection.
+No hosted archive login/password was configured and automatic capture remains off.
+
+Source checkpoint 1443102 passed all three required CI jobs in run 47280736103:
+analysis/full app and backend contracts, Windows protected operations, and the
+universal Android verification release. This is source evidence, not live
+financial recovery, physical/native acceptance or permission to release.
