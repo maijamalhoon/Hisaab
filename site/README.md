@@ -30,3 +30,11 @@ to Vercel login. Authenticated CLI checks verify all three pages and security
 headers. The CLI created its project-scoped automation bypass credential for
 these checks; no credential is recorded in source or shared. Browser visual/
 keyboard acceptance is still pending because documented browser access timed out.
+
+On 4 December, documented Chrome access worked. Desktop Support and Privacy
+were inspected through every section; no clipping was observed. Prior mobile
+DOM bounds and partial keyboard checks remain partial evidence. Actual 200%
+browser zoom, reduced motion and final release/download acceptance remain open.
+The static support route is `/support.html`, as used by the visible navigation;
+`/support` is not configured as an alias. The protected staging deployment uses
+the Production target with domain promotion skipped, not a public release.

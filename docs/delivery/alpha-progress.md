@@ -670,3 +670,30 @@ monitorFresh/alertsReady/ready false because automatic monitoring is not active.
 Automatic trigger delivery, actual CPU/traffic/storage, stopped-provider/monitor
 alerts and clean restore/retention remain required. Financial admission and
 public release remain closed; native and pilot acceptance have not run.
+
+## Bounded scheduled capture and independent monitor — 2026-12-04
+
+The existing private branch/user schedule was enabled for two hours only,
+automatically expiring at 09:52:15.133Z. Its first actual scheduled execution
+schx_3DRK6PJVPPK6H16SQDWK118GQM succeeded. A separate protected full read authenticated
+the new 08:05:31.759Z checkpoint and current journal at 08:08:00.821Z. Ledger
+owner/receipt/revocation counts remain zero. Production capture is still disabled.
+
+After the owner escrow, manual Inbox alert and full archive readback prerequisites,
+the reviewed Worker was deployed with explicit monitor-enable and five-minute
+Cron overrides (version 391c355e-1e57-4809-b743-3c96536047a1). Checked-in defaults
+remain disabled. Real-time provider observation captured the first scheduled
+event with outcome ok, 7 ms CPU, 863 ms wall time and no exceptions. The live health
+reader reports alert acknowledgement; owner receipt of the scheduled message is
+still pending. A new capture head correctly requires a new matching monitor tick.
+One observed tick is not a sustained CPU/availability or stopped-monitor pass.
+
+D1 provider info reports primary-only reads, 28,672 bytes, 295 rows read and
+25 rows written over 24 hours at this initial empty-ledger checkpoint. These are
+observations, not a measured ten-user workload. Complete source 0c56a8a passed
+all required CI jobs in run 47292957831. Separate desktop visual inspection of
+all Support/Privacy sections found no clipping; browser 200% zoom and reduced
+motion acceptance remain open. A direct /support request returned 404 because
+the static route is /support.html; actual page navigation uses the valid route.
+
+[First hosted capture evidence](../feasibility/hosted-first-capture-2026-12-04.json).

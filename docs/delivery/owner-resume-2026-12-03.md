@@ -23,12 +23,18 @@ The private test mailbox is not a public support address.
 
 ## Finish hosted recovery before financial cloud acceptance
 
-The eighth migration and Edge v5 are deployed. The independent health Worker
-is staged with empty health tables, no financial head and monitoring disabled.
+The eighth migration and Edge v5 are deployed. The first private hosted capture
+and separate full encrypted readback passed on 4 December. The hosted financial
+ledger was empty: this is infrastructure proof, not nonzero financial recovery.
 The owner has now enabled only the restricted archive role login and set/saved
 its password through Supabase. Live readback preserves its narrow grants,
-connection limit 2 and expiry 2027-03-04T06:49:01.338374Z. This is not runtime
-authentication evidence. Vercel capture and its 15-minute schedule remain inactive.
+connection limit 2 and expiry 2027-03-04T06:49:01.338374Z. The successful private
+capture now proves the restricted runtime connection. A branch/user-scoped
+15-minute schedule test is enabled only until 2026-12-04T09:52:15.133Z; Production
+capture remains disabled. The five-minute monitor has an explicit deployment
+override for controlled acceptance. Checked-in defaults remain disabled. Read
+the current provider state before changing either schedule; an expired test is
+not continuous operational recovery.
 
 Escrow and the explicit SMTP alert test are verified. The restricted-login
 source has real local PostgreSQL coverage, but its local Windows owner bridge
@@ -43,10 +49,10 @@ worker password only as the isolated capture project Secret
 Production and Preview without reading its value. Do not create a second
 credential-bearing URL variable. The separate scoped staging tool validates
 existing backup-only material and preserves disabled capture; it never reads or
-provisions a DB password. Then configure the remaining restricted worker settings,
-run encrypted exact-version capture/readback, prove scheduled execution and
-bounded retries, and measure CPU, request counts, storage/traffic and caps.
-Activate the separate five-minute monitor only after those checks. Exercise
+provisions a DB password. Runtime staging and one full exact-version archive read
+are verified. The observed manual invocation used 10,952 ms duration, 442 ms CPU
+and 229 MB peak memory. Automatic delivery/monitor CPU and actual ongoing
+traffic/storage/caps still need measurement. Exercise
 45/60-minute freshness, stopped monitor, corruption/quota/outage, delivery
 failure/retry and recovery. Then drill a clean restore with verified Auth UUID
 mapping, fresh epoch, current independent revocation union and exact receipts.
