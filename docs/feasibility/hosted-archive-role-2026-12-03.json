@@ -1,0 +1,129 @@
+{
+  "date": "2026-12-03",
+  "projectId": "dbabgqndqrfsjusljmmo",
+  "checkpoint": {
+    "status": "verified-database-checkpoint",
+    "projectId": "dbabgqndqrfsjusljmmo",
+    "capturedAt": "2026-12-03T12:02:01.134Z",
+    "archive": "database-checkpoint-b0d5f8d2-7a0d-44f4-b1e9-a309da58cde4.hisaab-database",
+    "archiveSha256": "d17552cb56cdc9c10b5763655b53182e10af4b36339b9fa80c4747f88546c99e",
+    "bytes": 384638,
+    "expiresAt": "2027-01-01T12:02:01.134Z",
+    "readOnlyHosted": true,
+    "hostedChanges": false,
+    "independentEscrow": false,
+    "authUsers": "2",
+    "authSessions": "0",
+    "applicationTables": 15,
+    "migrations": [
+      {
+        "version": "20261201105901",
+        "name": "hisaab_core"
+      },
+      {
+        "version": "20261201105904",
+        "name": "secure_backend_access"
+      },
+      {
+        "version": "20261201110104",
+        "name": "backend_relation_indexes"
+      },
+      {
+        "version": "20261202062302",
+        "name": "canonical_command_sync"
+      },
+      {
+        "version": "20261202114456",
+        "name": "independent_deletion_journal"
+      }
+    ],
+    "rehearsal": {
+      "status": "verified-local-database-rollback",
+      "archiveSha256": "d17552cb56cdc9c10b5763655b53182e10af4b36339b9fa80c4747f88546c99e",
+      "allTableDigestsMatch": true,
+      "applicationCatalogAndGrantsMatch": true,
+      "migrations": [
+        {
+          "name": "20261203114728_archive_worker_access.sql",
+          "sha256": "0d828638cf93f6b4175d57232b5a7865be0a5cb7f79a97befd381bed7c9c0c70"
+        }
+      ],
+      "pendingMigrationsAppliedLocally": true,
+      "clientFinancialAccessDenied": true,
+      "transactionRollbackMatches": true,
+      "temporaryClusterRemoved": true,
+      "hostedRestore": false,
+      "platformSettingsIncluded": false
+    }
+  },
+  "deployment": {
+    "status": "verified-database-rollout",
+    "projectId": "dbabgqndqrfsjusljmmo",
+    "checkedAt": "2026-12-03T12:07:42.901Z",
+    "checkpointArchive": "database-checkpoint-b0d5f8d2-7a0d-44f4-b1e9-a309da58cde4.hisaab-database",
+    "checkpointSha256": "d17552cb56cdc9c10b5763655b53182e10af4b36339b9fa80c4747f88546c99e",
+    "alreadyApplied": false,
+    "migrations": [
+      {
+        "version": "20261201105901",
+        "name": "hisaab_core"
+      },
+      {
+        "version": "20261201105904",
+        "name": "secure_backend_access"
+      },
+      {
+        "version": "20261201110104",
+        "name": "backend_relation_indexes"
+      },
+      {
+        "version": "20261202062302",
+        "name": "canonical_command_sync"
+      },
+      {
+        "version": "20261202114456",
+        "name": "independent_deletion_journal"
+      },
+      {
+        "version": "20261203114728",
+        "name": "archive_worker_access"
+      }
+    ],
+    "verification": {
+      "tables": 15,
+      "rls": true,
+      "clients_denied": true,
+      "legacy_actor_denied": true,
+      "legacy_read_denied": true,
+      "legacy_delete_denied": true,
+      "client_commit_denied": true,
+      "client_read_denied": true,
+      "client_finalizer_denied": true,
+      "server_allowed": true
+    },
+    "archiveWorker": {
+      "noLogin": true,
+      "noBypassRls": true,
+      "connectionLimit": 2,
+      "isolated": true,
+      "auth_denied": true,
+      "only_recovery_reads": true,
+      "reads_allowed": true,
+      "commit_denied": true,
+      "finalizer_allowed": true
+    },
+    "edgeDeployed": false,
+    "runtimeCredentialConfigured": false,
+    "appReadinessChanged": false
+  },
+  "edgeState": "finance-sync v1 remains ACTIVE; deployment receipt edgeDeployed=false denotes no Edge deployment by this database action",
+  "runtimeLoginCreated": false,
+  "captureEnabled": false,
+  "ownerEscrowReadbackVerified": false,
+  "localFailedClustersRetained": 6,
+  "CI": {
+    "commit": "dcdbc1f8abf81117e8ab76f4d2245a28c0667a22",
+    "status": "all jobs passed",
+    "run": 47101092396
+  }
+}

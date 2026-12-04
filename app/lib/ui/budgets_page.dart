@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../application/finance_controller.dart';
 import '../domain/models.dart';
+import '../domain/ledger_engine.dart';
 import '../domain/money.dart';
 import 'design.dart';
 
@@ -24,10 +25,7 @@ class BudgetOverview extends StatelessWidget {
         .take(3)
         .toList();
     if (budgets.isEmpty) {
-      return Text(
-        'Set a category limit to see your monthly progress here.',
-        style: Theme.of(context).textTheme.bodySmall,
-      );
+      return const SizedBox.shrink();
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -48,19 +46,18 @@ class BudgetOverview extends StatelessWidget {
                 ),
                 if (!controller.hideAmounts) ...[
                   const SizedBox(height: 8),
-                  LinearProgressIndicator(
+                  HisaabProgress(
                     value:
                         MoneyCodec.ratioBasisPoints(
                           budget.spentMinor,
                           budget.limitMinor!,
                         ).clamp(0, 10000) /
                         10000,
-                    minHeight: 6,
-                    borderRadius: BorderRadius.circular(8),
+                    height: 6,
                     color: budget.isOverBudget
                         ? Theme.of(context).colorScheme.error
                         : null,
-                    semanticsLabel: '${budget.category.name} monthly progress',
+                    label: '${budget.category.name} monthly progress',
                   ),
                 ],
                 if (budget.isOverBudget)
@@ -87,8 +84,10 @@ class _BudgetsPageState extends State<BudgetsPage> {
       '${const ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][_month.month - 1]} ${_month.year}';
 
   Future<void> _edit(SpendingCategory category) async {
+    final currency = c.state.currencyCode;
     final month = monthKey;
     final current = c.state.effectiveBudgetLimitForMonth(category.id, month);
+    var expectedVersion = c.budgetVersion(category.id);
     final initialText = current == null
         ? ''
         : MoneyCodec.toDecimalString(current);
@@ -96,6 +95,7 @@ class _BudgetsPageState extends State<BudgetsPage> {
     final operationId = FinanceController.newId();
     var future = true;
     var busy = false;
+    var stale = false;
     String? error;
     await showDialog<void>(
       context: context,
@@ -124,7 +124,7 @@ class _BudgetsPageState extends State<BudgetsPage> {
                         ),
                         decoration: InputDecoration(
                           labelText: 'Monthly limit',
-                          prefixText: '${c.state.currencyCode} ',
+                          prefixText: '$currency ',
                         ),
                         validator: (v) {
                           try {
@@ -139,18 +139,10 @@ class _BudgetsPageState extends State<BudgetsPage> {
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
                         value: future,
-                        title: const Text('Repeat in future months'),
-                        subtitle: Text(
-                          future
-                              ? 'This month and future months'
-                              : 'This month only',
-                        ),
+                        title: const Text('Repeat monthly'),
                         onChanged: busy
                             ? null
                             : (value) => update(() => future = value),
-                      ),
-                      const Text(
-                        'Spending starts fresh each month. No rollover.',
                       ),
                       if (error != null)
                         Padding(
@@ -167,6 +159,31 @@ class _BudgetsPageState extends State<BudgetsPage> {
                 ),
               ),
               actions: [
+                if (stale)
+                  TextButton(
+                    onPressed: busy
+                        ? null
+                        : () async {
+                            if (!await confirmReloadDraft(context) ||
+                                !context.mounted) {
+                              return;
+                            }
+                            final latest = c.state.effectiveBudgetLimitForMonth(
+                              category.id,
+                              month,
+                            );
+                            update(() {
+                              expectedVersion = c.budgetVersion(category.id);
+                              text.text = latest == null
+                                  ? ''
+                                  : MoneyCodec.toDecimalString(latest);
+                              future = true;
+                              stale = false;
+                              error = null;
+                            });
+                          },
+                    child: const Text('Review latest details'),
+                  ),
                 TextButton(
                   onPressed: busy ? null : () => Navigator.pop(context),
                   child: const Text('Cancel'),
@@ -182,19 +199,26 @@ class _BudgetsPageState extends State<BudgetsPage> {
                           });
                           try {
                             await c.setBudget(
+                              currencyCode: currency,
                               operationId: operationId,
                               categoryId: category.id,
                               month: month,
                               limit: MoneyCodec.parseMinorUnits(text.text),
                               futureMonths: future,
+                              expectedVersion: expectedVersion,
                             );
-                            if (context.mounted) Navigator.pop(context);
-                          } catch (_) {
+                            if (context.mounted) {
+                              showSaved(context);
+                              Navigator.pop(context);
+                            }
+                          } catch (e) {
                             if (context.mounted) {
                               update(() {
                                 busy = false;
-                                error =
-                                    'Could not save. Your limit is still here.';
+                                stale =
+                                    e is DomainValidationException &&
+                                    e.code == 'stale_edit';
+                                error = failureText(e);
                               });
                             }
                           }
@@ -275,12 +299,15 @@ class _BudgetsPageState extends State<BudgetsPage> {
                               operationId: operationId,
                               name: text.text,
                             );
-                            if (context.mounted) Navigator.pop(context);
+                            if (context.mounted) {
+                              showSaved(context);
+                              Navigator.pop(context);
+                            }
                           } catch (_) {
                             if (context.mounted) {
                               update(() {
                                 busy = false;
-                                error = 'Could not save. Please try again.';
+                                error = 'Save failed · Retry';
                               });
                             }
                           }
@@ -344,9 +371,6 @@ class _BudgetsPageState extends State<BudgetsPage> {
               ],
             ),
             const SizedBox(height: 16),
-            const Text(
-              'A little direction for everyday spending. Going over never blocks an entry.',
-            ),
             const SizedBox(height: 24),
             for (final cat in categories)
               Padding(
@@ -405,7 +429,25 @@ class _BudgetCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(category.name, style: Theme.of(context).textTheme.titleLarge),
+          Row(
+            children: [
+              HisaabEmblem(
+                category.id == 'cat_food'
+                    ? Icons.restaurant_rounded
+                    : category.id == 'cat_shopping'
+                    ? Icons.shopping_bag_outlined
+                    : Icons.category_outlined,
+                size: 42,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  category.name,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 12),
           Text(
             '${money(controller, spent)} spent',
@@ -416,12 +458,10 @@ class _BudgetCard extends StatelessWidget {
             Text('Limit · ${money(controller, limit)}'),
             const SizedBox(height: 12),
             if (!controller.hideAmounts)
-              LinearProgressIndicator(
+              HisaabProgress(
                 value: progress,
                 color: color,
-                minHeight: 8,
-                borderRadius: BorderRadius.circular(8),
-                semanticsLabel: '${category.name} spending progress',
+                label: '${category.name} spending progress',
               ),
             const SizedBox(height: 8),
             Text(

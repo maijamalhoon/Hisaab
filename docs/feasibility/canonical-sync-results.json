@@ -1,0 +1,82 @@
+{
+  "checkedAt": "2026-12-03T14:24:20.940Z",
+  "results": [
+    {
+      "name": "anonymous and direct financial mutation denied",
+      "status": "PASS"
+    },
+    {
+      "name": "live own-session read and cross-account isolation",
+      "status": "PASS"
+    },
+    {
+      "name": "atomic commit, lost acknowledgment identity and stale cursor",
+      "status": "PASS"
+    },
+    {
+      "name": "compiled shared engine validates refunds, splits, correction and exact int64",
+      "status": "PASS"
+    },
+    {
+      "pilotRoundTripMs": 379,
+      "limitation": "Local sequential PostgreSQL, not hosted concurrent capacity proof"
+    },
+    {
+      "name": "50 isolated users survive canonical read/commit round trips",
+      "status": "PASS"
+    },
+    {
+      "name": "delete immediately revokes all sessions; purge waits 30 days and keeps tombstone",
+      "status": "PASS"
+    },
+    {
+      "name": "expired, mismatched and revoked sessions fail even with a valid user ID",
+      "status": "PASS"
+    },
+    {
+      "restoreDurationMs": 73,
+      "checkpoint": "2026-12-03T14:24:05.284Z",
+      "archiveBytes": 3806,
+      "rawSnapshotBytes": 59486,
+      "estimatedThirtyDayUploadBytesAt15Minutes": 10961280,
+      "estimatedThirtyDayDatabasePayloadBytesAt15Minutes": 171319680,
+      "capacityLimitation": "Synthetic sparse data; excludes SQL/protocol overhead, storage readback, normal sync, photos at pilot scale and retries. Compression occurs after the database query.",
+      "recoveryNegativeControls": [
+        "occupied target",
+        "missing/stale epoch",
+        "future/stale checkpoint",
+        "unmapped identity rollback",
+        "tamper",
+        "wrong key"
+      ],
+      "limitation": "Local synthetic recovery; off-site scheduler/retention and hosted identity restoration require a deployed drill."
+    },
+    {
+      "name": "encrypted independent snapshot restores exact projections and receipts with revocations applied",
+      "status": "PASS"
+    },
+    {
+      "incrementalCapture": {
+        "unchangedProtocolBytes": 3672,
+        "unchangedOwners": 50,
+        "changedOwnerAfterReview": 1,
+        "concurrency": "separate PostgreSQL connection committed after metadata read"
+      }
+    },
+    {
+      "name": "changed-owner backups capture receipt-only review and a consistent concurrent-write snapshot",
+      "status": "PASS"
+    },
+    {
+      "name": "segmented checkpoint restores exact history and receipts with independent revocation and fresh epoch",
+      "status": "PASS"
+    },
+    {
+      "name": "recovery cancellation disconnects a running PostgreSQL query and rolls back its transaction",
+      "status": "PASS"
+    }
+  ],
+  "limitations": [
+    "Synthetic local PostgreSQL/auth tables. Hosted Edge transport, real JWT/provider delivery, two physical phones, service restore timing and backup retention remain separate gates."
+  ]
+}

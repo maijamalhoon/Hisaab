@@ -1,0 +1,14 @@
+project_id = "dbabgqndqrfsjusljmmo"
+
+[functions.finance-sync]
+verify_jwt = true
+
+# The official CLI resolves only these private child-environment references.
+# No secret values or operator database credentials belong in this file.
+[edge_runtime.secrets]
+HISAAB_JOURNAL_DRIVER = "env(HISAAB_JOURNAL_DRIVER)"
+HISAAB_CONTROL_ENDPOINT = "env(HISAAB_CONTROL_ENDPOINT)"
+HISAAB_CONTROL_REGISTRY_ID = "env(HISAAB_CONTROL_REGISTRY_ID)"
+HISAAB_RECOVERY_ID = "env(HISAAB_RECOVERY_ID)"
+HISAAB_JOURNAL_CONTROL_TOKEN = "env(HISAAB_JOURNAL_CONTROL_TOKEN)"
+HISAAB_REVOCATION_KEY = "env(HISAAB_REVOCATION_KEY)"

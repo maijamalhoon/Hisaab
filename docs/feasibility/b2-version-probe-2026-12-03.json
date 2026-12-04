@@ -1,0 +1,29 @@
+{
+  "accountId": "69a1f9a5824a",
+  "bucketId": "56292af1efb93aa5a822041a",
+  "createdAtUtc": "2026-12-03T10:15:09.330Z",
+  "fileName": "hisaab/dbabgqndqrfsjusljmmo/snapshots/1796292909329-9c8afdbb-12f7-46d0-b884-f0670498c3e0.hisaab-service",
+  "ciphertextBytes": 142,
+  "ciphertextSha256": "b8d0b858de8806e77b6673d99c68b8fefdf66d0f0ee3581241a53397a27a3a37",
+  "uploadedVersions": 2,
+  "hideMarkersCreated": 1,
+  "exactIdReadbackAfterHiding": true,
+  "authenticatedAesGcmDecryption": true,
+  "exactVersionsDeleted": 3,
+  "completeNameInventoryVerifiedAbsent": true,
+  "subsequentWholeFinancialPrefixInventory": {"upload": 0, "hide": 0, "start": 0},
+  "financialDataUploaded": false,
+  "productionHeadPublished": false,
+  "limits": {
+    "notProviderPhysicalCopyErasureProof": true,
+    "notThirtyDayLifecycleEvidence": true,
+    "notScheduledRecoveryOrRestoreDrill": true
+  },
+  "earlierAttempt": {
+    "atUtc": "2026-12-03T10:14:27.214Z",
+    "stoppedBeforeUploadHttpRequest": true,
+    "cause": "Documented provider-issued upload URL also contains bucket/session path suffix",
+    "pendingIntentPreserved": true,
+    "laterAllVersionInventoryConfirmsNoRemainingFiles": true
+  }
+}

@@ -4,13 +4,15 @@ Future<void> billForm(
   BuildContext context,
   FinanceController controller, {
   String? billId,
+  LedgerEntry? correction,
 }) => showModalBottomSheet<void>(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
   isDismissible: false,
   enableDrag: false,
-  builder: (_) => _ObligationForm(controller, billId: billId),
+  builder: (_) =>
+      _ObligationForm(controller, billId: billId, correction: correction),
 );
 
 Future<void> openingDebtForm(
@@ -29,14 +31,22 @@ Future<void> openingDebtForm(
 /// Creation and payment use separate validated commands, with a shared draft
 /// layout and review. No money is written when opening or reviewing the form.
 class _ObligationForm extends StatefulWidget {
-  const _ObligationForm(this.controller, {this.billId, this.personId});
+  const _ObligationForm(
+    this.controller, {
+    this.billId,
+    this.personId,
+    this.correction,
+  });
   final FinanceController controller;
   final String? billId, personId;
+  final LedgerEntry? correction;
   @override
   State<_ObligationForm> createState() => _ObligationFormState();
 }
 
 class _ObligationFormState extends State<_ObligationForm> {
+  late final String _currency;
+  late final String _initialTitle;
   final _operationId = FinanceController.newId();
   final _form = GlobalKey<FormState>();
   final _title = TextEditingController();
@@ -49,7 +59,22 @@ class _ObligationFormState extends State<_ObligationForm> {
   bool get _payment => widget.billId != null;
   bool get _opening => widget.personId != null;
   FinanceController get c => widget.controller;
-  String get _heading => _payment
+  BigInt get _remaining =>
+      (c.state.obligations[widget.billId]?.remainingMinor ?? BigInt.zero) +
+      (widget.correction?.amountMinor ?? BigInt.zero);
+  String? get _referenceError {
+    if (_payment && !c.state.obligations.containsKey(widget.billId)) {
+      return 'Bill unavailable';
+    }
+    if (_opening && c.state.people[widget.personId]?.archived != false) {
+      return 'Person unavailable or archived';
+    }
+    return null;
+  }
+
+  String get _heading => widget.correction != null
+      ? 'Correct bill payment'
+      : _payment
       ? 'Record bill payment'
       : _opening
       ? 'Existing debt'
@@ -58,10 +83,21 @@ class _ObligationFormState extends State<_ObligationForm> {
   @override
   void initState() {
     super.initState();
+    _currency = c.state.currencyCode;
+    _initialTitle = c.state.obligations[widget.billId]?.title ?? '';
+    final original = widget.correction;
+    if (original != null) {
+      _amount.text = MoneyCodec.toDecimalString(original.amountMinor);
+      _date = original.effectiveDate;
+    }
     _account = c.state.accounts.values
         .where((a) => !a.archived)
         .firstOrNull
         ?.id;
+    if (original?.accountId != null &&
+        c.state.accounts[original!.accountId]?.archived == false) {
+      _account = original.accountId;
+    }
   }
 
   @override
@@ -72,8 +108,16 @@ class _ObligationFormState extends State<_ObligationForm> {
   }
 
   Future<void> _save() async {
+    if (_referenceError != null) {
+      setState(() => _error = _referenceError);
+      return;
+    }
     if (!_form.currentState!.validate()) return;
     final amount = MoneyCodec.parseMinorUnits(_amount.text);
+    final reviewedState = c.state;
+    final accountId = _account;
+    final categoryId = _category;
+    final remaining = _remaining;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -84,18 +128,15 @@ class _ObligationFormState extends State<_ObligationForm> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                MoneyCodec.format(
-                  amount,
-                  spec: CurrencySpec.byCode(c.state.currencyCode),
-                ),
+                MoneyCodec.format(amount, spec: CurrencySpec.byCode(_currency)),
                 style: Theme.of(context).textTheme.headlineMedium,
               ),
               const SizedBox(height: 16),
               Text(
                 _payment
-                    ? c.state.obligations[widget.billId]!.title
+                    ? reviewedState.obligations[widget.billId]!.title
                     : _opening
-                    ? c.state.people[widget.personId]!.name
+                    ? reviewedState.people[widget.personId]!.name
                     : _title.text.trim(),
               ),
               if (_opening)
@@ -105,21 +146,14 @@ class _ObligationFormState extends State<_ObligationForm> {
                       : 'You owe them',
                 ),
               if (_payment) ...[
-                Text('From · ${c.state.accounts[_account]!.name}'),
+                Text('From · ${reviewedState.accounts[accountId]!.name}'),
                 Text(
-                  'Remaining · ${MoneyCodec.format(c.state.obligations[widget.billId]!.remainingMinor - amount, spec: CurrencySpec.byCode(c.state.currencyCode))}',
+                  'Remaining · ${MoneyCodec.format(remaining - amount, spec: CurrencySpec.byCode(_currency))}',
                 ),
               ],
-              Text('Date · $_date'),
+              Text('Date · ${friendlyDate(context, _date)}'),
               if (!_payment && _dueDate != null) Text('Due · $_dueDate'),
               const SizedBox(height: 12),
-              Text(
-                _payment
-                    ? 'Records money you already paid. This does not send a payment.'
-                    : _opening
-                    ? 'Your account balances stay unchanged.'
-                    : 'No money leaves your accounts yet. Spending counts as you pay.',
-              ),
             ],
           ),
         ),
@@ -143,14 +177,17 @@ class _ObligationFormState extends State<_ObligationForm> {
     try {
       if (_payment) {
         await c.payBill(
+          currencyCode: _currency,
           operationId: _operationId,
           billId: widget.billId!,
-          accountId: _account!,
+          correctionEntryId: widget.correction?.id,
+          accountId: accountId!,
           amount: amount,
           date: _date,
         );
       } else if (_opening) {
         await c.addOpeningDebt(
+          currencyCode: _currency,
           operationId: _operationId,
           personId: widget.personId!,
           direction: _direction,
@@ -161,19 +198,18 @@ class _ObligationFormState extends State<_ObligationForm> {
         );
       } else {
         await c.addBill(
+          currencyCode: _currency,
           operationId: _operationId,
           title: _title.text.trim(),
           amount: amount,
           date: _date,
           dueDate: _dueDate,
-          categoryId: _category,
+          categoryId: categoryId,
         );
       }
       unawaited(touchFeedback(enabled: c.hapticsEnabled, saved: true));
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Saved on this device')));
+        showSaved(context);
         Navigator.pop(context);
       }
     } catch (error) {
@@ -186,172 +222,190 @@ class _ObligationFormState extends State<_ObligationForm> {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: c,
-    builder: (context, _) => _FormLayout(
-      title: _heading,
-      busy: _busy,
-      dirty: () =>
-          _amount.text.isNotEmpty || _title.text.isNotEmpty || _dueDate != null,
-      children: [
-        if (_payment) ...[
-          Text(
-            c.state.obligations[widget.billId]!.title,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          Text(
-            '${money(c, c.state.obligations[widget.billId]!.remainingMinor)} remaining',
-          ),
-          const SizedBox(height: 16),
-        ],
-        Form(
-          key: _form,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (!_payment) ...[
-                if (_opening) ...[
-                  DropdownButtonFormField<ObligationDirection>(
-                    isExpanded: true,
-                    initialValue: _direction,
-                    decoration: const InputDecoration(
-                      labelText: 'Who owes whom?',
+    builder: (context, _) {
+      if (_account != null && c.state.accounts[_account]?.archived != false) {
+        _account = null;
+        _error = 'Account changed · Choose again';
+      }
+      if (_category != null &&
+          c.state.categories[_category]?.archived != false) {
+        _category = null;
+        _error = 'Category changed · Choose again';
+      }
+      return _FormLayout(
+        title: _heading,
+        busy: _busy,
+        dirty: () =>
+            _amount.text.isNotEmpty ||
+            _title.text.isNotEmpty ||
+            _dueDate != null,
+        children: [
+          if (_payment) ...[
+            Text(
+              c.state.obligations[widget.billId]?.title ?? _initialTitle,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            if (_referenceError == null)
+              Text('${money(c, _remaining)} remaining'),
+            const SizedBox(height: 16),
+          ],
+          Form(
+            key: _form,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (!_payment) ...[
+                  if (_opening) ...[
+                    DropdownButtonFormField<ObligationDirection>(
+                      isExpanded: true,
+                      initialValue: _direction,
+                      decoration: const InputDecoration(
+                        labelText: 'Who owes whom?',
+                      ),
+                      items: const [
+                        DropdownMenuItem(
+                          value: ObligationDirection.receivable,
+                          child: Text('They owe me'),
+                        ),
+                        DropdownMenuItem(
+                          value: ObligationDirection.payable,
+                          child: Text('I owe them'),
+                        ),
+                      ],
+                      onChanged: _busy
+                          ? null
+                          : (v) => setState(() => _direction = v!),
                     ),
-                    items: const [
-                      DropdownMenuItem(
-                        value: ObligationDirection.receivable,
-                        child: Text('They owe me'),
-                      ),
-                      DropdownMenuItem(
-                        value: ObligationDirection.payable,
-                        child: Text('I owe them'),
-                      ),
-                    ],
-                    onChanged: _busy
-                        ? null
-                        : (v) => setState(() => _direction = v!),
+                    const SizedBox(height: 14),
+                  ],
+                  TextFormField(
+                    key: const Key('obligation-title'),
+                    controller: _title,
+                    maxLength: 120,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: InputDecoration(
+                      labelText: _opening ? 'Note (optional)' : 'Bill name',
+                      counterText: '',
+                    ),
+                    validator: (v) => !_opening && (v ?? '').trim().isEmpty
+                        ? 'Give this bill a name.'
+                        : null,
                   ),
                   const SizedBox(height: 14),
                 ],
                 TextFormField(
-                  key: const Key('obligation-title'),
-                  controller: _title,
-                  maxLength: 120,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: InputDecoration(
-                    labelText: _opening ? 'Note (optional)' : 'Bill name',
-                    counterText: '',
+                  key: const Key('obligation-amount'),
+                  controller: _amount,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
                   ),
-                  validator: (v) => !_opening && (v ?? '').trim().isEmpty
-                      ? 'Give this bill a name.'
-                      : null,
+                  decoration: InputDecoration(
+                    labelText: _payment ? 'Amount paid' : 'Amount',
+                    prefixText: '$_currency ',
+                  ),
+                  validator: (v) {
+                    final error = _amountError(v);
+                    if (error != null) return error;
+                    return _payment &&
+                            MoneyCodec.parseMinorUnits(v!) > _remaining
+                        ? 'Exceeds remaining bill'
+                        : null;
+                  },
                 ),
                 const SizedBox(height: 14),
-              ],
-              TextFormField(
-                key: const Key('obligation-amount'),
-                controller: _amount,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                decoration: InputDecoration(
-                  labelText: _payment ? 'Amount paid' : 'Amount',
-                  prefixText: '${c.state.currencyCode} ',
-                ),
-                validator: (v) {
-                  final error = _amountError(v);
-                  if (error != null) return error;
-                  return _payment &&
-                          MoneyCodec.parseMinorUnits(v!) >
-                              c.state.obligations[widget.billId]!.remainingMinor
-                      ? 'More than the remaining bill. Check the amount.'
-                      : null;
-                },
-              ),
-              const SizedBox(height: 14),
-              if (_payment)
-                DropdownButtonFormField<String>(
-                  initialValue: _account,
-                  decoration: const InputDecoration(labelText: 'Paid from'),
-                  isExpanded: true,
-                  items: [
-                    for (final a in c.state.accounts.values.where(
-                      (a) => !a.archived,
-                    ))
-                      DropdownMenuItem(value: a.id, child: Text(a.name)),
-                  ],
-                  onChanged: _busy ? null : (v) => setState(() => _account = v),
-                  validator: (v) =>
-                      v == null ? 'Add an account in Money first.' : null,
-                ),
-              if (!_payment && !_opening)
-                DropdownButtonFormField<String>(
-                  initialValue: _category,
-                  isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Spending category',
+                if (_payment)
+                  DropdownButtonFormField<String>(
+                    initialValue: _account,
+                    decoration: const InputDecoration(labelText: 'Paid from'),
+                    isExpanded: true,
+                    items: [
+                      for (final a in c.state.accounts.values.where(
+                        (a) => !a.archived,
+                      ))
+                        DropdownMenuItem(value: a.id, child: Text(a.name)),
+                    ],
+                    onChanged: _busy
+                        ? null
+                        : (v) => setState(() => _account = v),
+                    validator: (v) =>
+                        v == null ? 'Add an account in Money first.' : null,
                   ),
-                  items: [
-                    const DropdownMenuItem(
-                      value: null,
-                      child: Text('Uncategorized'),
+                if (!_payment && !_opening)
+                  DropdownButtonFormField<String>(
+                    initialValue: _category,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Spending category',
                     ),
-                    for (final category in c.state.categories.values.where(
-                      (cat) => !cat.archived,
-                    ))
-                      DropdownMenuItem(
-                        value: category.id,
-                        child: Text(category.name),
+                    items: [
+                      const DropdownMenuItem(
+                        value: null,
+                        child: Text('Uncategorized'),
                       ),
-                  ],
-                  onChanged: _busy
-                      ? null
-                      : (v) => setState(() => _category = v),
-                ),
-              const SizedBox(height: 8),
-              _DateField(
-                date: _date,
-                onChanged: (v) => setState(() => _date = v),
-              ),
-              if (!_payment)
-                TextButton.icon(
-                  icon: const Icon(Icons.event_outlined),
-                  label: Text(
-                    _dueDate == null
-                        ? 'Add due date (optional)'
-                        : 'Due · $_dueDate',
+                      for (final category in c.state.categories.values.where(
+                        (cat) => !cat.archived,
+                      ))
+                        DropdownMenuItem(
+                          value: category.id,
+                          child: Text(category.name),
+                        ),
+                    ],
+                    onChanged: _busy
+                        ? null
+                        : (v) => setState(() => _category = v),
                   ),
-                  onPressed: _busy
-                      ? null
-                      : () async {
-                          final date = await showDatePicker(
-                            context: context,
-                            initialDate: DateTime.parse(_dueDate ?? _date),
-                            firstDate: DateTime(1900),
-                            lastDate: DateTime(2100, 12, 31),
-                          );
-                          if (date != null && mounted) {
-                            setState(
-                              () => _dueDate = date.toIso8601String().substring(
-                                0,
-                                10,
-                              ),
+                const SizedBox(height: 8),
+                _DateField(
+                  date: _date,
+                  onChanged: (v) => setState(() => _date = v),
+                ),
+                if (!_payment)
+                  TextButton.icon(
+                    icon: const Icon(Icons.event_outlined),
+                    label: Text(
+                      _dueDate == null
+                          ? 'Add due date (optional)'
+                          : 'Due · $_dueDate',
+                    ),
+                    onPressed: _busy
+                        ? null
+                        : () async {
+                            final date = await showDatePicker(
+                              context: context,
+                              initialDate: DateTime.parse(_dueDate ?? _date),
+                              firstDate: DateTime(1900),
+                              lastDate: DateTime(2100, 12, 31),
                             );
-                          }
-                        },
-                ),
-              if (_dueDate != null && !_payment)
-                TextButton(
-                  onPressed: _busy
-                      ? null
-                      : () => setState(() => _dueDate = null),
-                  child: const Text('Remove due date'),
-                ),
-            ],
+                            if (date != null && mounted) {
+                              setState(
+                                () => _dueDate = date
+                                    .toIso8601String()
+                                    .substring(0, 10),
+                              );
+                            }
+                          },
+                  ),
+                if (_dueDate != null && !_payment)
+                  TextButton(
+                    onPressed: _busy
+                        ? null
+                        : () => setState(() => _dueDate = null),
+                    child: const Text('Remove due date'),
+                  ),
+              ],
+            ),
           ),
-        ),
-        if (_error != null) _ErrorText(_error!),
-        const SizedBox(height: 16),
-        SaveButton(busy: _busy, label: 'Review entry', onPressed: _save),
-      ],
-    ),
+          if (_error != null && _error != _referenceError) _ErrorText(_error!),
+          if (_referenceError != null) _ErrorText(_referenceError!),
+          const SizedBox(height: 16),
+          SaveButton(
+            busy: _busy,
+            enabled: _referenceError == null,
+            label: 'Review entry',
+            onPressed: _save,
+          ),
+        ],
+      );
+    },
   );
 }

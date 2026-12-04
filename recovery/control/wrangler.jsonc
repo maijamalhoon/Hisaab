@@ -1,0 +1,24 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "hisaab-control",
+  "main": "worker.mjs",
+  "account_id": "02a0dd5f376c0c84afe56d588b826fe3",
+  "compatibility_date": "2026-12-03",
+  "workers_dev": true,
+  "preview_urls": false,
+  "send_metrics": false,
+  "observability": { "enabled": false },
+  "triggers": { "crons": [] },
+  "vars": {
+    "HISAAB_RECOVERY_ID": "dbabgqndqrfsjusljmmo",
+    "HISAAB_REGISTRY_ID": "656a2090-8e8a-440e-83a9-cf3127cc5a66",
+    "HISAAB_HEALTH_MONITOR_ENABLED": "false"
+  },
+  "d1_databases": [
+    {
+      "binding": "CONTROL_DB",
+      "database_name": "hisaab-independent-control",
+      "database_id": "52a343bf-e1a5-4d48-82d4-bd0e59fdbd4e"
+    }
+  ]
+}

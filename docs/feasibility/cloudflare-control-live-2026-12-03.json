@@ -1,0 +1,58 @@
+{
+  "observedOn": "2026-12-03",
+  "accountId": "02a0dd5f376c0c84afe56d588b826fe3",
+  "plan": "Free",
+  "worker": "hisaab-control",
+  "endpoint": "https://hisaab-control.jamalarain186.workers.dev",
+  "databaseId": "52a343bf-e1a5-4d48-82d4-bd0e59fdbd4e",
+  "registryId": "656a2090-8e8a-440e-83a9-cf3127cc5a66",
+  "initialWorkerVersionId": "2bd2158f-f00c-4bbd-ba9a-0781d315d7be",
+  "activeVersionPrefixAfterSecretInstall": "f3db5ea7",
+  "timedReferenceWorkerVersionId": "3f15961e-afb0-48b7-b3fe-d75a4d69d869",
+  "timedReferenceSourceCheckpoint": "3ea2da0",
+  "timedReferenceLiveProbeAtUtc": "2026-12-03T10:24:44.239Z",
+  "deployedWorkerSourceCheckpoint": "fd17a42cbb8b4f64f4033c9f1871d4a479acd957",
+  "schemaReadback": {
+    "beforeSchemaUserTables": 0,
+    "registryRowsBeforeInitialization": 0,
+    "controlRowsBeforeInitialization": 0,
+    "tables": 2,
+    "immutabilityTriggers": 4,
+    "servedByPrimary": true,
+    "servedByRegion": "APAC",
+    "servedByColo": "SIN"
+  },
+  "authenticatedProbe": {
+    "atUtc": "2026-12-03T10:03:42.405Z",
+    "roles": ["edge", "archive", "monitor", "operator"],
+    "journalReady": true,
+    "revocations": 0,
+    "checks": [
+      "encrypted-reference-readback",
+      "duplicate-create-rejected",
+      "stale-delete-rejected",
+      "monitor-write-denied",
+      "edge-reference-denied",
+      "wrong-registry-fails-closed",
+      "disposable-probe-removed"
+    ],
+    "financialDataUploaded": false
+  },
+  "dashboardMetrics": {
+    "window": "Last 24 hours; initial live synthetic setup requests only",
+    "requests": 22,
+    "runtimeErrors": 0,
+    "cpuLimitExceeded": 0,
+    "cpuTimeMs": {"p50": 1.22, "p90": 2.122, "p99": 2.76, "p999": 2.76},
+    "wallTimeMsDisplayed": {"p50": 102, "p90": 217, "p99": 311},
+    "memoryBytes": {"p50": 1666908, "p90": 2006971, "p99": 2024092},
+    "requestColo": "KHI"
+  },
+  "limits": {
+    "notPilotLoadOrCapacityProof": true,
+    "noHostedQuotaExhaustionTest": true,
+    "noB2ArchivePublication": true,
+    "noScheduledBackupOrIndependentMonitor": true,
+    "noAchievedRecoveryOrRetentionGate": true
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "checkedAt": "2026-12-03T15:17:22.245Z",
+  "sourceBaseCommit": "003b9aab6f93cb216533de5e094e579cc15f7373",
+  "runtime": "v26.14.0",
+  "postgresVersion": "17.12",
+  "fixture": {
+    "owners": 1,
+    "unique120pxPhotos": 1,
+    "photoOccurrences": 2,
+    "photoDataUrlBytes": 57882,
+    "startingMinor": "9007199254740993"
+  },
+  "measurements": {
+    "legacyFull": {
+      "jsonBytes": 116880,
+      "postgresSocketBytes": 117159,
+      "milliseconds": 4.058
+    },
+    "computeWithoutPhotos": {
+      "jsonBytes": 1120,
+      "postgresSocketBytes": 1399,
+      "milliseconds": 1.961
+    },
+    "fullWire": {
+      "jsonBytes": 1361,
+      "postgresSocketBytes": 1644,
+      "milliseconds": 1.827
+    },
+    "onePrivatePhoto": {
+      "jsonBytes": 57998,
+      "postgresSocketBytes": 58150,
+      "milliseconds": 4.479
+    },
+    "delta": {
+      "jsonBytes": 1135,
+      "postgresSocketBytes": 1386,
+      "milliseconds": 2.227
+    },
+    "unchanged": {
+      "jsonBytes": 148,
+      "postgresSocketBytes": 307,
+      "milliseconds": 1.788
+    }
+  },
+  "checks": {
+    "postgresContractGroups": 5,
+    "collectionTransformations": 300,
+    "retainedDeltaRows": 128,
+    "retainedDeltaBytes": 128644
+  },
+  "bounds": {
+    "deltaRowsPerOwner": 128,
+    "deltaStoredBytesPerOwner": 2097152,
+    "maxDeltaResponseBytes": 1048576,
+    "eligibleDeltaAgeHours": 24,
+    "clientCacheBytes": 12582912,
+    "photoBatch": 8,
+    "clientPhotoVersions": 2048
+  },
+  "limitations": [
+    "Synthetic local PostgreSQL fixture; socket reads include SET ROLE/RESET ROLE overhead and no TLS/HTTP overhead.",
+    "One cold observation per operation; not hosted capacity, Edge CPU or phone timing.",
+    "Authoritative snapshots and recovery archives retain complete inline photos; only transport/cache uses versions.",
+    "Derived server cache and bounded delta storage must be included in the pilot storage budget."
+  ],
+  "hostedDeployed": false,
+  "sourceFingerprintPolicy": "SHA-256 of UTF-8 source normalized to LF",
+  "fingerprints": {
+    "supabase/migrations/20261203135220_versioned_sync_wire.sql": "773044b8fa269b55f109c539bf553d9b1748f12daab64d49bd30fbf5c03f7d35",
+    "supabase/functions/finance-sync/index.ts": "84ec5e0f01954d760e0c89b593b34f2bcf2d4c8b9257ba377d599e62a3df1532",
+    "supabase/functions/finance-sync/admission.ts": "168362c3acfaef1b006e4124eaf117f990ef58a77bb2e3e04da2ef886b8caa61",
+    "app/lib/sync/versioned_transport.dart": "6fcbbe19fb6d8f4c02f2ee94b4db5f5d89357bc2bfb929bc1555a69f2e92c800",
+    "app/lib/sync/canonical_sync.dart": "6e983a9f877a6dc1d8ad55ff192aae340e4acabb258973be3cac139174319a43",
+    "app/lib/data/local_database.dart": "332cde2197d94ebd6ff4e918a25f81935cd35b5e71140ec2e85953fda628c14e",
+    "supabase/operations/incremental_backup.mjs": "d11c91a2578cf6e50b53be17a64d0353bedfda625d0b25783dc2a3594c6c9a1f",
+    "supabase/operations/service_backup.mjs": "61a2adfe85f804960664a127315c43cb8ab5db70757df7f32a123a0b2fbc05a0"
+  }
+}

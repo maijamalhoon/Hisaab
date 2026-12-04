@@ -4,6 +4,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+abstract interface class GoogleAccess {
+  Future<void> signInGoogle();
+}
+
+class AccountIdentityMismatch implements Exception {}
+
 abstract interface class AccountAccess {
   String? get userId;
   Stream<String?> get identities;
@@ -48,7 +54,7 @@ class ProtectedPkceStorage extends GotrueAsyncStorage {
       ProtectedSessionStorage.store.delete(key: 'hisaab.pkce.$key');
 }
 
-class SupabaseAccountAccess implements AccountAccess {
+class SupabaseAccountAccess implements AccountAccess, GoogleAccess {
   SupabaseAccountAccess(this.client);
   final SupabaseClient client;
   @override
@@ -71,23 +77,31 @@ class SupabaseAccountAccess implements AccountAccess {
   }
 
   @override
+  Future<void> signInGoogle() async {
+    final launched = await client.auth.signInWithOAuth(
+      OAuthProvider.google,
+      redirectTo: 'app.hisaab.mobile://auth/callback',
+    );
+    if (!launched) throw StateError('Google sign-in could not open.');
+  }
+
+  @override
   Future<void> signOut() => client.auth.signOut(scope: SignOutScope.local);
 }
 
 String accessError(Object error) {
+  if (error is AccountIdentityMismatch) return 'Use the same Hisaab account';
   if (error is AuthException) {
     return switch (error.code) {
-      'otp_expired' =>
-        'That code expired or is incorrect. Try again or request a new one.',
-      'over_email_send_rate_limit' || 'over_request_rate_limit' =>
-        'Too many attempts. Wait before trying again.',
+      'otp_expired' => 'Code invalid or expired',
+      'over_email_send_rate_limit' ||
+      'over_request_rate_limit' => 'Too many attempts · Try later',
       'email_address_not_authorized' ||
-      'email_address_not_authorized_for_email_provider' =>
-        'Email delivery is not ready for this address yet.',
-      _ => 'Sign-in could not finish. Check your connection and try again.',
+      'email_address_not_authorized_for_email_provider' => 'Email unavailable',
+      _ => 'Sign-in failed · Retry',
     };
   }
-  return 'Could not connect. Your records have not been changed.';
+  return 'Connection failed';
 }
 
 /// A complete OTP is submitted once per attempt. Changing it permits a retry;

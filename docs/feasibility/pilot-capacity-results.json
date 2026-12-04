@@ -1,0 +1,297 @@
+{
+  "checkedAt": "2026-12-02T14:15:25.625Z",
+  "sourceBaseCommit": "1686361b466fc8275e893d5c68e2b02d4dcf6a14",
+  "runtime": "Node 24.21.0, PostgreSQL 17.12, synthetic local fixture",
+  "results": [
+    {
+      "name": "light",
+      "movementsPerUser": 30,
+      "peoplePerUser": 3,
+      "photosPerUser": 0,
+      "users": 50,
+      "operationsPerUser": 37,
+      "databaseBytes": 851968,
+      "captureProtocolBytes": 1110950,
+      "rawSnapshotBytes": 1112818,
+      "encryptedArchiveBytes": 117732,
+      "averageClientSnapshotBytes": 12997,
+      "incremental": {
+        "baseline": {
+          "status": "healthy",
+          "checkpoint": "2026-12-02T14:13:05.919Z",
+          "ageSeconds": 0,
+          "verifiedAt": "2026-12-02T14:13:05.919Z",
+          "expiresAt": "2026-12-31T14:13:05.919Z",
+          "objectKey": "hisaab/volume-changed/snapshots/1796220785919-6ee0e2d2-7e49-4969-9269-9bf653d8cfc4.hisaab-service",
+          "uploadedBytes": 228476,
+          "changedOwners": 50,
+          "reusedOwners": 0,
+          "expiredRemoved": 0,
+          "protocolBytes": 1114314,
+          "objectStoreBodyBytes": 457580,
+          "headRequests": 50
+        },
+        "unchanged": {
+          "status": "healthy",
+          "checkpoint": "2026-12-02T14:13:06.315Z",
+          "ageSeconds": 0,
+          "verifiedAt": "2026-12-02T14:13:06.315Z",
+          "expiresAt": "2026-12-31T14:13:06.315Z",
+          "objectKey": "hisaab/volume-changed/snapshots/1796220786315-a695961f-6170-4d58-8664-851d309f2e83.hisaab-service",
+          "uploadedBytes": 3851,
+          "changedOwners": 0,
+          "reusedOwners": 50,
+          "expiredRemoved": 0,
+          "protocolBytes": 3521,
+          "objectStoreBodyBytes": 12490,
+          "headRequests": 50
+        },
+        "changedOwner": {
+          "status": "healthy",
+          "checkpoint": "2026-12-02T14:13:06.338Z",
+          "ageSeconds": 0,
+          "verifiedAt": "2026-12-02T14:13:06.338Z",
+          "expiresAt": "2026-12-31T14:13:06.338Z",
+          "objectKey": "hisaab/volume-changed/snapshots/1796220786338-77e69445-8126-47c4-8111-e0fe8c4c48cc.hisaab-service",
+          "uploadedBytes": 8408,
+          "changedOwners": 1,
+          "reusedOwners": 49,
+          "expiredRemoved": 0,
+          "protocolBytes": 26326,
+          "objectStoreBodyBytes": 21610,
+          "headRequests": 50
+        },
+        "estimate": {
+          "days": 30,
+          "polls": 2880,
+          "changedOwnerCaptures": 3000,
+          "fullOwnerBaselines": 5,
+          "backupEgressGb": 0.084,
+          "combinedWithChangedClientSyncGb": 0.162,
+          "objectStoreBodyTrafficGb": 0.066,
+          "backupOnlyWithin5Gb": true
+        },
+        "metadataQuery": {
+          "executionMs": 2.05,
+          "indexes": [
+            "sync_receipts_pkey"
+          ]
+        }
+      },
+      "estimate": {
+        "backupIntervalMinutes": 15,
+        "days": 30,
+        "writesPerUserPerDay": 2,
+        "devicesPerUser": 2,
+        "backupEgressGb": 3.2,
+        "changedClientSyncEgressGb": 0.078,
+        "combinedLowerBoundGb": 3.278,
+        "archiveUploadPlusReadbackGb": 0.678,
+        "steadyStateArchiveRetentionGb": 0.328,
+        "backupOnlyWithin5Gb": true
+      }
+    },
+    {
+      "name": "established",
+      "movementsPerUser": 300,
+      "peoplePerUser": 10,
+      "photosPerUser": 2,
+      "users": 50,
+      "operationsPerUser": 314,
+      "databaseBytes": 13484032,
+      "captureProtocolBytes": 16053559,
+      "rawSnapshotBytes": 16064548,
+      "encryptedArchiveBytes": 6627839,
+      "averageClientSnapshotBytes": 243336,
+      "incremental": {
+        "baseline": {
+          "status": "healthy",
+          "checkpoint": "2026-12-02T14:13:25.346Z",
+          "ageSeconds": 0,
+          "verifiedAt": "2026-12-02T14:13:25.346Z",
+          "expiresAt": "2026-12-31T14:13:25.346Z",
+          "objectKey": "hisaab/volume-changed/snapshots/1796220805346-95668d4b-ed60-4f7d-b0a0-3e4fcba26dd5.hisaab-service",
+          "uploadedBytes": 6645014,
+          "changedOwners": 50,
+          "reusedOwners": 0,
+          "expiredRemoved": 0,
+          "protocolBytes": 16057023,
+          "objectStoreBodyBytes": 13290658,
+          "headRequests": 50
+        },
+        "unchanged": {
+          "status": "healthy",
+          "checkpoint": "2026-12-02T14:13:28.191Z",
+          "ageSeconds": 0,
+          "verifiedAt": "2026-12-02T14:13:28.191Z",
+          "expiresAt": "2026-12-31T14:13:28.191Z",
+          "objectKey": "hisaab/volume-changed/snapshots/1796220808191-35cb05b1-bd38-417d-96eb-60cb1cc7b349.hisaab-service",
+          "uploadedBytes": 4018,
+          "changedOwners": 0,
+          "reusedOwners": 50,
+          "expiredRemoved": 0,
+          "protocolBytes": 3621,
+          "objectStoreBodyBytes": 12991,
+          "headRequests": 50
+        },
+        "changedOwner": {
+          "status": "healthy",
+          "checkpoint": "2026-12-02T14:13:28.212Z",
+          "ageSeconds": 0,
+          "verifiedAt": "2026-12-02T14:13:28.212Z",
+          "expiresAt": "2026-12-31T14:13:28.212Z",
+          "objectKey": "hisaab/volume-changed/snapshots/1796220808212-4d2a7afa-1392-48cf-bf5c-3b6aa5d2f7e1.hisaab-service",
+          "uploadedBytes": 136949,
+          "changedOwners": 1,
+          "reusedOwners": 49,
+          "expiredRemoved": 0,
+          "protocolBytes": 325312,
+          "objectStoreBodyBytes": 278859,
+          "headRequests": 50
+        },
+        "estimate": {
+          "days": 30,
+          "polls": 2880,
+          "changedOwnerCaptures": 3000,
+          "fullOwnerBaselines": 5,
+          "backupEgressGb": 1.056,
+          "combinedWithChangedClientSyncGb": 2.516,
+          "objectStoreBodyTrafficGb": 0.901,
+          "backupOnlyWithin5Gb": true
+        },
+        "metadataQuery": {
+          "executionMs": 5.798,
+          "indexes": [
+            "sync_spaces_pkey",
+            "sync_receipts_pkey"
+          ]
+        }
+      },
+      "estimate": {
+        "backupIntervalMinutes": 15,
+        "days": 30,
+        "writesPerUserPerDay": 2,
+        "devicesPerUser": 2,
+        "backupEgressGb": 46.234,
+        "changedClientSyncEgressGb": 1.46,
+        "combinedLowerBoundGb": 47.694,
+        "archiveUploadPlusReadbackGb": 38.176,
+        "steadyStateArchiveRetentionGb": 18.452,
+        "backupOnlyWithin5Gb": false
+      }
+    },
+    {
+      "name": "photo-heavy",
+      "movementsPerUser": 1000,
+      "peoplePerUser": 20,
+      "photosPerUser": 11,
+      "users": 50,
+      "operationsPerUser": 1024,
+      "databaseBytes": 73613312,
+      "captureProtocolBytes": 67268311,
+      "rawSnapshotBytes": 67298046,
+      "encryptedArchiveBytes": 32505210,
+      "averageClientSnapshotBytes": 1091926,
+      "incremental": {
+        "baseline": {
+          "status": "healthy",
+          "checkpoint": "2026-12-02T14:15:13.419Z",
+          "ageSeconds": 0,
+          "verifiedAt": "2026-12-02T14:15:13.419Z",
+          "expiresAt": "2026-12-31T14:15:13.419Z",
+          "objectKey": "hisaab/volume-changed/snapshots/1796220913419-75a2a6bb-ee6d-4176-96eb-14a28ceeeb97.hisaab-service",
+          "uploadedBytes": 32554441,
+          "changedOwners": 50,
+          "reusedOwners": 0,
+          "expiredRemoved": 0,
+          "protocolBytes": 67271875,
+          "objectStoreBodyBytes": 65109510,
+          "headRequests": 50
+        },
+        "unchanged": {
+          "status": "healthy",
+          "checkpoint": "2026-12-02T14:15:25.252Z",
+          "ageSeconds": 0,
+          "verifiedAt": "2026-12-02T14:15:25.252Z",
+          "expiresAt": "2026-12-31T14:15:25.252Z",
+          "objectKey": "hisaab/volume-changed/snapshots/1796220925252-c59a77e8-6704-4e47-9ead-1425de9038b3.hisaab-service",
+          "uploadedBytes": 4059,
+          "changedOwners": 0,
+          "reusedOwners": 50,
+          "expiredRemoved": 0,
+          "protocolBytes": 3721,
+          "objectStoreBodyBytes": 13111,
+          "headRequests": 50
+        },
+        "changedOwner": {
+          "status": "healthy",
+          "checkpoint": "2026-12-02T14:15:25.279Z",
+          "ageSeconds": 0,
+          "verifiedAt": "2026-12-02T14:15:25.279Z",
+          "expiresAt": "2026-12-31T14:15:25.279Z",
+          "objectKey": "hisaab/volume-changed/snapshots/1796220925279-45c99e82-f88c-44aa-9615-e6aac79b6943.hisaab-service",
+          "uploadedBytes": 655258,
+          "changedOwners": 1,
+          "reusedOwners": 49,
+          "expiredRemoved": 0,
+          "protocolBytes": 1347906,
+          "objectStoreBodyBytes": 1315519,
+          "headRequests": 50
+        },
+        "estimate": {
+          "days": 30,
+          "polls": 2880,
+          "changedOwnerCaptures": 3000,
+          "fullOwnerBaselines": 5,
+          "backupEgressGb": 4.38,
+          "combinedWithChangedClientSyncGb": 10.931,
+          "objectStoreBodyTrafficGb": 4.27,
+          "backupOnlyWithin5Gb": true
+        },
+        "metadataQuery": {
+          "executionMs": 28.654,
+          "indexes": [
+            "sync_spaces_pkey",
+            "sync_receipts_pkey"
+          ]
+        }
+      },
+      "estimate": {
+        "backupIntervalMinutes": 15,
+        "days": 30,
+        "writesPerUserPerDay": 2,
+        "devicesPerUser": 2,
+        "backupEgressGb": 193.733,
+        "changedClientSyncEgressGb": 6.552,
+        "combinedLowerBoundGb": 200.284,
+        "archiveUploadPlusReadbackGb": 187.23,
+        "steadyStateArchiveRetentionGb": 90.495,
+        "backupOnlyWithin5Gb": false
+      }
+    }
+  ],
+  "sourceSha256NormalizedLf": {
+    "experiments/backend/pilot-capacity.mjs": "b60807457eff854cba100e8916e87c5f4f45440b041ff575fc8c6302ce13cfd4",
+    "supabase/functions/finance-sync/engine.js": "7f35243a6215a0f78c2c02cd2b9c38f228647f955caee0a9f98ef38343052ecc",
+    "supabase/operations/service_backup.mjs": "844bb3c6a82993600366c6fcfa02f9831025b670eb1ce2e2f384362fbc631a71",
+    "supabase/operations/recovery_archive.mjs": "15d067ff9a48bb5808b67af11b26373cbf58d556c681a81c9b1308e38d74ced1",
+    "supabase/operations/recovery_format.mjs": "45a5e59d4a1050fe1becc9b0b7d6a542e5a0dfe4a1bb9ab4be6977d70b875935",
+    "supabase/operations/incremental_backup.mjs": "45c14000ec902c436a761ca88a3d5093254301311fcecbb01b1e4bc54820ac1c",
+    "supabase/operations/test/support/memory_archive_store.mjs": "11e85169a898f7cf7ef3f30527a72d2a0d280629c8c69a388e70131b0b3e723d"
+  },
+  "limitations": [
+    "Volume model, not hosted throughput/concurrency/RAM/availability proof.",
+    "Financial templates use the real interpreter; patterns are repeated across owners. Unique high-entropy valid 120px PNGs stress photo bytes; they are not typical camera images.",
+    "Synthetic 32-hex-character receipts model stored volume only, not replay/restore acceptance. The separate canonical contract tests own those checks.",
+    "Protocol bytes measured on local unencrypted PostgreSQL connection; excludes TLS/network headers, retries, ordinary unchanged polls, Auth, journal/object-store requests and regional service billing differences.",
+    "Steady-state monthly extrapolation of the current complete dataset; not a prediction of growth or actual user behavior.",
+    "Five GB comparison uses the researched Free uncached quota; cache allowance cannot be used as a second private finance quota.",
+    "Compression occurs after database download. No external resources were created or billed.",
+    "Incremental projection uses measured baseline, unchanged and one receipt-only owner change; assumes 2880 polls, 3000 uncoalesced changed-owner captures and five complete refreshes in 30 days at fixed dataset size. New financial entries may enlarge later captures.",
+    "Incremental object-store body bytes include actual in-memory adapter Get/Put payloads; exclude HTTP headers, pagination responses, metadata HEAD bytes, journal operations and provider request pricing. This is not a hosted object-store capacity proof."
+  ],
+  "sources": [
+    "https://supabase.com/pricing",
+    "https://supabase.com/docs/guides/platform/manage-your-usage/egress"
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "date": "2026-12-03",
+  "projectId": "dbabgqndqrfsjusljmmo",
+  "status": "verified-local-restore-and-transactional-rollback",
+  "vendorTools": {
+    "archiveSHA256": "520c8c6f19abb3b31fa83ec5e486e2f769eedd7593d94e60a7cda8a5bfb4df91",
+    "authenticode": "EnterpriseDB Corporation - Valid",
+    "version": "17.12"
+  },
+  "checkpoint": {
+    "status": "verified-database-checkpoint",
+    "projectId": "dbabgqndqrfsjusljmmo",
+    "capturedAt": "2026-12-03T11:30:01.592Z",
+    "archive": "database-checkpoint-25af1cc9-1e21-4566-84d0-fb29163a4ad5.hisaab-database",
+    "archiveSha256": "9d89593ad675e18068d5dcbe42645bab792443d77147a4191c4982dc46820361",
+    "bytes": 348734,
+    "readOnlyHosted": true,
+    "hostedChanges": false,
+    "independentEscrow": false,
+    "authUsers": "2",
+    "authSessions": "0",
+    "applicationTables": 13,
+    "migrations": [
+      {
+        "version": "20261201105901",
+        "name": "hisaab_core"
+      },
+      {
+        "version": "20261201105904",
+        "name": "secure_backend_access"
+      },
+      {
+        "version": "20261201110104",
+        "name": "backend_relation_indexes"
+      }
+    ],
+    "rehearsal": {
+      "status": "verified-local-database-rollback",
+      "archiveSha256": "9d89593ad675e18068d5dcbe42645bab792443d77147a4191c4982dc46820361",
+      "allTableDigestsMatch": true,
+      "applicationCatalogAndGrantsMatch": true,
+      "migrations": [
+        {
+          "name": "20261202062302_canonical_command_sync.sql",
+          "sha256": "780a18c8ec37b08a7b29fe75f40d8f1f43b1eff4edbb4fb0f8a34a482a352fbe"
+        },
+        {
+          "name": "20261202114456_independent_deletion_journal.sql",
+          "sha256": "8f378e11f7a7ddf304e4b4f6ecd8a15d08f8e1d0d109aefb733b760eb88ea2c2"
+        }
+      ],
+      "pendingMigrationsAppliedLocally": true,
+      "clientFinancialAccessDenied": true,
+      "transactionRollbackMatches": true,
+      "temporaryClusterRemoved": true,
+      "hostedRestore": false,
+      "platformSettingsIncluded": false
+    }
+  },
+  "limits": [
+    "Hosted schema unchanged at this checkpoint",
+    "No hosted restore or platform settings recovery proof",
+    "Independent key escrow and local-copy retention evidence pending",
+    "Failed local rehearsal folders preserved after automatic cleanup review rejection"
+  ]
+}

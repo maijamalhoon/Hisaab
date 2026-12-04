@@ -11,6 +11,11 @@ import '../domain/models.dart';
 
 part 'local_database.g.dart';
 
+class DeletedVaultException extends StateError {
+  DeletedVaultException()
+    : super('This account was deleted. Sign out to continue.');
+}
+
 class VaultMetaTable extends Table {
   TextColumn get vaultId => text()();
   TextColumn get ownerId => text()();
@@ -199,7 +204,37 @@ class HisaabDatabase extends _$HisaabDatabase {
   HisaabDatabase(super.e);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  Future<void> _createPreferences() => customStatement(
+    'CREATE TABLE IF NOT EXISTS device_preferences (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
+  );
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) async {
+      await m.createAll();
+      await _createPreferences();
+    },
+    onUpgrade: (m, from, to) async {
+      if (from < 2) await _createPreferences();
+    },
+    // Derived maintenance index: no financial schema/key/data rewrite. It also
+    // covers existing schema-2 vaults and keeps status reads away from photos.
+    beforeOpen: (_) async => customStatement(
+      "CREATE INDEX IF NOT EXISTS outbox_unsettled_status ON outbox_table(status) WHERE status IN ('pending','needsReview')",
+    ),
+  );
+
+  Future<String?> preference(String key) async => (await customSelect(
+    'SELECT value FROM device_preferences WHERE key = ?',
+    variables: [Variable.withString(key)],
+  ).getSingleOrNull())?.read<String>('value');
+
+  Future<void> setPreference(String key, String value) => customStatement(
+    'INSERT INTO device_preferences (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value',
+    [key, value],
+  );
 
   static QueryExecutor openEncrypted(
     File file, {
@@ -243,6 +278,9 @@ class HisaabDatabase extends _$HisaabDatabase {
       final existingMeta = await (select(
         vaultMetaTable,
       )..where((t) => t.vaultId.equals(vaultId))).getSingleOrNull();
+      if (existingMeta?.vaultStatus == 'deleted') {
+        throw DeletedVaultException();
+      }
       if (existingMeta == null) {
         await into(vaultMetaTable).insert(
           VaultMetaTableCompanion.insert(
@@ -383,6 +421,9 @@ class HisaabDatabase extends _$HisaabDatabase {
 
     return LedgerState(
       currencyCode: meta?.currencyCode ?? 'PKR',
+      profile: jsonDecode(
+        await preference('syncedProfile') ?? '{}',
+      ) as Map<String, dynamic>,
       accounts: accounts,
       people: people,
       obligations: obs,
@@ -405,6 +446,11 @@ class HisaabDatabase extends _$HisaabDatabase {
     bool injectFault = false,
   }) {
     return transaction(() async {
+      if (await preference('deviceMigrationClaim') != null) {
+        throw StateError(
+          'This device copy is kept read-only after account migration. Open the signed-in account.',
+        );
+      }
       final hash = commandPayloadHash(commandKind, payload);
       final prior = await (select(
         outboxTable,
@@ -490,11 +536,68 @@ class HisaabDatabase extends _$HisaabDatabase {
     return res.state;
   }
 
+  Future<void> replaceProjection(
+    LedgerState state, {
+    required BigInt cursor,
+    required int epoch,
+  }) async {
+    await transaction(() async {
+      final old = await loadLedgerState(
+        vaultId: (await select(vaultMetaTable).getSingle()).vaultId,
+      );
+      await delete(ledgerEntriesTable).go();
+      await delete(obligationsTable).go();
+      await delete(budgetRulesTable).go();
+      await delete(budgetAlertsSentTable).go();
+      await delete(peopleTable).go();
+      await delete(categoriesTable).go();
+      await delete(accountsTable).go();
+      await _persistState(
+        state,
+        previous: LedgerState(currencyCode: old.currencyCode),
+      );
+      for (final key in state.sentBudgetAlertKeys) {
+        final parts = key.split('|');
+        if (parts.length == 3) {
+          await into(budgetAlertsSentTable).insertOnConflictUpdate(
+            BudgetAlertsSentTableCompanion.insert(
+              dedupKey: key,
+              categoryId: parts[0],
+              monthKey: parts[1],
+              level: parts[2],
+            ),
+          );
+        }
+      }
+      await update(vaultMetaTable).write(
+        VaultMetaTableCompanion(
+          lastCursor: Value(cursor),
+          restoreEpoch: Value(epoch),
+        ),
+      );
+    });
+  }
+
   Future<void> _persistState(
     LedgerState state, {
     required LedgerState previous,
     List<BudgetAlertEvent> alerts = const [],
   }) async {
+    if (!identical(state.profile, previous.profile)) {
+      await setPreference('syncedProfile', jsonEncode(state.profile));
+      await setPreference(
+        'profileName',
+        state.profile['name'] as String? ?? '',
+      );
+      await setPreference(
+        'profileColor',
+        state.profile['color'] as String? ?? '#A798FF',
+      );
+      await setPreference(
+        'profilePhoto',
+        state.profile['photo'] as String? ?? '',
+      );
+    }
     if (state.currencyCode != previous.currencyCode) {
       await update(
         vaultMetaTable,

@@ -5,6 +5,7 @@ import '../application/finance_controller.dart';
 import '../data/backup_files.dart';
 import '../data/portable_backup.dart';
 import 'design.dart';
+import 'locked_copies_page.dart';
 
 String _sealBackup((String, String) input) =>
     BackupCipher.seal(input.$1, input.$2);
@@ -16,9 +17,15 @@ class BackupPage extends StatefulWidget {
     super.key,
     required this.controller,
     this.files = const DeviceBackupFiles(),
+    this.allowLockedCopies = true,
+    this.onExit,
+    this.allowRestore = true,
   });
   final FinanceController controller;
   final BackupFiles files;
+  final bool allowLockedCopies;
+  final VoidCallback? onExit;
+  final bool allowRestore;
 
   @override
   State<BackupPage> createState() => _BackupPageState();
@@ -46,7 +53,9 @@ class _BackupPageState extends State<BackupPage> {
     } catch (error) {
       if (mounted) {
         setState(
-          () => _error = error is BackupProblem ? error.message : 'Could not finish. Your financial records were kept. Please retry.',
+          () => _error = error is BackupProblem
+              ? error.message
+              : 'Action failed · Retry',
         );
         if (_scroll.hasClients) _scroll.jumpTo(0);
       }
@@ -57,8 +66,7 @@ class _BackupPageState extends State<BackupPage> {
 
   void _saved(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+    showSaved(context, message);
   }
 
   Future<void> _create() => _run(() async {
@@ -66,6 +74,7 @@ class _BackupPageState extends State<BackupPage> {
     var storedKey = false;
     final confirmed = await showDialog<bool>(
       context: context,
+      useRootNavigator: false,
       builder: (context) => StatefulBuilder(
         builder: (context, update) => AlertDialog(
           title: const Text('Keep your recovery key'),
@@ -79,8 +88,9 @@ class _BackupPageState extends State<BackupPage> {
                   color: HisaabColors.violet,
                 ),
                 const SizedBox(height: 16),
-                const Text(
-                  'Save this key separately from the backup. Hisaab cannot recover a lost key.',
+                const VisualFact(
+                  icon: Icons.key_rounded,
+                  label: 'Save separately · no key recovery',
                 ),
                 const SizedBox(height: 16),
                 SelectableText(
@@ -125,10 +135,21 @@ class _BackupPageState extends State<BackupPage> {
   Future<void> _export() => _run(() async {
     final confirmed = await showDialog<bool>(
       context: context,
+      useRootNavigator: false,
       builder: (context) => AlertDialog(
         title: const Text('Export a readable copy?'),
-        content: const Text(
-          'This HTML file includes balances, names and full history. Anyone with the file can read it. It cannot restore your app.',
+        content: const Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            VisualFact(
+              icon: Icons.lock_open_rounded,
+              label: 'HTML · unencrypted',
+            ),
+            VisualFact(
+              icon: Icons.restore_rounded,
+              label: 'Export only · no restore',
+            ),
+          ],
         ),
         actions: [
           TextButton(
@@ -157,24 +178,22 @@ class _BackupPageState extends State<BackupPage> {
     if (encrypted == null || !mounted) return;
     final key = await showDialog<String>(
       context: context,
+      useRootNavigator: false,
       builder: (_) => const _RecoveryKeyDialog(),
     );
     if (key == null) return;
     final plain = await compute(_openBackup, (encrypted, key));
     final preview = await c.portableBackup.preview(plain);
     if (preview.alreadyPresent) {
-      throw const BackupProblem(
-        'These records are already on this device. Nothing was imported.',
-      );
+      throw const BackupProblem('Already restored');
     }
     if (preview.targetHasRecords) {
-      throw const BackupProblem(
-        'Restore needs an empty financial space. Your current records were kept.',
-      );
+      throw const BackupProblem('Restore requires an empty space');
     }
     if (!mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,
+      useRootNavigator: false,
       builder: (context) => AlertDialog(
         title: const Text('Your backup, ready'),
         content: SingleChildScrollView(
@@ -212,8 +231,9 @@ class _BackupPageState extends State<BackupPage> {
                 preview.counts['obligations_table'] ?? 0,
               ),
               const SizedBox(height: 12),
-              const Text(
-                'Original history is preserved. Re-enable any reminders after restoring. Profile photos are not included.',
+              const VisualFact(
+                icon: Icons.notifications_off_outlined,
+                label: 'Reminders off',
               ),
             ],
           ),
@@ -246,7 +266,6 @@ class _BackupPageState extends State<BackupPage> {
     IconData icon,
     Color color,
     String title,
-    String detail,
     VoidCallback action,
   ) => ListTile(
     contentPadding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
@@ -255,7 +274,6 @@ class _BackupPageState extends State<BackupPage> {
       child: Icon(icon, color: HisaabColors.ink),
     ),
     title: Text(title),
-    subtitle: Text(detail),
     trailing: const Icon(Icons.chevron_right_rounded),
     enabled: !_busy && !c.saving,
     onTap: _busy || c.saving ? null : action,
@@ -265,7 +283,12 @@ class _BackupPageState extends State<BackupPage> {
   Widget build(BuildContext context) => PopScope(
     canPop: !_busy,
     child: Scaffold(
-      appBar: AppBar(title: const Text('Backup & export')),
+      appBar: AppBar(
+        title: const Text('Backup & export'),
+        leading: widget.onExit == null
+            ? null
+            : BackButton(onPressed: widget.onExit),
+      ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -298,24 +321,12 @@ class _BackupPageState extends State<BackupPage> {
                     children: [
                       const Align(
                         alignment: Alignment.centerLeft,
-                        child: CircleAvatar(
-                          backgroundColor: HisaabColors.mint,
-                          radius: 32,
-                          child: Icon(
-                            Icons.shield_rounded,
-                            size: 34,
-                            color: HisaabColors.ink,
-                          ),
-                        ),
+                        child: HisaabEmblem(Icons.shield_rounded, size: 64),
                       ),
                       const SizedBox(height: 20),
-                      Text(
-                        'Your safe copy',
-                        style: Theme.of(context).textTheme.headlineMedium,
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Encrypted. Only your recovery key unlocks it.',
+                      const VisualFact(
+                        icon: Icons.lock_outline_rounded,
+                        label: 'Encrypted',
                       ),
                       const SizedBox(height: 22),
                       FilledButton.icon(
@@ -334,20 +345,33 @@ class _BackupPageState extends State<BackupPage> {
                   ),
                   child: Column(
                     children: [
-                      _action(
-                        Icons.restore_rounded,
-                        HisaabColors.mango,
-                        'Restore backup',
-                        'Preview first. Restore into an empty space.',
-                        () => _restore(),
-                      ),
+                      if (widget.allowRestore)
+                        _action(
+                          Icons.restore_rounded,
+                          HisaabColors.mango,
+                          'Restore backup',
+                          () => _restore(),
+                        ),
                       _action(
                         Icons.description_rounded,
                         HisaabColors.pink,
                         'Readable export',
-                        'Balances and complete history in one HTML file.',
                         () => _export(),
                       ),
+                      if (widget.allowLockedCopies && !c.isDemo)
+                        _action(
+                          Icons.lock_outline_rounded,
+                          HisaabColors.violet,
+                          'Locked copies',
+                          () async {
+                            await Navigator.of(context).push<void>(
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    LockedCopiesPage(owner: c.activeOwnerId),
+                              ),
+                            );
+                          },
+                        ),
                     ],
                   ),
                 ),

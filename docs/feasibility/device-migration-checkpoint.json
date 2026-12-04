@@ -1,0 +1,121 @@
+{
+  "checkedAt": "2026-12-03T13:37:31.458Z",
+  "sourceBaseCommit": "25c19ea7ba99585ef0ce3b7f29263a6380a5e172",
+  "version": "0.2.0+5",
+  "toolchain": {
+    "flutter": "3.50.1",
+    "dart": "3.14.0",
+    "host": "Windows"
+  },
+  "checks": {
+    "analysis": "PASS",
+    "focusedMigrationTests": 13,
+    "focusedAuthTests": 8,
+    "postgresMigrationGroups": 4,
+    "postgresRolloutGroups": 6,
+    "checkpointUnitGroups": 4,
+    "canonicalPostgresGroups": 11,
+    "denoHttpGroups": 5,
+    "fullCi": "pending"
+  },
+  "visualAudit": [
+    {
+      "width": 420,
+      "height": 980,
+      "textScale": 1,
+      "screenCount": 54,
+      "missedTapsFatal": true
+    },
+    {
+      "width": 320,
+      "height": 1000,
+      "textScale": 2,
+      "screenCount": 54,
+      "missedTapsFatal": true
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "textScale": 1,
+      "screenCount": 54,
+      "missedTapsFatal": true
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "textScale": 2,
+      "screenCount": 54,
+      "missedTapsFatal": true
+    },
+    {
+      "width": 740,
+      "height": 360,
+      "textScale": 2,
+      "screenCount": 54,
+      "missedTapsFatal": true
+    },
+    {
+      "width": 800,
+      "height": 1024,
+      "textScale": 2,
+      "screenCount": 54,
+      "missedTapsFatal": true
+    }
+  ],
+  "visualReview": "Changed migration review and large-text bottom actions inspected. Existing unchanged screens retain their prior visual review and were rerendered in this complete inventory.",
+  "migrationLimit": {
+    "commands": 2048,
+    "httpBytes": 2097152,
+    "clientMarginBytes": 2000000
+  },
+  "syntheticEngineTiming": {
+    "runtime": "Node 26 on development Windows computer; one cold sample each, not hosted Edge CPU or phone performance",
+    "samples": [
+      {
+        "commands": 100,
+        "requestBytes": 13738,
+        "milliseconds": 36
+      },
+      {
+        "commands": 500,
+        "requestBytes": 68938,
+        "milliseconds": 96
+      },
+      {
+        "commands": 2048,
+        "requestBytes": 283610,
+        "milliseconds": 966
+      }
+    ]
+  },
+  "hosted": {
+    "migrationDeployed": false,
+    "edgeBundleUpdated": false,
+    "validOwnerAcceptance": false,
+    "preimageVerified": true,
+    "preimageCapturedAt": "2026-12-03T13:33:43.876Z",
+    "preimageSha256": "a8e69e91a7450e8792fe6aea44f35c49edbd37c29d79e713793076e9eb00ecf9"
+  },
+  "boundaries": {
+    "physicalAndroid": false,
+    "inPlaceSignedUpgrade": false,
+    "hostedRecovery": false,
+    "independentEscrow": false,
+    "pilot": false,
+    "release": false
+  },
+  "sourceFingerprintPolicy": "SHA-256 of UTF-8 source normalized to LF",
+  "fingerprints": {
+    "app/lib/application/device_migration.dart": "61d4b56a67003cbf862a48d45c40d34a7776eb536ceb5fdbbf06e99c8698fb96",
+    "app/lib/application/finance_controller.dart": "bba360e07499fe72216a079eccda77a99fd95a462dc5f10c5c10cef131d5c370",
+    "app/lib/auth/account_gate.dart": "0f050d9b74f4434bc164fb817b64112a4dba07c741d64f0788128b052c6c8ce8",
+    "app/lib/ui/device_migration_page.dart": "0613df26634e21fd2f90cea3db9d7d834678237c3980d5fba95356d312c151bb",
+    "app/lib/ui/design.dart": "42ced2d77e530d9d49beae5b2aacfc9e26b3e1ffcded65cfc3546fbf23aa8367",
+    "app/lib/ui/shell.dart": "f532e7fd1110b4c2be5838885e6d4cff4dda6f5035ed4c117bf2732b48e87433",
+    "app/tool/capture_ux_audit_test.dart": "33270177d38737cfb323c797502e5e7c234c4569de6a9dd1483dea00200005bd",
+    "app/lib/domain/ledger_codec.dart": "72178c9a80e4cfce41822998b06e34c14b41f3063404c058a894e4f85879ee61",
+    "app/tool/sync_engine.dart": "f529152f9dd288fe55ac183dc5df9b62fd54f99ca6473542f8f35dc31fb6b5d6",
+    "supabase/migrations/20261203124320_device_migration_batch.sql": "7722aba925a14deca0d87cc398dbd28f6e8878d609babc557604560d0b9b2084",
+    "supabase/functions/finance-sync/device_migration.ts": "6c4232bd202acee0a221318f063d9f67056a8e5b1e48d6e1f3049059b40599c4"
+  }
+}

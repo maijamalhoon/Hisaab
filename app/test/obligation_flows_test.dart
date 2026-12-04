@@ -191,6 +191,7 @@ void main() {
           BigInt.from(100000),
         );
         await tester.ensureVisible(find.text('Record payment'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Record payment'));
         await tester.pumpAndSettle();
         await tester.enterText(

@@ -1,0 +1,86 @@
+{
+  "date": "2026-12-03",
+  "projectId": "dbabgqndqrfsjusljmmo",
+  "database": {
+    "status": "verified-database-rollout",
+    "projectId": "dbabgqndqrfsjusljmmo",
+    "checkedAt": "2026-12-03T11:44:38.188Z",
+    "checkpointArchive": "database-checkpoint-25af1cc9-1e21-4566-84d0-fb29163a4ad5.hisaab-database",
+    "checkpointSha256": "9d89593ad675e18068d5dcbe42645bab792443d77147a4191c4982dc46820361",
+    "alreadyApplied": false,
+    "migrations": [
+      {
+        "version": "20261201105901",
+        "name": "hisaab_core"
+      },
+      {
+        "version": "20261201105904",
+        "name": "secure_backend_access"
+      },
+      {
+        "version": "20261201110104",
+        "name": "backend_relation_indexes"
+      },
+      {
+        "version": "20261202062302",
+        "name": "canonical_command_sync"
+      },
+      {
+        "version": "20261202114456",
+        "name": "independent_deletion_journal"
+      }
+    ],
+    "verification": {
+      "tables": 15,
+      "rls": true,
+      "clients_denied": true,
+      "legacy_actor_denied": true,
+      "legacy_read_denied": true,
+      "legacy_delete_denied": true,
+      "client_commit_denied": true,
+      "client_read_denied": true,
+      "client_finalizer_denied": true,
+      "server_allowed": true
+    },
+    "edgeDeployed": false,
+    "runtimeCredentialConfigured": false,
+    "appReadinessChanged": false
+  },
+  "edge": {
+    "anonymousHTTP": 401,
+    "status": "ACTIVE",
+    "bundleSHA256": "c987ed286943047926153af145e2a0850eb772b90d4249f9db399fd36e12bed4",
+    "invalidJWTHTTP": 401,
+    "version": 1,
+    "validOwnerSessionTested": false,
+    "verifyJWT": true,
+    "secretValuesPrinted": false,
+    "slug": "finance-sync",
+    "secretDigestsVerified": true,
+    "id": "cb45ad3f-4e03-409e-bfbe-925876650dfb",
+    "journalDriver": "d1",
+    "protectedSecretCount": 6,
+    "operatorDatabaseCredentialSent": false
+  },
+  "securityAdvisor": {
+    "informational": [
+      "RLS enabled with no client policy on sync_spaces and sync_receipts: intentional server-only boundary"
+    ],
+    "complete": true,
+    "warnings": [
+      "auth_leaked_password_protection: paid Pro feature not enabled"
+    ]
+  },
+  "CI": {
+    "commit": "7862c3ac900439d7922509d530b62310dcc341e6",
+    "status": "all jobs passed",
+    "run": 47098117839
+  },
+  "gates": {
+    "physicalDeviceAcceptance": false,
+    "independentKeyEscrowProved": false,
+    "hostedRecoveryProved": false,
+    "appReadinessFlags": false,
+    "scheduledProductionCapture": false
+  }
+}

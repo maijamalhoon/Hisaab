@@ -27,6 +27,11 @@ artifacts/
 .env
 .env.*
 !.env.example
+**/.dev.vars
+**/.dev.vars.*
+**/.wrangler/
+**/.vercel/
+recovery/job/dist/
 **/key.properties
 *.jks
 *.keystore
@@ -34,3 +39,15 @@ artifacts/
 *.mobileprovision
 supabase/.temp/
 
+
+# Generated sync-engine compiler diagnostics and encrypted operator exports.
+supabase/functions/finance-sync/engine.js.deps
+supabase/functions/finance-sync/engine.js.map
+*.hisaab-service
+
+# Windows shell metadata.
+[Dd]esktop.ini
+
+# User financial backups and local signing configuration.
+*.hisaab
+production-signing.json

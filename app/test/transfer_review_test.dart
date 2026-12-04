@@ -74,7 +74,16 @@ void main() {
           await tester.tap(find.text('Review entry'));
           await tester.pumpAndSettle();
           final dialog = find.byType(AlertDialog);
-          for (final text in ['From', fromName, 'To', toName, 'Date · $date']) {
+          final dateValue = DateTime.parse(date);
+          final dateLabel = MaterialLocalizations.of(tester.element(dialog))
+              .formatMediumDate(dateValue);
+          for (final text in [
+            'From',
+            fromName,
+            'To',
+            toName,
+            'Date · $dateLabel, ${dateValue.year}',
+          ]) {
             expect(
               find.descendant(of: dialog, matching: find.text(text)),
               findsOneWidget,

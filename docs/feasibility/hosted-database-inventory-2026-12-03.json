@@ -1,0 +1,30 @@
+{
+  "projectId": "dbabgqndqrfsjusljmmo",
+  "organizationId": "pmqbzirpgvwabgnycsto",
+  "name": "Hisaab",
+  "plan": "Free",
+  "method": "owner-signed-in Supabase dashboard, read-only SELECT metadata and counts",
+  "connector": "Current MCP connection lacks this project's permission; no connector mutation attempted",
+  "appliedMigrations": [
+    "20261201105901_hisaab_core",
+    "20261201105904_secure_backend_access",
+    "20261201110104_backend_relation_indexes"
+  ],
+  "applicationTables": 13,
+  "applicationTablesWithoutRls": 0,
+  "applicationFinancialRowsExact": 0,
+  "authUsersExact": 2,
+  "authSessionsExact": 0,
+  "canonicalSpacesPresent": false,
+  "canonicalTableChecked": "hisaab.sync_spaces",
+  "sessionPooler": {
+    "host": "aws-0-ap-northeast-2.pooler.supabase.com",
+    "port": 5432,
+    "database": "postgres",
+    "user": "postgres.dbabgqndqrfsjusljmmo"
+  },
+  "noDataOrCredentialReset": true,
+  "noSchemaOrGrantMutation": true,
+  "noCanonicalDeployment": true,
+  "preMigrationRecoveryCopyPending": true
+}

@@ -1,4 +1,9 @@
+import 'dart:ui' as ui;
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -7,12 +12,15 @@ import '../domain/ledger_engine.dart';
 import '../domain/models.dart';
 import '../domain/money.dart';
 import 'design.dart';
+import 'avatar_catalog.dart';
 import 'money_actions.dart';
 import 'save_button.dart';
 import 'interaction_feedback.dart';
 
 part 'obligation_forms.dart';
 part 'account_adjustment_form.dart';
+part 'management_forms.dart';
+part 'write_off_form.dart';
 
 Future<void> accountForm(BuildContext context, FinanceController controller) =>
     showModalBottomSheet<void>(
@@ -36,14 +44,16 @@ Future<String?> personForm(
   builder: (_) => _PersonForm(controller),
 );
 
-Future<void> entryForm(
+Future<bool?> entryForm(
   BuildContext context,
   FinanceController controller, {
   MovementKind kind = MovementKind.expense,
   String? personId,
   String? accountId,
   String? obligationId,
-}) => showModalBottomSheet<void>(
+  LedgerEntry? correction,
+  LedgerEntry? draft,
+}) => showModalBottomSheet<bool>(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
@@ -55,11 +65,15 @@ Future<void> entryForm(
     personId: personId,
     accountId: accountId,
     obligationId: obligationId,
+    correction: correction,
+    draft: draft,
   ),
 );
 
 String movementLabel(MovementKind kind) => switch (kind) {
   MovementKind.expense => 'Spent',
+  MovementKind.refund => 'Got a refund',
+  MovementKind.recoverable => 'Paid for someone',
   MovementKind.income => 'Earned',
   MovementKind.lend => 'I lent money',
   MovementKind.borrow => 'I borrowed',
@@ -74,7 +88,6 @@ Future<void> _closeForm(BuildContext context, bool dirty) async {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Discard this draft?'),
-        content: const Text('Nothing has been recorded yet.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -115,7 +128,7 @@ class _FormLayout extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
+            constraints: const BoxConstraints(maxWidth: HisaabLayout.formWidth),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -164,6 +177,13 @@ class _AccountFormState extends State<_AccountForm> {
   String _date = FinanceController.today();
   bool _busy = false;
   String? _error;
+  late final String _currency;
+  @override
+  void initState() {
+    super.initState();
+    _currency = widget.controller.state.currencyCode;
+  }
+
   @override
   void dispose() {
     _name.dispose();
@@ -189,8 +209,12 @@ class _AccountFormState extends State<_AccountForm> {
         amount,
         _date,
         operationId: _operationId,
+        currencyCode: _currency,
       );
-      if (mounted) Navigator.pop(context);
+      if (mounted) {
+        showSaved(context);
+        Navigator.pop(context);
+      }
     } catch (e) {
       if (mounted) setState(() => _error = _message(e));
     } finally {
@@ -240,7 +264,7 @@ class _AccountFormState extends State<_AccountForm> {
               ),
               decoration: InputDecoration(
                 labelText: 'Opening balance',
-                prefixText: '${widget.controller.state.currencyCode} ',
+                prefixText: '$_currency ',
               ),
               validator: (v) => _amountError(
                 v,
@@ -275,6 +299,10 @@ class _PersonFormState extends State<_PersonForm> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _relationship = TextEditingController();
+  late int _avatarSeed = _operationId.hashCode.abs() % 8;
+  String _avatarColor = '#A798FF';
+  String? _photo;
+  bool _avatarChanged = false;
   bool _busy = false;
   String? _error;
   @override
@@ -295,8 +323,14 @@ class _PersonFormState extends State<_PersonForm> {
         _name.text,
         _relationship.text,
         operationId: _operationId,
+        avatarSeed: _avatarSeed,
+        avatarColorHex: _avatarColor,
+        photo: _photo,
       );
-      if (mounted) Navigator.pop(context, personId);
+      if (mounted) {
+        showSaved(context, 'Person added');
+        Navigator.pop(context, personId);
+      }
     } catch (e) {
       if (mounted) setState(() => _error = _message(e));
     } finally {
@@ -307,9 +341,40 @@ class _PersonFormState extends State<_PersonForm> {
   @override
   Widget build(BuildContext context) => _FormLayout(
     title: 'Add someone',
-    dirty: () => _name.text.isNotEmpty || _relationship.text.isNotEmpty,
+    dirty: () =>
+        _name.text.isNotEmpty ||
+        _relationship.text.isNotEmpty ||
+        _photo != null ||
+        _avatarChanged,
     busy: _busy,
     children: [
+      AvatarEditor(
+        seed: _avatarSeed,
+        color: _avatarColor,
+        photo: _photo,
+        busy: _busy,
+        onAvatar: (value) => setState(() {
+          _avatarSeed = value;
+          _photo = null;
+          _avatarChanged = true;
+        }),
+        onColor: (value) => setState(() {
+          _avatarColor = value;
+          _avatarChanged = true;
+        }),
+        onRemove: () => setState(() => _photo = null),
+        onPhoto: () async {
+          try {
+            final value = await _pickPrivatePhoto();
+            if (mounted && value != null) setState(() => _photo = value);
+          } catch (_) {
+            if (mounted) {
+              setState(() => _error = 'Photo · Max 3 MB');
+            }
+          }
+        },
+      ),
+      const SizedBox(height: 16),
       Form(
         key: _form,
         child: Column(
@@ -336,7 +401,6 @@ class _PersonFormState extends State<_PersonForm> {
         ),
       ),
       const SizedBox(height: 12),
-      const Text('Only you can see this person. No invitation is sent.'),
       if (_error != null) _ErrorText(_error!),
       const SizedBox(height: 22),
       SaveButton(busy: _busy, label: 'Add person', onPressed: _save),
@@ -351,23 +415,32 @@ class _EntryForm extends StatefulWidget {
     this.personId,
     this.accountId,
     this.obligationId,
+    this.correction,
+    this.draft,
   });
   final FinanceController controller;
   final MovementKind kind;
   final String? personId, accountId, obligationId;
+  final LedgerEntry? correction, draft;
   @override
   State<_EntryForm> createState() => _EntryFormState();
 }
 
 class _EntryFormState extends State<_EntryForm> {
+  late final String _currency;
   final _form = GlobalKey<FormState>();
   final _amount = TextEditingController();
+  final _recoverable = TextEditingController();
   final _note = TextEditingController();
   final _operationId = FinanceController.newId();
   late MovementKind _kind = widget.kind;
   late String? _person = widget.personId;
   late String? _account =
-      widget.accountId ?? widget.controller.state.accounts.keys.firstOrNull;
+      widget.accountId ??
+      widget.controller.state.accounts.values
+          .where((a) => !a.archived)
+          .firstOrNull
+          ?.id;
   String? _toAccount;
   String? _category;
   String _date = FinanceController.today();
@@ -379,11 +452,10 @@ class _EntryFormState extends State<_EntryForm> {
       _kind == MovementKind.receive || _kind == MovementKind.repay;
   bool get _isLoan =>
       _kind == MovementKind.lend || _kind == MovementKind.borrow;
-  String _format(BigInt amount) => MoneyCodec.format(
-    amount,
-    spec: CurrencySpec.byCode(widget.controller.state.currencyCode),
-  );
+  String _format(BigInt amount) =>
+      MoneyCodec.format(amount, spec: CurrencySpec.byCode(_currency));
   bool get _needsPerson =>
+      _kind == MovementKind.recoverable ||
       _isSettlement ||
       _kind == MovementKind.lend ||
       _kind == MovementKind.borrow;
@@ -398,6 +470,23 @@ class _EntryFormState extends State<_EntryForm> {
     }
   }
 
+  LedgerState get _recordingState {
+    final original = widget.correction;
+    if (original == null) return widget.controller.state;
+    try {
+      return widget.controller.state
+          .reverseEntry(
+            opId: 'preview',
+            entryId: original.id,
+            effectiveDate: _date,
+            reversalId: 'preview_reversal',
+          )
+          .state;
+    } catch (_) {
+      return widget.controller.state;
+    }
+  }
+
   List<PaymentAllocation> get _allocations {
     if (!_isSettlement || _person == null) return [];
     if (_customAllocations != null) {
@@ -407,7 +496,7 @@ class _EntryFormState extends State<_EntryForm> {
             PaymentAllocation(obligationId: e.key, amountMinor: e.value),
       ];
     }
-    return widget.controller.state.suggestAllocations(
+    return _recordingState.suggestAllocations(
       personId: _person!,
       direction: _direction,
       amountMinor: _parsedAmount,
@@ -418,13 +507,46 @@ class _EntryFormState extends State<_EntryForm> {
   @override
   void dispose() {
     _amount.dispose();
+    _recoverable.dispose();
     _note.dispose();
     super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _currency = widget.controller.state.currencyCode;
+    final e = widget.correction ?? widget.draft;
+    if (e != null) {
+      _amount.text = MoneyCodec.toDecimalString(e.amountMinor);
+      _note.text = e.note;
+      _account =
+          widget.controller.state.accounts[e.accountId]?.archived == false
+          ? e.accountId
+          : null;
+      _toAccount = e.counterAccountId;
+      _person = widget.controller.state.people[e.personId]?.archived == false
+          ? e.personId
+          : null;
+      final category = widget.controller.state.effectiveCategoryOf(e);
+      _category =
+          widget.controller.state.categories[category]?.archived == false
+          ? category
+          : null;
+      _dueDate = widget.controller.state.obligations[e.obligationId]?.dueDate;
+      _date = e.effectiveDate;
+      if (e.recoverableMinor != null) {
+        _recoverable.text = MoneyCodec.toDecimalString(e.recoverableMinor!);
+      }
+    }
   }
 
   Future<void> _review() async {
     if (!_form.currentState!.validate()) return;
     final amount = _parsedAmount;
+    final recoverable = _kind == MovementKind.recoverable
+        ? MoneyCodec.parseMinorUnits(_recoverable.text)
+        : BigInt.zero;
     final allocations = _allocations;
     final allocated = allocations.fold(
       BigInt.zero,
@@ -436,6 +558,14 @@ class _EntryFormState extends State<_EntryForm> {
     }
     final excess = _isSettlement ? amount - allocated : BigInt.zero;
     final controller = widget.controller;
+    final reviewedState = controller.state;
+    final accountId = _account!;
+    final toAccountId = _toAccount;
+    final personId = _person;
+    final categoryId = _category;
+    final date = _date;
+    final dueDate = _dueDate;
+    final note = _note.text.trim();
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -446,49 +576,96 @@ class _EntryFormState extends State<_EntryForm> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                MoneyCodec.format(
-                  amount,
-                  spec: CurrencySpec.byCode(controller.state.currencyCode),
-                ),
+                MoneyCodec.format(amount, spec: CurrencySpec.byCode(_currency)),
                 style: Theme.of(context).textTheme.headlineMedium,
               ),
               const SizedBox(height: 14),
               if (_kind == MovementKind.transfer) ...[
-                Text('From', style: Theme.of(context).textTheme.bodySmall),
-                Text(controller.state.accounts[_account]!.name),
+                VisualFact(
+                  icon: accountIcon(reviewedState.accounts[accountId]!.kind),
+                  label: 'From',
+                  value: reviewedState.accounts[accountId]!.name,
+                ),
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
                   child: ExcludeSemantics(
                     child: Icon(Icons.arrow_downward_rounded, size: 20),
                   ),
                 ),
-                Text('To', style: Theme.of(context).textTheme.bodySmall),
-                Text(controller.state.accounts[_toAccount]!.name),
+                VisualFact(
+                  icon: accountIcon(reviewedState.accounts[toAccountId]!.kind),
+                  label: 'To',
+                  value: reviewedState.accounts[toAccountId]!.name,
+                ),
                 const SizedBox(height: 14),
               ] else
-                Text(controller.state.accounts[_account]!.name),
-              if (_needsPerson) Text(controller.state.people[_person]!.name),
-              Text('Date · $_date'),
-              if (_isLoan && _dueDate != null) Text('Due · $_dueDate'),
+                VisualFact(
+                  icon: accountIcon(reviewedState.accounts[accountId]!.kind),
+                  label: 'Account',
+                  value: reviewedState.accounts[accountId]!.name,
+                ),
+              if (_needsPerson)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Row(
+                    children: [
+                      PersonAvatar(reviewedState.people[personId]!, size: 36),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(reviewedState.people[personId]!.name),
+                      ),
+                    ],
+                  ),
+                ),
+              if (widget.correction != null)
+                const VisualFact(
+                  icon: Icons.history_rounded,
+                  label: 'Correction',
+                ),
+              if (_kind == MovementKind.expense ||
+                  _kind == MovementKind.recoverable ||
+                  _kind == MovementKind.refund)
+                Text(
+                  'Category: ${reviewedState.categories[categoryId]?.name ?? 'Uncategorized'}',
+                ),
+              Text('Date · ${friendlyDate(context, date)}'),
+              if (_kind == MovementKind.recoverable) ...[
+                const SizedBox(height: 12),
+                VisualFact(
+                  icon: Icons.receipt_long_outlined,
+                  label: 'Your expense',
+                  value: _format(amount - recoverable),
+                ),
+                VisualFact(
+                  icon: Icons.south_west_rounded,
+                  label: 'Owed to you',
+                  value: _format(recoverable),
+                ),
+              ],
+              if ((_isLoan || _kind == MovementKind.recoverable) &&
+                  dueDate != null)
+                Text('Due · $dueDate'),
               if (_isSettlement) ...[
                 const SizedBox(height: 14),
-                Text('Debt settled: ${_format(allocated)}'),
+                VisualFact(
+                  icon: Icons.handshake_outlined,
+                  label: 'Debt settled',
+                  value: _format(allocated),
+                ),
                 if (excess > BigInt.zero)
                   Padding(
                     padding: const EdgeInsets.only(top: 12),
-                    child: Text(
-                      '${_format(excess)} extra will create a separate '
-                      '${_kind == MovementKind.receive ? 'amount you owe back' : 'amount owed to you'}.',
+                    child: VisualFact(
+                      icon: _kind == MovementKind.receive
+                          ? Icons.north_east_rounded
+                          : Icons.south_west_rounded,
+                      label: _kind == MovementKind.receive
+                          ? 'Extra · you owe'
+                          : 'Extra · owed to you',
+                      value: _format(excess),
                     ),
                   ),
               ],
-              if (_kind == MovementKind.lend || _kind == MovementKind.borrow)
-                const Padding(
-                  padding: EdgeInsets.only(top: 12),
-                  child: Text(
-                    'Account and debt update together. Net worth stays the same.',
-                  ),
-                ),
             ],
           ),
         ),
@@ -512,24 +689,27 @@ class _EntryFormState extends State<_EntryForm> {
     try {
       await controller.record(
         kind: _kind,
-        accountId: _account!,
+        correctionEntryId: widget.correction?.id,
+        accountId: accountId,
         amount: amount,
-        date: _date,
-        personId: _person,
-        categoryId: _category,
-        toAccountId: _toAccount,
-        dueDate: _isLoan ? _dueDate : null,
-        note: _note.text.trim(),
+        date: date,
+        personId: personId,
+        categoryId: categoryId,
+        toAccountId: toAccountId,
+        dueDate: _isLoan || _kind == MovementKind.recoverable ? dueDate : null,
+        recoverableAmount: _kind == MovementKind.recoverable
+            ? recoverable
+            : null,
+        note: note,
         allocations: _isSettlement ? allocations : null,
         confirmExcess: excess > BigInt.zero,
         operationId: _operationId,
+        currencyCode: _currency,
       );
       unawaited(touchFeedback(enabled: controller.hapticsEnabled, saved: true));
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Saved on this device')));
-        Navigator.pop(context);
+        showSaved(context);
+        Navigator.pop(context, true);
       }
     } catch (e) {
       if (mounted) setState(() => _error = _message(e));
@@ -540,7 +720,7 @@ class _EntryFormState extends State<_EntryForm> {
 
   Future<void> _editAllocations() async {
     final open =
-        widget.controller.state.obligations.values
+        _recordingState.obligations.values
             .where(
               (o) =>
                   o.personId == _person &&
@@ -637,8 +817,35 @@ class _EntryFormState extends State<_EntryForm> {
       final people = widget.controller.state.people.values
           .where((p) => !p.archived)
           .toList();
+      final categories = widget.controller.state.categories.values
+          .where((c) => !c.archived)
+          .toList();
+      var changedSelection = false;
+      if (_account != null && !accounts.any((a) => a.id == _account)) {
+        _account = null;
+        changedSelection = true;
+      }
+      if (_toAccount != null && !accounts.any((a) => a.id == _toAccount)) {
+        _toAccount = null;
+        changedSelection = true;
+      }
+      if (_person != null && !people.any((p) => p.id == _person)) {
+        _person = null;
+        _customAllocations = null;
+        changedSelection = true;
+      }
+      if (_category != null &&
+          widget.controller.state.categories[_category]?.archived != false) {
+        _category = null;
+        changedSelection = true;
+      }
+      if (changedSelection) {
+        _error = 'Selection changed · Choose again';
+      }
       return _FormLayout(
-        title: movementLabel(_kind),
+        title: widget.correction == null
+            ? movementLabel(_kind)
+            : 'Correct entry',
         dirty: () =>
             _amount.text.isNotEmpty ||
             _note.text.isNotEmpty ||
@@ -680,7 +887,7 @@ class _EntryFormState extends State<_EntryForm> {
                   ),
                   decoration: InputDecoration(
                     labelText: 'Amount',
-                    prefixText: '${widget.controller.state.currencyCode} ',
+                    prefixText: '$_currency ',
                   ),
                   onChanged: (_) => setState(() => _customAllocations = null),
                   validator: _amountError,
@@ -763,20 +970,57 @@ class _EntryFormState extends State<_EntryForm> {
                     ),
                   ),
                 ],
-                if (_kind == MovementKind.expense) ...[
+                if (_kind == MovementKind.recoverable) ...[
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    key: const Key('recoverable-amount'),
+                    controller: _recoverable,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: const InputDecoration(labelText: 'Owed back'),
+                    onChanged: (_) => setState(() {}),
+                    validator: (v) {
+                      final error = _amountError(v);
+                      if (error != null) return error;
+                      return MoneyCodec.parseMinorUnits(v!) > _parsedAmount
+                          ? 'Cannot exceed the total paid.'
+                          : null;
+                    },
+                  ),
+                ],
+                if (_kind == MovementKind.expense ||
+                    _kind == MovementKind.refund ||
+                    _kind == MovementKind.recoverable) ...[
                   const SizedBox(height: 14),
                   DropdownButtonFormField<String>(
+                    key: const Key('entry-category'),
                     initialValue: _category,
+                    isExpanded: true,
+                    itemHeight: null,
+                    selectedItemBuilder: (context) => [
+                      const Text(
+                        'Uncategorized',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      for (final c in categories)
+                        Text(
+                          c.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                    ],
+                    validator: (v) => _kind == MovementKind.refund && v == null
+                        ? 'Choose the refunded category.'
+                        : null,
                     decoration: const InputDecoration(labelText: 'Category'),
                     items: [
                       const DropdownMenuItem(
                         value: null,
                         child: Text('Uncategorized'),
                       ),
-                      for (final c
-                          in widget.controller.state.categories.values.where(
-                            (c) => !c.archived,
-                          ))
+                      for (final c in categories)
                         DropdownMenuItem(value: c.id, child: Text(c.name)),
                     ],
                     onChanged: (v) => setState(() => _category = v),
@@ -799,7 +1043,11 @@ class _EntryFormState extends State<_EntryForm> {
                           ],
                         ),
                         if (_allocations.isEmpty)
-                          const Text('No eligible debt selected.'),
+                          Text(
+                            _parsedAmount <= BigInt.zero
+                                ? 'Enter an amount to preview the split.'
+                                : 'No eligible debt selected.',
+                          ),
                         for (final a in _allocations)
                           Padding(
                             padding: const EdgeInsets.symmetric(vertical: 4),
@@ -814,6 +1062,7 @@ class _EntryFormState extends State<_EntryForm> {
                 const SizedBox(height: 14),
                 TextFormField(
                   controller: _note,
+                  maxLength: 2000,
                   decoration: const InputDecoration(
                     labelText: 'Note (optional)',
                   ),
@@ -824,7 +1073,7 @@ class _EntryFormState extends State<_EntryForm> {
                   date: _date,
                   onChanged: (v) => setState(() => _date = v),
                 ),
-                if (_isLoan)
+                if (_isLoan || _kind == MovementKind.recoverable)
                   Row(
                     children: [
                       Expanded(
@@ -886,7 +1135,7 @@ class _DateField extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TextButton.icon(
     icon: const Icon(Icons.calendar_today_outlined, size: 18),
-    label: Text(date),
+    label: Text(friendlyDate(context, date)),
     onPressed: () async {
       final selected = await showDatePicker(
         context: context,
@@ -918,11 +1167,7 @@ String? _amountError(
   }
 }
 
-String _message(Object error) => switch (error) {
-  DomainValidationException e => e.message,
-  MoneyParseException e => e.message,
-  _ => 'Could not save. Your draft is here. Please try again.',
-};
+String _message(Object error) => failureText(error);
 
 class _ErrorText extends StatelessWidget {
   const _ErrorText(this.message);

@@ -1,0 +1,28 @@
+{
+  "date": "2026-12-03",
+  "sourceCommit": "60ba42d78b6d733040dc39e689fa5036de64e85c",
+  "projectId": "prj_S8JpvQdNyBIpr76eXEoup7l7ie7u",
+  "ownerId": "team_c7vX4XXpBVznnjgxQbnwezXa",
+  "deploymentId": "dpl_FbXJDAuaNacCXQrkdoPoH1jGRouX",
+  "url": "https://hisaab-recovery-w7rpqrs39-jimmythings.vercel.app",
+  "environment": "preview",
+  "readyState": "READY",
+  "deploymentProtection": ["vercel_authentication"],
+  "dryRun": {"entries": 24, "bytes": 149254, "operatorScriptsExcluded": true, "secretsOrUserDataIncluded": false},
+  "schedule": {
+    "id": "sch_01M8XQX0N7XYRP6BCMD3FC2C9X",
+    "count": 1,
+    "name": "hisaab-archive-capture",
+    "namespace": "default",
+    "timezone": "UTC",
+    "expression": "*/15 * * * *",
+    "function": "api/capture",
+    "state": "inactive"
+  },
+  "databasePrincipalConstraint": "hisaab_archive_worker only, exact Hisaab host/database and port 5432",
+  "runtimeDatabaseCredentialConfigured": false,
+  "productionPromoted": false,
+  "captureInvoked": false,
+  "financialArchiveHeadPublished": false,
+  "billingChanged": false
+}

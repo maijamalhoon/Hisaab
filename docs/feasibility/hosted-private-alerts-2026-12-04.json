@@ -1,0 +1,125 @@
+{
+  "format": "hisaab-private-health-alert-checkpoint-v1",
+  "recordedAt": "2026-12-04T06:20:38.636677+00:00",
+  "sourceCommit": "38494c352b62847b6055ae381ba9ce109fd4f086",
+  "ci": {
+    "runId": 47277889925,
+    "conclusion": "success",
+    "jobs": [
+      "analyze-and-test",
+      "protected-operations-windows",
+      "android-build"
+    ]
+  },
+  "ownerRecoveryNote": {
+    "readbackVerified": true,
+    "independentSaveOwnerAttested": true,
+    "physicalDisasterRestoreTested": false
+  },
+  "worker": {
+    "endpoint": "https://hisaab-control.jamalarain186.workers.dev",
+    "currentVersion": "af02c672-09e1-4528-9b76-f66bf41d2b99",
+    "codeUploadVersion": "32e4b20c-39d7-47ea-bf4f-a837fde980b7",
+    "monitorEnabled": false,
+    "cron": []
+  },
+  "smtp": {
+    "provider": "Brevo",
+    "host": "smtp-relay.brevo.com",
+    "port": 465,
+    "implicitTls": true,
+    "dedicatedSendCredential": true,
+    "relayAccepted": true,
+    "ownerInboxReceiptAttested": true,
+    "ownerReportedCheckedAt": "2026-12-04T06:00:34.342Z",
+    "reportedStatus": "unavailable",
+    "senderRewriteObserved": true,
+    "permanentDeliverabilityAssurance": false,
+    "scheduledReadinessUpdatedByTest": false,
+    "hostedCpuMeasured": false
+  },
+  "liveHealthRead": {
+    "healthStatus": "unavailable",
+    "monitorFresh": false,
+    "alertsReady": false,
+    "ready": false
+  },
+  "financialCaptureActivated": false,
+  "appFinancialAdmissionOpened": false,
+  "billingChanged": false,
+  "openGates": [
+    "restricted runtime database login",
+    "actual B2 archive and clean financial restore",
+    "scheduled monitoring and CPU/quota measurements",
+    "all-copy retention",
+    "native and tester acceptance"
+  ],
+  "subsequentSourceVerification": {
+    "commit": "1443102d33717e0734c8c067e06e558d26d671cc",
+    "ciRunId": 47280736103,
+    "conclusion": "success"
+  },
+  "restrictedRuntimeBlocker": {
+    "source": "owner-provided screenshot",
+    "product": "Bitdefender Endpoint Security Tools",
+    "event": "on-access threat detection; file deleted",
+    "detectorFamily": "CMD-Heur",
+    "file": "supabase/operations/prepare-archive-database.ps1",
+    "reportedLocalTime": "2026-12-04 11:08 Asia/Karachi",
+    "vendorFalsePositiveAssessmentCompleted": false,
+    "blockedFileRestoredOrRecreated": false,
+    "protectionDisabled": false,
+    "exclusionAdded": false,
+    "hostedRoleChangeAttempted": false
+  },
+  "providerManagedCredential": {
+    "source": "owner action in Supabase Roles UI plus live read-only SQL verification",
+    "role": "hisaab_archive_worker",
+    "ownerReportedPasswordCreatedAndSaved": true,
+    "passwordReadByAgent": false,
+    "loginEnabled": true,
+    "expiresAt": "2027-03-04T06:49:01.338374Z",
+    "connectionLimit": 2,
+    "bypassRls": false,
+    "superuser": false,
+    "inheritPrivileges": false,
+    "createRoles": false,
+    "createDatabases": false,
+    "replication": false,
+    "authReadsAllowed": false,
+    "financialWritesAllowed": false,
+    "financialCommitAllowed": false,
+    "runtimeAuthenticationVerified": false,
+    "captureScheduleActive": false,
+    "vercelSecretStored": {
+      "projectId": "prj_S8JpvQdNyBIpr76eXEoup7l7ie7u",
+      "key": "HISAAB_ARCHIVE_DATABASE_PASSWORD",
+      "type": "sensitive",
+      "targets": [
+        "production",
+        "preview"
+      ],
+      "valueReadByAgent": false
+    }
+  },
+  "captureSettingsStaging": {
+    "status": "capture-settings-staged",
+    "projectId": "prj_S8JpvQdNyBIpr76eXEoup7l7ie7u",
+    "targets": [
+      "production",
+      "preview"
+    ],
+    "publicConfigNames": 12,
+    "backupSecretNames": 5,
+    "ownerDatabasePasswordSecretNames": 1,
+    "publicValuesVerifiedInMemory": true,
+    "providerSecretsExcludedFromReadback": true,
+    "plaintextEnvFileWritten": false,
+    "resumed": true,
+    "variablesAddedByResume": 0,
+    "captureEnabled": false,
+    "scheduleActivated": false,
+    "financialDataUploaded": false,
+    "runtimeAuthenticationVerified": false
+  }
+}

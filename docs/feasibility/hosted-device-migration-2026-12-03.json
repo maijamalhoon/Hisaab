@@ -1,0 +1,53 @@
+{
+  "projectId": "dbabgqndqrfsjusljmmo",
+  "migrationAppliedAt": "2026-12-03T13:46:38.381Z",
+  "migrationVersion": "20261203124320",
+  "migrationSha256": "7722aba925a14deca0d87cc398dbd28f6e8878d609babc557604560d0b9b2084",
+  "historyEntries": 7,
+  "preimage": {
+    "capturedAt": "2026-12-03T13:33:43.876Z",
+    "sha256": "a8e69e91a7450e8792fe6aea44f35c49edbd37c29d79e713793076e9eb00ecf9",
+    "encryptedReadback": true,
+    "isolatedRestore": true,
+    "exactInventoryAndGrants": true,
+    "transactionRollback": true,
+    "independentEscrow": false
+  },
+  "database": {
+    "forcedRlsTables": 15,
+    "clientFinancialWritesDenied": true,
+    "clientAndArchiveMigrationRpcDenied": true,
+    "serviceOnlyMigrationRpc": true,
+    "archiveRoleNoLogin": true,
+    "archiveRoleNoBypassRls": true,
+    "archiveConnectionLimit": 2,
+    "authUsersUnchanged": 2,
+    "authSessionsUnchanged": 0,
+    "financialRowsUnchanged": 0
+  },
+  "edge": {
+    "sourceCommit": "99736a26b8d317a1c81ff4f2ce1cb459e0569270",
+    "ciRun": 47119381551,
+    "allCiJobs": "success",
+    "id": "cb45ad3f-4e03-409e-bfbe-925876650dfb",
+    "version": 3,
+    "status": "ACTIVE",
+    "verifyJwt": true,
+    "bundleSha256": "952a0666d6a98a01b56f97f33803521cd056afb55875fe4a56eaf35cccd1de0d",
+    "anonymousHttpStatus": 401,
+    "invalidTokenHttpStatus": 401,
+    "journalSecretDigestsVerified": true,
+    "operatorDatabaseCredentialSent": false,
+    "validOwnerFinancialAcceptance": false
+  },
+  "boundaries": {
+    "versionedWireMigrationDeployed": false,
+    "scheduledCaptureEnabled": false,
+    "runtimeArchiveCredentialConfigured": false,
+    "appReadinessFlagsEnabled": false,
+    "billingEnabled": false,
+    "physicalAndroidAcceptance": false,
+    "pilotAcceptance": false,
+    "release": false
+  }
+}

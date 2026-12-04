@@ -1,0 +1,13 @@
+{
+  "protocol": 1,
+  "compiler": "3.14.0",
+  "engineSha256": "9c1e310e0c2b0861ba6639a25cf9fe71af7803c48d7875914cee3ce3d4e90503",
+  "sources": {
+    "app/lib/domain/ledger_engine.dart": "0cc111e35021a15b64bccc3ccdd4ec5b77e01627c688d9f5d43555f39007dbcf",
+    "app/lib/domain/ledger_codec.dart": "72178c9a80e4cfce41822998b06e34c14b41f3063404c058a894e4f85879ee61",
+    "app/lib/domain/ledger_commands.dart": "c2c87665ed9d72b453c02f37d9510049489832c950902ba7a276887e04a6028c",
+    "app/lib/domain/models.dart": "8447f7122276ef734daaebe6ba0341bb2ae83674ec5f915d5ff08fd21f1bbf65",
+    "app/lib/domain/money.dart": "351e6871e884a5c263152579f9118dc1fa88916fde845a82bb6efabe1c16568b",
+    "app/tool/sync_engine.dart": "f529152f9dd288fe55ac183dc5df9b62fd54f99ca6473542f8f35dc31fb6b5d6"
+  }
+}

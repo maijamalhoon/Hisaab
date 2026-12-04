@@ -5,10 +5,13 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'application/finance_controller.dart';
+import 'auth/recovery_identity.dart';
 import 'domain/money.dart';
 import 'ui/design.dart';
 import 'ui/shell.dart';
 import 'ui/backup_page.dart';
+import 'ui/device_lock_gate.dart';
+import 'ui/vault_recovery_page.dart';
 
 class HisaabApp extends StatefulWidget {
   const HisaabApp({
@@ -16,10 +19,18 @@ class HisaabApp extends StatefulWidget {
     this.controller,
     this.onSignOut,
     this.onExitDevice,
+    this.onDeviceMigration,
+    this.onRecovered,
+    this.onReopen,
+    this.recoveryIdentityFactory,
   });
   final FinanceController? controller;
   final Future<void> Function()? onSignOut;
   final VoidCallback? onExitDevice;
+  final Future<void> Function()? onDeviceMigration;
+  final Future<void> Function(FinanceController)? onRecovered;
+  final Future<void> Function()? onReopen;
+  final RecoveryIdentity Function()? recoveryIdentityFactory;
   @override
   State<HisaabApp> createState() => _HisaabAppState();
 }
@@ -31,6 +42,57 @@ class _HisaabAppState extends State<HisaabApp> {
   bool _entered = false;
   bool _busy = false;
   String _currency = 'PKR';
+  bool _switchingRecovery = false;
+
+  Future<void> _useRecovered(FinanceController recovered) async {
+    if (!mounted) {
+      await recovered.close();
+      recovered.dispose();
+      return;
+    }
+    if (widget.onRecovered != null) {
+      await widget.onRecovered!(recovered);
+      return;
+    }
+    if (_switchingRecovery) return;
+    _switchingRecovery = true;
+    try {
+      final previous = _personal;
+      setState(() {
+        _personal = _active = recovered;
+        _entered = recovered.state.hasFinancialRecords;
+        _currency = recovered.state.currencyCode;
+      });
+      await WidgetsBinding.instance.endOfFrame;
+      await previous?.close();
+      previous?.dispose();
+      if (mounted) await recovered.activateDeviceServices();
+    } finally {
+      _switchingRecovery = false;
+    }
+  }
+
+  Future<void> _reopenRecovered() async {
+    if (!mounted) return;
+    if (widget.onReopen != null) {
+      await widget.onReopen!();
+      return;
+    }
+    if (_switchingRecovery) return;
+    _switchingRecovery = true;
+    try {
+      final previous = _personal;
+      setState(() => _personal = _active = null);
+      await WidgetsBinding.instance.endOfFrame;
+      await previous?.close();
+      previous?.dispose();
+      if (mounted) await _load();
+    } catch (error) {
+      if (mounted) setState(() => _error = error);
+    } finally {
+      _switchingRecovery = false;
+    }
+  }
 
   @override
   void initState() {
@@ -137,7 +199,65 @@ class _HisaabAppState extends State<HisaabApp> {
                       .colorScheme
                       .surface,
                 ),
-        child: child ?? const SizedBox.shrink(),
+        child: ListenableBuilder(
+          listenable: _active?.sync ?? const AlwaysStoppedAnimation<int>(0),
+          builder: (context, _) {
+            final deleted = _active?.accountDeleted == true;
+            if (deleted || _active?.sync?.requiresSignIn == true) {
+              return Scaffold(
+                body: SafeArea(
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(28),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            deleted
+                                ? Icons.delete_outline_rounded
+                                : Icons.lock_outline_rounded,
+                            size: 48,
+                          ),
+                          const SizedBox(height: 20),
+                          VisualFact(
+                            icon: deleted
+                                ? Icons.delete_outline_rounded
+                                : Icons.lock_outline_rounded,
+                            label: deleted
+                                ? 'Account deleted'
+                                : 'Verify account',
+                          ),
+                          const SizedBox(height: 16),
+                          FilledButton(
+                            onPressed: widget.onSignOut,
+                            child: const Text('Return to sign in'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }
+            return _active?.deviceLock != null && _active?.isDemo != true
+                ? DeviceLockGate(
+                    key: ValueKey(_active!.deviceVaultId),
+                    lock: _active!.deviceLock!,
+                    recoveryBuilder:
+                        widget.controller == null || widget.onRecovered != null
+                        ? (onCancel) => VaultRecoveryPage(
+                            original: _active!,
+                            onCancel: onCancel,
+                            onRecovered: _useRecovered,
+                            onReopen: _reopenRecovered,
+                            identityFactory: widget.recoveryIdentityFactory,
+                          )
+                        : null,
+                    child: child ?? const SizedBox.shrink(),
+                  )
+                : child ?? const SizedBox.shrink();
+          },
+        ),
       ),
       home: Builder(
         builder: (context) {
@@ -147,6 +267,7 @@ class _HisaabAppState extends State<HisaabApp> {
               onExitDemo: _active!.isDemo ? _leaveDemo : null,
               onSignOut: _active!.isDemo ? null : widget.onSignOut,
               onExitDevice: widget.onExitDevice,
+              onDeviceMigration: widget.onDeviceMigration,
             );
           }
           if (_error != null && _active == null) {
@@ -166,9 +287,6 @@ class _HisaabAppState extends State<HisaabApp> {
                           style: Theme.of(context).textTheme.headlineMedium,
                         ),
                         const SizedBox(height: 12),
-                        const Text(
-                          'Your protected space could not open. Nothing has been reset or deleted.',
-                        ),
                         const SizedBox(height: 24),
                         FilledButton(
                           onPressed: _load,
@@ -228,21 +346,24 @@ class _HisaabAppState extends State<HisaabApp> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 52),
+                      HisaabArrival(
+                        child: MoneyScene(
+                          height: MediaQuery.sizeOf(context).height < 720
+                              ? 96
+                              : 180,
+                        ),
+                      ),
+                      const SizedBox(height: 24),
                       Text(
-                        'Your money.\nA clearer picture.',
+                        'Welcome',
                         style: Theme.of(context).textTheme.displaySmall,
                       ),
-                      const SizedBox(height: 16),
-                      const Text(
-                        'What you have. What you owe. What comes next.',
+                      const SizedBox(height: 12),
+                      Text(
+                        'A fresh start for your money.',
+                        style: Theme.of(context).textTheme.titleMedium,
                       ),
-                      const SizedBox(height: 32),
-                      const Surface(
-                        color: Color(0xFFDDD5FB),
-                        child: _WelcomeIllustration(),
-                      ),
-                      const SizedBox(height: 32),
+                      const SizedBox(height: 28),
                       DropdownButtonFormField<String>(
                         initialValue: _currency,
                         decoration: const InputDecoration(
@@ -294,12 +415,9 @@ class _HisaabAppState extends State<HisaabApp> {
                                   }
                                 },
                         ),
-                      Text(
-                        _personal?.activeOwnerId == FinanceController.ownerId
-                            ? 'Device alpha · saved on this phone. Online sync is not connected.'
-                            : 'Signed in · saved on this phone. Online sync is not connected.',
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodySmall,
+                      const VisualFact(
+                        icon: Icons.phone_android_rounded,
+                        label: 'Device only',
                       ),
                       if (widget.onSignOut != null)
                         TextButton(
@@ -315,79 +433,5 @@ class _HisaabAppState extends State<HisaabApp> {
         },
       ),
     ),
-  );
-}
-
-class _WelcomeIllustration extends StatelessWidget {
-  const _WelcomeIllustration();
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      const Text(
-        'A LITTLE MORE CLARITY',
-        style: TextStyle(
-          color: HisaabColors.ink,
-          fontSize: 11,
-          letterSpacing: 1.4,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-      const SizedBox(height: 24),
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Expanded(
-            child: Container(
-              height: 80,
-              decoration: BoxDecoration(
-                color: HisaabColors.violet,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: const Icon(
-                Icons.wallet_outlined,
-                size: 32,
-                color: Colors.white,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Container(
-              height: 120,
-              decoration: BoxDecoration(
-                color: HisaabColors.mint,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: const Icon(
-                Icons.south_west_rounded,
-                size: 36,
-                color: HisaabColors.ink,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Container(
-              height: 100,
-              decoration: BoxDecoration(
-                color: HisaabColors.mango,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: const Icon(
-                Icons.north_east_rounded,
-                size: 36,
-                color: HisaabColors.ink,
-              ),
-            ),
-          ),
-        ],
-      ),
-      const SizedBox(height: 18),
-      const Text(
-        'All the pieces, together.',
-        style: TextStyle(color: HisaabColors.ink, fontWeight: FontWeight.w600),
-      ),
-    ],
   );
 }

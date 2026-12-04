@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'models.dart';
 import 'money.dart';
 
@@ -43,6 +46,7 @@ class LedgerApplyResult {
 class LedgerState {
   LedgerState({
     this.currencyCode = 'PKR',
+    Map<String, dynamic>? profile,
     Map<String, Account>? accounts,
     Map<String, Person>? people,
     Map<String, Obligation>? obligations,
@@ -52,7 +56,8 @@ class LedgerState {
     Set<String>? sentBudgetAlertKeys,
     Map<String, BigInt>? accountOpeningNetWorthBaseline,
     int nextSeq = 1,
-  }) : accounts = accounts ?? const {},
+  }) : profile = profile ?? const {},
+       accounts = accounts ?? const {},
        people = people ?? const {},
        obligations = obligations ?? const {},
        categories = categories ?? const {},
@@ -66,6 +71,7 @@ class LedgerState {
        _nextSeq = nextSeq;
 
   final String currencyCode;
+  final Map<String, dynamic> profile;
   final Map<String, Account> accounts;
   final Map<String, Person> people;
   final Map<String, Obligation> obligations;
@@ -100,6 +106,7 @@ class LedgerState {
 
   LedgerState _copy({
     String? currencyCode,
+    Map<String, dynamic>? profile,
     Map<String, Account>? accounts,
     Map<String, Person>? people,
     Map<String, Obligation>? obligations,
@@ -112,6 +119,7 @@ class LedgerState {
   }) {
     return LedgerState(
       currencyCode: currencyCode ?? this.currencyCode,
+      profile: profile ?? this.profile,
       accounts: accounts ?? this.accounts,
       people: people ?? this.people,
       obligations: obligations ?? this.obligations,
@@ -235,6 +243,23 @@ class LedgerState {
     return p;
   }
 
+  void _requireActiveCategory(String? categoryId) {
+    if (categoryId == null) return;
+    final category = categories[categoryId];
+    if (category == null) {
+      throw const DomainValidationException(
+        'category_not_found',
+        'Category does not exist.',
+      );
+    }
+    if (category.archived) {
+      throw DomainValidationException(
+        'category_archived',
+        '${category.name} is archived. Restore it or choose another category.',
+      );
+    }
+  }
+
   void _requireNewObligationId(String id) {
     if (obligations.containsKey(id)) {
       throw const DomainValidationException(
@@ -244,7 +269,110 @@ class LedgerState {
     }
   }
 
+  static void validatePhoto(String? photo) {
+    if (photo == null || photo.isEmpty) return;
+    const prefix = 'data:image;base64,';
+    if (!photo.startsWith(prefix) || photo.length > 100000) {
+      throw const DomainValidationException(
+        'invalid_photo',
+        'Choose a smaller photo.',
+      );
+    }
+    try {
+      final bytes = base64Decode(photo.substring(prefix.length));
+      if (bytes.length < 24 ||
+          ![
+            137,
+            80,
+            78,
+            71,
+            13,
+            10,
+            26,
+            10,
+          ].asMap().entries.every((e) => bytes[e.key] == e.value)) {
+        throw const FormatException();
+      }
+      final header = ByteData.sublistView(bytes);
+      if (header.getUint32(16) > 128 ||
+          header.getUint32(20) > 128 ||
+          header.getUint32(16) < 1 ||
+          header.getUint32(20) < 1) {
+        throw const FormatException();
+      }
+    } catch (_) {
+      throw const DomainValidationException(
+        'invalid_photo',
+        'Choose a valid profile photo.',
+      );
+    }
+  }
+
+  LedgerState updateProfile({
+    required String name,
+    required String color,
+    String? photo,
+    int avatarSeed = 0,
+  }) {
+    if (avatarSeed < 0 ||
+        avatarSeed > 1000000 ||
+        name.trim().length > 80 ||
+        !RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(color)) {
+      throw const DomainValidationException(
+        'invalid_profile',
+        'Check your name and avatar color.',
+      );
+    }
+    validatePhoto(photo);
+    return _copy(
+      profile: {
+        'name': name.trim(),
+        'color': color,
+        'photo': photo,
+        'avatarSeed': avatarSeed,
+        'revision': ((profile['revision'] as int?) ?? 0) + 1,
+      },
+    );
+  }
+
+  LedgerState editAccount(
+    String accountId, {
+    required String name,
+    required bool archived,
+  }) {
+    final account = accounts[accountId];
+    if (account == null) {
+      throw const DomainValidationException(
+        'account_not_found',
+        'Account not found.',
+      );
+    }
+    if (name.trim().isEmpty || name.trim().length > 80) {
+      throw const DomainValidationException(
+        'invalid_name',
+        'Use a name of 1 to 80 characters.',
+      );
+    }
+    return _copy(
+      accounts: {
+        ...accounts,
+        accountId: account.copyWith(
+          name: name.trim(),
+          archived: archived,
+          revision: account.revision + 1,
+        ),
+      },
+    );
+  }
+
   LedgerState upsertPerson(Person person) {
+    if (person.name.trim().length > 80 || person.relationship.length > 80) {
+      throw const DomainValidationException(
+        'invalid_person',
+        'Use up to 80 characters for names and relationships.',
+      );
+    }
+    validatePhoto(person.photoPath);
     if (person.name.trim().isEmpty) {
       throw const DomainValidationException(
         'person_name_required',
@@ -317,12 +445,7 @@ class LedgerState {
         'Month "$effectiveMonth" must be YYYY-MM.',
       );
     }
-    if (!categories.containsKey(categoryId)) {
-      throw const DomainValidationException(
-        'category_not_found',
-        'Category does not exist.',
-      );
-    }
+    _requireActiveCategory(categoryId);
     _requireFinitePositive(limitMinor, 'Budget limit');
 
     final updatedRules = List<BudgetRule>.from(budgetRules);
@@ -539,12 +662,7 @@ class LedgerState {
     _validateIsoDate(effectiveDate);
     _requireFinitePositive(amountMinor, 'Expense amount');
     final acc = _requireActiveAccount(accountId, effectiveDate);
-    if (categoryId != null && !categories.containsKey(categoryId)) {
-      throw const DomainValidationException(
-        'category_not_found',
-        'Category does not exist.',
-      );
-    }
+    _requireActiveCategory(categoryId);
     final nextBal = acc.balanceMinor - amountMinor;
     _requireAccountBalanceAllowed(acc.kind, nextBal);
 
@@ -605,12 +723,7 @@ class LedgerState {
     }
     final acc = _requireActiveAccount(accountId, effectiveDate);
     _requireActivePerson(personId);
-    if (categoryId != null && !categories.containsKey(categoryId)) {
-      throw const DomainValidationException(
-        'category_not_found',
-        'Category does not exist.',
-      );
-    }
+    _requireActiveCategory(categoryId);
     final nextBal = acc.balanceMinor - totalPaidMinor;
     _requireAccountBalanceAllowed(acc.kind, nextBal);
 
@@ -676,12 +789,7 @@ class LedgerState {
     _validateIsoDate(effectiveDate);
     _requireFinitePositive(amountMinor, 'Refund amount');
     final acc = _requireActiveAccount(accountId, effectiveDate);
-    if (!categories.containsKey(categoryId)) {
-      throw const DomainValidationException(
-        'category_not_found',
-        'Category does not exist.',
-      );
-    }
+    _requireActiveCategory(categoryId);
     final nextBal = acc.balanceMinor + amountMinor;
     _requireInt64Range(nextBal, 'Account balance');
 
@@ -1052,13 +1160,7 @@ class LedgerState {
         'Enter a bill title.',
       );
     }
-    if (defaultCategoryId != null &&
-        !categories.containsKey(defaultCategoryId)) {
-      throw const DomainValidationException(
-        'category_not_found',
-        'Category does not exist.',
-      );
-    }
+    _requireActiveCategory(defaultCategoryId);
     if (personId != null) _requireActivePerson(personId);
 
     final bill = Obligation(
@@ -1132,6 +1234,7 @@ class LedgerState {
       );
     }
     final acc = _requireActiveAccount(accountId, effectiveDate);
+    _requireActiveCategory(categoryIdOverride);
     final effectiveCategory = categoryIdOverride ?? bill.defaultCategoryId;
     if (effectiveCategory != null &&
         !categories.containsKey(effectiveCategory)) {
@@ -1196,12 +1299,7 @@ class LedgerState {
         'Bill does not exist.',
       );
     }
-    if (categoryId != null && !categories.containsKey(categoryId)) {
-      throw const DomainValidationException(
-        'category_not_found',
-        'Category does not exist.',
-      );
-    }
+    _requireActiveCategory(categoryId);
     final nextObs = Map<String, Obligation>.from(obligations)
       ..[billId] = bill.copyWith(
         defaultCategoryId: categoryId,
@@ -1218,12 +1316,7 @@ class LedgerState {
     required String entryId,
     required String newCategoryId,
   }) {
-    if (!categories.containsKey(newCategoryId)) {
-      throw const DomainValidationException(
-        'category_not_found',
-        'Category does not exist.',
-      );
-    }
+    _requireActiveCategory(newCategoryId);
     final idx = entries.indexWhere((e) => e.id == entryId);
     if (idx < 0) {
       throw const DomainValidationException(
@@ -1240,15 +1333,34 @@ class LedgerState {
     }
     if (target.kind != LedgerEntryKind.expense &&
         target.kind != LedgerEntryKind.recoverableExpense &&
-        target.kind != LedgerEntryKind.billPayment) {
+        target.kind != LedgerEntryKind.billPayment &&
+        target.kind != LedgerEntryKind.refund) {
       throw const DomainValidationException(
         'invalid_recategorize_target',
         'Only spending entries can be recategorized.',
       );
     }
-    final updated = target.copyWith(categoryId: newCategoryId);
-    final nextEntries = List<LedgerEntry>.from(entries)..[idx] = updated;
-    final nextState = _copy(entries: nextEntries);
+    final updated = LedgerEntry(
+      id: 'entry_$opId',
+      opId: opId,
+      kind: LedgerEntryKind.recategorization,
+      effectiveDate: target.effectiveDate,
+      amountMinor: BigInt.zero,
+      accountId: target.accountId,
+      personId: target.personId,
+      categoryId: newCategoryId,
+      reversedEntryId: target.id,
+      note:
+          'Category: ${categories[effectiveCategoryOf(target)]?.name ?? "Uncategorized"} to ${categories[newCategoryId]!.name}',
+      seq: _nextSeq,
+    );
+    final nextState = _copy(
+      entries: [...entries, updated],
+      nextSeq: _nextSeq + 1,
+    );
+    if (target.kind == LedgerEntryKind.refund) {
+      return LedgerApplyResult(state: nextState, createdEntry: updated);
+    }
     return nextState._withBudgetAlertsForMutation(
       entry: updated,
       categoryId: newCategoryId,
@@ -1266,7 +1378,7 @@ class LedgerState {
   }) {
     _validateIsoDate(effectiveDate);
     _requireFinitePositive(amountMinor, 'Forgiveness amount');
-    if (reason.trim().isEmpty) {
+    if (reason.trim().isEmpty || reason.trim().length > 240) {
       throw const DomainValidationException(
         'reason_required',
         'Explain why this amount is being written off.',
@@ -1279,6 +1391,13 @@ class LedgerState {
         'Obligation not found.',
       );
     }
+    if (effectiveDate.compareTo(ob.createdDate) < 0) {
+      throw const DomainValidationException(
+        'write_off_before_debt',
+        'The write-off date cannot be before this debt was added.',
+      );
+    }
+    if (ob.personId != null) _requireActivePerson(ob.personId!);
     if (amountMinor > ob.remainingMinor) {
       throw const DomainValidationException(
         'forgiveness_exceeds_remaining',
@@ -1438,6 +1557,7 @@ class LedgerState {
     required String entryId,
     required String effectiveDate,
     String reason = 'Reversal',
+    String? reversalId,
   }) {
     _validateIsoDate(effectiveDate);
     final idx = entries.indexWhere((e) => e.id == entryId);
@@ -1576,6 +1696,7 @@ class LedgerState {
       case LedgerEntryKind.investmentValuation:
       case LedgerEntryKind.reversal:
       case LedgerEntryKind.recategorization:
+      case LedgerEntryKind.archiveChange:
         throw const DomainValidationException(
           'cannot_reverse_entry',
           'Use an explicit correction or new valuation for this entry type.',
@@ -1585,7 +1706,7 @@ class LedgerState {
     final nextEntries = List<LedgerEntry>.from(entries);
     nextEntries[idx] = target.copyWith(isReversed: true);
     final reversal = LedgerEntry(
-      id: 'entry_$opId',
+      id: reversalId ?? 'entry_$opId',
       opId: opId,
       kind: LedgerEntryKind.reversal,
       effectiveDate: effectiveDate,
@@ -1681,13 +1802,70 @@ class LedgerState {
     );
   }
 
+  bool isEntryArchived(LedgerEntry entry) =>
+      entries.reversed
+          .where(
+            (e) =>
+                e.kind == LedgerEntryKind.archiveChange &&
+                e.reversedEntryId == entry.id,
+          )
+          .firstOrNull
+          ?.note ==
+      'Archived';
+
+  LedgerApplyResult archiveEntry({
+    required String opId,
+    required String entryId,
+    required bool archived,
+    required String date,
+  }) {
+    _validateIsoDate(date);
+    final target = entries.where((e) => e.id == entryId).firstOrNull;
+    if (target == null || target.kind == LedgerEntryKind.archiveChange) {
+      throw const DomainValidationException(
+        'entry_not_found',
+        'Choose a financial entry.',
+      );
+    }
+    final event = LedgerEntry(
+      id: 'entry_$opId',
+      opId: opId,
+      kind: LedgerEntryKind.archiveChange,
+      effectiveDate: date,
+      amountMinor: BigInt.zero,
+      reversedEntryId: target.id,
+      accountId: target.accountId,
+      personId: target.personId,
+      note: archived ? 'Archived' : 'Restored',
+      seq: _nextSeq,
+    );
+    return LedgerApplyResult(
+      state: _copy(entries: [...entries, event], nextSeq: _nextSeq + 1),
+      createdEntry: event,
+    );
+  }
+
+  /// Category corrections are appended; the source entry remains immutable.
+  String? effectiveCategoryOf(LedgerEntry entry) {
+    return entries.reversed
+            .where(
+              (e) =>
+                  e.kind == LedgerEntryKind.recategorization &&
+                  e.reversedEntryId == entry.id &&
+                  !e.isReversed,
+            )
+            .firstOrNull
+            ?.categoryId ??
+        entry.categoryId;
+  }
+
   /// Computes category spending for [monthKey] (`YYYY-MM`).
   /// Counts personal expense components, paid bill portions, and refunds (negative).
   BigInt categorySpentForMonth(String? categoryId, String monthKey) {
     var total = BigInt.zero;
     for (final e in entries) {
       if (e.isReversed) continue;
-      if (e.categoryId != categoryId) continue;
+      if (effectiveCategoryOf(e) != categoryId) continue;
       if (monthKeyOf(e.effectiveDate) != monthKey) continue;
       if (e.kind == LedgerEntryKind.expense ||
           e.kind == LedgerEntryKind.recoverableExpense ||

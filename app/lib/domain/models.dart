@@ -40,6 +40,7 @@ enum LedgerEntryKind {
   balanceCorrection,
   reversal,
   recategorization,
+  archiveChange,
 }
 
 enum SyncItemStatus { localCommitted, uploading, accepted, needsReview, failed }

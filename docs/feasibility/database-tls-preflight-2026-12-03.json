@@ -1,0 +1,28 @@
+{
+  "projectId": "dbabgqndqrfsjusljmmo",
+  "host": "aws-0-ap-northeast-2.pooler.supabase.com",
+  "port": 5432,
+  "ownerAttempt": {
+    "recordedStep": "TLS and read-only database verification",
+    "credentialFileCreated": false,
+    "originalDetailedCauseWasNotRecorded": true
+  },
+  "credentialFreeReproduction": {
+    "withoutProviderCa": "SELF_SIGNED_CERT_IN_CHAIN",
+    "withPinnedOfficialCa": {"verified": true, "protocol": "TLSv1.3"},
+    "wrongHostnameWithSameCa": "ERR_TLS_CERT_ALTNAME_INVALID",
+    "passwordSent": false,
+    "databaseAuthenticationAttempted": false
+  },
+  "caSource": "https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt",
+  "caSourceVerifiedVia": "owner-signed-in Hisaab Database SSL configuration download link",
+  "certificateFingerprintSha256": "80:70:25:AD:50:D4:ED:21:9D:2C:9C:7D:29:9C:00:4F:82:4E:B0:0C:F7:F6:5A:FE:F6:07:D0:7B:72:E6:CA:FA",
+  "clientChainAndHostnameVerificationRemainEnabled": true,
+  "osOrBrowserTrustUnchanged": true,
+  "passwordValidityUnknown": true,
+  "noPasswordResetOrDatabaseMutation": true,
+  "localOperationsGroupsPassed": 86,
+  "localJobGroupsPassed": 6,
+  "jobBundleCertificateLoadPassed": true,
+  "deploymentInputCertificateIncluded": true
+}

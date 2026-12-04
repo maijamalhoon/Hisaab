@@ -1,7 +1,7 @@
 name: hisaab
 description: "Hisaab — private, offline-first personal finance, obligations, bills, and budgets."
 publish_to: 'none'
-version: 0.1.3+4
+version: 0.2.1+6
 
 environment:
   sdk: ^3.14.0
@@ -44,6 +44,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/fonts/OFL.txt
+    - assets/avatars/people-v1.png
   fonts:
     - family: Bricolage
       fonts:

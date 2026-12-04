@@ -1,3 +1,5 @@
+import '../domain/spending_comparison.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../application/finance_controller.dart';
@@ -49,21 +51,28 @@ class _MonthlySpendingCardState extends State<MonthlySpendingCard> {
     final positive = parts.where((p) => p.amount > BigInt.zero).toList();
     final selected = parts.where((p) => p.id == _selected).firstOrNull;
     final hidden = c.hideAmounts;
+    final comparison = spendingComparison(
+      c.state,
+      widget.month,
+      DateTime.now(),
+    );
     return Surface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (comparison != null && !hidden) ...[
+            Text(
+              '${comparison.current >= comparison.previous ? '↑' : '↓'} ${money(c, (comparison.current - comparison.previous).abs())} · vs last month · ${comparison.days} days',
+            ),
+            const SizedBox(height: 14),
+          ],
           if (parts.isEmpty) ...[
             const Icon(Icons.donut_large_rounded, size: 48),
             const SizedBox(height: 12),
             Text(
-              'A fresh month.',
+              'No spending',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const Text(
-              'Your spending will appear here.',
-              textAlign: TextAlign.center,
             ),
           ] else ...[
             LayoutBuilder(
@@ -83,7 +92,7 @@ class _MonthlySpendingCardState extends State<MonthlySpendingCard> {
                     ),
                     if (parts.any((p) => p.amount < BigInt.zero))
                       const Text(
-                        'Net of received refunds',
+                        'Refunds included',
                         style: TextStyle(fontSize: 12),
                       ),
                   ],
@@ -94,7 +103,9 @@ class _MonthlySpendingCardState extends State<MonthlySpendingCard> {
                         child: Icon(
                           hidden
                               ? Icons.visibility_off_outlined
-                              : positive.isEmpty ? Icons.undo_rounded : positive.single.icon,
+                              : positive.isEmpty
+                              ? Icons.undo_rounded
+                              : positive.single.icon,
                           size: 38,
                         ),
                       )

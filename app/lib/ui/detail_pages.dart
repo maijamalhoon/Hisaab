@@ -3,9 +3,41 @@ import 'package:material_ui/material_ui.dart';
 import '../application/finance_controller.dart';
 import '../domain/models.dart';
 import 'design.dart';
+import 'visuals.dart';
 import 'forms.dart';
 import 'money_actions.dart';
 import 'reminder_form.dart';
+import 'sync_page.dart';
+
+class _UnavailableRecord extends StatelessWidget {
+  const _UnavailableRecord(this.controller, this.title);
+  final FinanceController controller;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(title)),
+    body: ListView(
+      padding: const EdgeInsets.all(24),
+      children: [
+        Text(
+          'Record unavailable',
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+        const SizedBox(height: 12),
+        const SizedBox(height: 20),
+        OutlinedButton(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => SyncPage(controller: controller),
+            ),
+          ),
+          child: const Text('Sync & review'),
+        ),
+      ],
+    ),
+  );
+}
 
 class PersonPage extends StatelessWidget {
   const PersonPage({
@@ -19,34 +51,52 @@ class PersonPage extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
     builder: (context, _) {
-      final person = controller.state.people[personId]!;
+      final person = controller.state.people[personId];
+      if (person == null) return _UnavailableRecord(controller, 'Person');
       final summary = controller.state.personSummary(personId);
       final obligations = controller.state.obligations.values
           .where((o) => o.personId == personId && !o.isClosed)
           .toList();
       return Scaffold(
-        appBar: AppBar(title: Text(person.name)),
+        appBar: AppBar(
+          title: Text(person.name),
+          actions: [
+            IconButton(
+              tooltip: 'Edit person',
+              onPressed: () => editRecordForm(context, controller, person),
+              icon: const Icon(Icons.edit_outlined),
+            ),
+          ],
+        ),
         body: ListView(
           padding: const EdgeInsets.all(24),
           children: [
-            Row(
-              children: [
-                PersonAvatar(person, size: 64),
-                const SizedBox(width: 18),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        person.name,
-                        style: Theme.of(context).textTheme.headlineMedium,
-                      ),
-                      Text(person.relationship),
-                    ],
+            Surface(
+              color: Theme.of(context).colorScheme.primaryContainer,
+              child: Row(
+                children: [
+                  PersonAvatar(person, size: 76),
+                  const SizedBox(width: 18),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          person.name,
+                          style: Theme.of(context).textTheme.headlineMedium,
+                        ),
+                        Text(person.relationship),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
+            if (person.archived)
+              const Padding(
+                padding: EdgeInsets.only(top: 16),
+                child: Text('Archived'),
+              ),
             const SizedBox(height: 26),
             Wrap(
               spacing: 12,
@@ -72,38 +122,45 @@ class PersonPage extends StatelessWidget {
               runSpacing: 10,
               children: [
                 FilledButton.icon(
-                  onPressed: () => entryForm(
-                    context,
-                    controller,
-                    kind: MovementKind.lend,
-                    personId: personId,
-                  ),
+                  onPressed: person.archived
+                      ? null
+                      : () => entryForm(
+                          context,
+                          controller,
+                          kind: MovementKind.lend,
+                          personId: personId,
+                        ),
                   icon: const Icon(Icons.add_rounded),
                   label: const Text('New loan'),
                 ),
                 TextButton(
-                  onPressed: () =>
-                      openingDebtForm(context, controller, personId),
+                  onPressed: person.archived
+                      ? null
+                      : () => openingDebtForm(context, controller, personId),
                   child: const Text('Add existing debt'),
                 ),
                 if (summary.owedToYouMinor > BigInt.zero)
                   OutlinedButton(
-                    onPressed: () => entryForm(
-                      context,
-                      controller,
-                      kind: MovementKind.receive,
-                      personId: personId,
-                    ),
+                    onPressed: person.archived
+                        ? null
+                        : () => entryForm(
+                            context,
+                            controller,
+                            kind: MovementKind.receive,
+                            personId: personId,
+                          ),
                     child: const Text('Receive payment'),
                   ),
                 if (summary.youOweMinor > BigInt.zero)
                   OutlinedButton(
-                    onPressed: () => entryForm(
-                      context,
-                      controller,
-                      kind: MovementKind.repay,
-                      personId: personId,
-                    ),
+                    onPressed: person.archived
+                        ? null
+                        : () => entryForm(
+                            context,
+                            controller,
+                            kind: MovementKind.repay,
+                            personId: personId,
+                          ),
                     child: const Text('Repay'),
                   ),
               ],
@@ -111,8 +168,6 @@ class PersonPage extends StatelessWidget {
             SectionTitle(
               obligations.isEmpty ? 'All clear' : 'Open obligations',
             ),
-            if (obligations.isEmpty)
-              const Text('Your history stays right here.'),
             for (final ob in obligations)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
@@ -139,20 +194,28 @@ class PersonPage extends StatelessWidget {
                       if (ob.dueDate != null) Text('Due ${ob.dueDate}'),
                       const SizedBox(height: 8),
                       TextButton(
-                        onPressed: () => ob.isBill
-                            ? billForm(context, controller, billId: ob.id)
-                            : entryForm(
-                                context,
-                                controller,
-                                kind:
-                                    ob.direction ==
-                                        ObligationDirection.receivable
-                                    ? MovementKind.receive
-                                    : MovementKind.repay,
-                                personId: personId,
-                                obligationId: ob.id,
-                              ),
+                        onPressed: person.archived
+                            ? null
+                            : () => ob.isBill
+                                  ? billForm(context, controller, billId: ob.id)
+                                  : entryForm(
+                                      context,
+                                      controller,
+                                      kind:
+                                          ob.direction ==
+                                              ObligationDirection.receivable
+                                          ? MovementKind.receive
+                                          : MovementKind.repay,
+                                      personId: personId,
+                                      obligationId: ob.id,
+                                    ),
                         child: const Text('Record payment'),
+                      ),
+                      TextButton(
+                        onPressed: person.archived
+                            ? null
+                            : () => writeOffForm(context, controller, ob),
+                        child: const Text('Write off'),
                       ),
                       if (!controller.isDemo)
                         TextButton.icon(
@@ -226,8 +289,16 @@ class BillsPage extends StatelessWidget {
             ),
             const SizedBox(height: 20),
             if (bills.isEmpty)
-              const Text(
-                'Keep one-time unpaid bills here. Adding a bill does not move money.',
+              const Surface(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    HisaabEmblem(Icons.event_note_rounded),
+                    SizedBox(height: 16),
+                    Text('Nothing waiting.'),
+                    SizedBox(height: 8),
+                  ],
+                ),
               ),
             for (final bill in bills)
               Padding(
@@ -243,10 +314,20 @@ class BillsPage extends StatelessWidget {
                       const SizedBox(height: 8),
                       Text(
                         bill.isClosed
-                            ? 'Paid'
+                            ? controller.state.entries.any(
+                                    (e) =>
+                                        e.obligationId == bill.id &&
+                                        e.kind == LedgerEntryKind.forgiveness &&
+                                        !e.isReversed,
+                                  )
+                                  ? 'Closed · includes write-off'
+                                  : 'Paid'
                             : '${money(controller, bill.remainingMinor)} remaining',
                       ),
                       if (bill.dueDate != null) Text('Due ${bill.dueDate}'),
+                      Text(
+                        'Payment category · ${controller.state.categories[bill.defaultCategoryId]?.name ?? 'Uncategorized'}',
+                      ),
                       if (!bill.isClosed)
                         TextButton(
                           onPressed: () =>
@@ -259,6 +340,18 @@ class BillsPage extends StatelessWidget {
                               reminderForm(context, controller, bill.id),
                           icon: const Icon(Icons.notifications_none_rounded),
                           label: const Text('Reminder'),
+                        ),
+                      if (!bill.isClosed)
+                        TextButton(
+                          onPressed: () =>
+                              billCategoryForm(context, controller, bill),
+                          child: const Text('Change future category'),
+                        ),
+                      if (!bill.isClosed)
+                        TextButton(
+                          onPressed: () =>
+                              writeOffForm(context, controller, bill),
+                          child: const Text('Write off'),
                         ),
                       ExpansionTile(
                         tilePadding: EdgeInsets.zero,
@@ -294,72 +387,69 @@ class AccountPage extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
     builder: (context, _) {
-      final account = controller.state.accounts[accountId]!;
+      final account = controller.state.accounts[accountId];
+      if (account == null) return _UnavailableRecord(controller, 'Account');
       return Scaffold(
-        appBar: AppBar(title: Text(account.name)),
+        appBar: AppBar(
+          title: Text(account.name),
+          actions: [
+            IconButton(
+              tooltip: 'Edit account',
+              onPressed: () => editRecordForm(context, controller, account),
+              icon: const Icon(Icons.edit_outlined),
+            ),
+          ],
+        ),
         body: ListView(
           padding: const EdgeInsets.all(24),
           children: [
-            Surface(
-              color: accountColor(account.kind),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    accountIcon(account.kind),
-                    color: HisaabColors.ink,
-                    size: 32,
-                  ),
-                  const SizedBox(height: 24),
-                  Text(
-                    money(controller, account.balanceMinor),
-                    style: const TextStyle(
-                      fontSize: 34,
-                      fontWeight: FontWeight.w700,
-                      color: HisaabColors.ink,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    '${kindLabel(account.kind)} · ${controller.state.currencyCode}',
-                    style: const TextStyle(color: HisaabColors.ink),
-                  ),
-                  if (account.kind == AccountKind.invest) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      'Last valued · ${account.lastValuationDate ?? account.openingDate}',
-                      style: const TextStyle(color: HisaabColors.ink),
-                    ),
-                  ],
-                ],
-              ),
+            MoneyHero(
+              label: 'Account balance',
+              value: money(controller, account.balanceMinor),
+              secondaryLabel: kindLabel(account.kind),
+              secondaryValue: controller.state.currencyCode,
             ),
+            if (account.kind == AccountKind.invest)
+              VisualFact(
+                icon: Icons.update_rounded,
+                label: 'Last valued',
+                value: account.lastValuationDate ?? account.openingDate,
+              ),
+            if (account.archived)
+              const Padding(
+                padding: EdgeInsets.only(top: 16),
+                child: Text('Archived'),
+              ),
             const SizedBox(height: 20),
             FilledButton.icon(
-              onPressed: () async {
-                final kind = await chooseMoneyAction(
-                  context,
-                  hapticsEnabled: controller.hapticsEnabled,
-                );
-                if (kind != null && context.mounted) {
-                  await entryForm(
-                    context,
-                    controller,
-                    accountId: accountId,
-                    kind: kind,
-                  );
-                }
-              },
+              onPressed: account.archived
+                  ? null
+                  : () async {
+                      final kind = await chooseMoneyAction(
+                        context,
+                        hapticsEnabled: controller.hapticsEnabled,
+                      );
+                      if (kind != null && context.mounted) {
+                        await entryForm(
+                          context,
+                          controller,
+                          accountId: accountId,
+                          kind: kind,
+                        );
+                      }
+                    },
               icon: const Icon(Icons.add_rounded),
               label: const Text('Record money'),
             ),
             TextButton.icon(
-              onPressed: () => accountAdjustmentForm(
-                context,
-                controller,
-                accountId,
-                valuation: account.kind == AccountKind.invest,
-              ),
+              onPressed: account.archived
+                  ? null
+                  : () => accountAdjustmentForm(
+                      context,
+                      controller,
+                      accountId,
+                      valuation: account.kind == AccountKind.invest,
+                    ),
               icon: Icon(
                 account.kind == AccountKind.invest
                     ? Icons.trending_up_rounded
@@ -384,24 +474,57 @@ class AccountPage extends StatelessWidget {
   );
 }
 
-class ActivityPage extends StatelessWidget {
+class ActivityPage extends StatefulWidget {
   const ActivityPage({super.key, required this.controller});
   final FinanceController controller;
   @override
+  State<ActivityPage> createState() => _ActivityPageState();
+}
+
+class _ActivityPageState extends State<ActivityPage> {
+  bool _includeArchived = false;
+  FinanceController get controller => widget.controller;
+  @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
-    builder: (context, _) => Scaffold(
-      appBar: AppBar(title: const Text('Activity')),
-      body: ListView.builder(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
-        itemCount: controller.state.entries.length,
-        itemBuilder: (context, i) => EntryRow(
-          controller: controller,
-          entry:
-              controller.state.entries[controller.state.entries.length - 1 - i],
+    builder: (context, _) {
+      final entries = controller.state.entries.reversed
+          .where(
+            (e) =>
+                e.kind != LedgerEntryKind.archiveChange &&
+                (_includeArchived || !controller.state.isEntryArchived(e)),
+          )
+          .toList();
+      return Scaffold(
+        appBar: AppBar(title: const Text('Activity')),
+        body: ListView(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          children: [
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Include archived'),
+              value: _includeArchived,
+              onChanged: (v) => setState(() => _includeArchived = v),
+            ),
+            if (entries.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(24),
+                child: Column(
+                  children: [
+                    HisaabEmblem(Icons.receipt_long_outlined),
+                    SizedBox(height: 16),
+                    Text('Your story starts here.'),
+                    SizedBox(height: 8),
+                    Text('No activity', textAlign: TextAlign.center),
+                  ],
+                ),
+              ),
+            for (final entry in entries)
+              EntryRow(controller: controller, entry: entry),
+          ],
         ),
-      ),
-    ),
+      );
+    },
   );
 }
 
@@ -423,6 +546,7 @@ String entryLabel(LedgerEntryKind kind) => switch (kind) {
   LedgerEntryKind.balanceCorrection => 'Balance corrected',
   LedgerEntryKind.recoverableExpense => 'Shared cost',
   LedgerEntryKind.recategorization => 'Category updated',
+  LedgerEntryKind.archiveChange => 'Archive updated',
 };
 
 class EntryRow extends StatelessWidget {
@@ -447,6 +571,7 @@ class EntryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final thisContext = context;
     final person = controller.state.people[entry.personId];
     final account = controller.state.accounts[entry.accountId];
     final compact =
@@ -454,19 +579,47 @@ class EntryRow extends StatelessWidget {
         MediaQuery.textScalerOf(context).scale(14) > 20;
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(vertical: 6),
-      leading: Container(
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(15),
-        ),
-        child: Icon(
-          entry.kind == LedgerEntryKind.reversal
-              ? Icons.undo_rounded
-              : Icons.swap_vert_rounded,
-          size: 21,
-        ),
-      ),
+      leading: person != null
+          ? PersonAvatar(person, size: 43)
+          : Container(
+              width: 43,
+              height: 43,
+              decoration: BoxDecoration(
+                color: switch (entry.kind) {
+                  LedgerEntryKind.income ||
+                  LedgerEntryKind.refund => HisaabColors.mint,
+                  LedgerEntryKind.expense ||
+                  LedgerEntryKind.billPayment => HisaabColors.mango,
+                  _ => Theme.of(context).colorScheme.primaryContainer,
+                },
+                borderRadius: BorderRadius.circular(15),
+              ),
+              child: Icon(
+                switch (entry.kind) {
+                  LedgerEntryKind.income ||
+                  LedgerEntryKind.refund => Icons.south_west_rounded,
+                  LedgerEntryKind.expense ||
+                  LedgerEntryKind.billPayment => Icons.north_east_rounded,
+                  LedgerEntryKind.transfer => Icons.swap_horiz_rounded,
+                  LedgerEntryKind.openingAccount =>
+                    Icons.account_balance_wallet_outlined,
+                  LedgerEntryKind.billCreated => Icons.event_note_rounded,
+                  LedgerEntryKind.reversal => Icons.undo_rounded,
+                  LedgerEntryKind.investmentValuation =>
+                    Icons.trending_up_rounded,
+                  LedgerEntryKind.balanceCorrection => Icons.tune_rounded,
+                  _ => Icons.receipt_long_outlined,
+                },
+                size: 21,
+                color:
+                    entry.kind == LedgerEntryKind.income ||
+                        entry.kind == LedgerEntryKind.refund ||
+                        entry.kind == LedgerEntryKind.expense ||
+                        entry.kind == LedgerEntryKind.billPayment
+                    ? HisaabColors.ink
+                    : Theme.of(context).colorScheme.onPrimaryContainer,
+              ),
+            ),
       title: Text(
         person?.name ?? (entry.note.isEmpty ? _label : entry.note),
         maxLines: 2,
@@ -474,7 +627,13 @@ class EntryRow extends StatelessWidget {
         style: const TextStyle(fontWeight: FontWeight.w600),
       ),
       subtitle: Text(
-        '$_label${entry.isReversed ? ' · Reversed' : ''}\n${entry.effectiveDate}'
+        '$_label${entry.isReversed ? ' · Reversed' : ''}\n${friendlyDate(context, entry.effectiveDate)}'
+        ' / ${switch (entry.syncStatus) {
+          SyncItemStatus.needsReview => 'Conflict',
+          SyncItemStatus.accepted => 'Synced',
+          SyncItemStatus.failed => 'Retry needed',
+          _ => controller.sync == null ? 'Local' : 'Pending',
+        }}'
         '${compact ? '\n${money(controller, entry.amountMinor)}' : ''}',
       ),
       trailing: compact
@@ -507,7 +666,130 @@ class EntryRow extends StatelessWidget {
                 Text(entry.effectiveDate),
                 if (entry.note.isNotEmpty) Text(entry.note),
                 const SizedBox(height: 12),
-                const Text('Saved on this device'),
+                Text(
+                  controller.sync == null
+                      ? 'Local'
+                      : switch (entry.syncStatus) {
+                          SyncItemStatus.localCommitted ||
+                          SyncItemStatus.uploading => 'Pending',
+                          SyncItemStatus.accepted => 'Synced',
+                          SyncItemStatus.needsReview => 'Conflict',
+                          SyncItemStatus.failed => 'Sync failed',
+                        },
+                ),
+                if (entry.kind != LedgerEntryKind.archiveChange)
+                  TextButton.icon(
+                    icon: const Icon(Icons.archive_outlined),
+                    label: Text(
+                      controller.state.isEntryArchived(entry)
+                          ? 'Restore to activity'
+                          : 'Archive from activity',
+                    ),
+                    onPressed: () async {
+                      try {
+                        await controller.archiveEntry(
+                          entry.id,
+                          !controller.state.isEntryArchived(entry),
+                        );
+                        if (context.mounted) Navigator.pop(context);
+                      } catch (e) {
+                        if (context.mounted) showFailure(context, e);
+                      }
+                    },
+                  ),
+                if (entry.categoryId != null)
+                  Text(
+                    'Category: ${controller.state.categories[controller.state.effectiveCategoryOf(entry)]?.name ?? 'Uncategorized'}',
+                  ),
+                if (entry.kind == LedgerEntryKind.recategorization &&
+                    entry.reversedEntryId != null)
+                  const VisualFact(
+                    icon: Icons.history_rounded,
+                    label: 'Category correction',
+                  ),
+                if (!entry.isReversed &&
+                    {
+                      LedgerEntryKind.expense,
+                      LedgerEntryKind.recoverableExpense,
+                      LedgerEntryKind.billPayment,
+                      LedgerEntryKind.refund,
+                    }.contains(entry.kind))
+                  TextButton.icon(
+                    onPressed: () =>
+                        recategorizeForm(context, controller, entry),
+                    icon: const Icon(Icons.category_outlined),
+                    label: const Text('Correct category'),
+                  ),
+                if (!entry.isReversed &&
+                    {
+                      LedgerEntryKind.expense,
+                      LedgerEntryKind.income,
+                      LedgerEntryKind.transfer,
+                      LedgerEntryKind.refund,
+                      LedgerEntryKind.recoverableExpense,
+                      LedgerEntryKind.lend,
+                      LedgerEntryKind.borrow,
+                      LedgerEntryKind.settlement,
+                    }.contains(entry.kind))
+                  TextButton.icon(
+                    onPressed: () {
+                      try {
+                        controller.state.reverseEntry(
+                          opId: 'preview',
+                          entryId: entry.id,
+                          effectiveDate: FinanceController.today(),
+                        );
+                      } catch (e) {
+                        showFailure(context, e);
+                        return;
+                      }
+                      final kind = switch (entry.kind) {
+                        LedgerEntryKind.income => MovementKind.income,
+                        LedgerEntryKind.transfer => MovementKind.transfer,
+                        LedgerEntryKind.refund => MovementKind.refund,
+                        LedgerEntryKind.recoverableExpense =>
+                          MovementKind.recoverable,
+                        LedgerEntryKind.lend => MovementKind.lend,
+                        LedgerEntryKind.borrow => MovementKind.borrow,
+                        LedgerEntryKind.settlement =>
+                          controller
+                                      .state
+                                      .obligations[entry
+                                          .allocations
+                                          .first
+                                          .obligationId]
+                                      ?.direction ==
+                                  ObligationDirection.receivable
+                              ? MovementKind.receive
+                              : MovementKind.repay,
+                        _ => MovementKind.expense,
+                      };
+                      Navigator.pop(context);
+                      entryForm(
+                        thisContext,
+                        controller,
+                        kind: kind,
+                        correction: entry,
+                      );
+                    },
+                    icon: const Icon(Icons.edit_outlined),
+                    label: const Text('Correct entry'),
+                  ),
+                if (!entry.isReversed &&
+                    entry.kind == LedgerEntryKind.billPayment)
+                  TextButton.icon(
+                    onPressed: () {
+                      Navigator.pop(context);
+                      billForm(
+                        thisContext,
+                        controller,
+                        billId: entry.obligationId,
+                        correction: entry,
+                      );
+                    },
+                    icon: const Icon(Icons.edit_outlined),
+                    label: const Text('Correct bill payment'),
+                  ),
                 if (entry.allocations.isNotEmpty) ...[
                   const SizedBox(height: 12),
                   for (final a in entry.allocations)
@@ -520,7 +802,8 @@ class EntryRow extends StatelessWidget {
                     entry.kind != LedgerEntryKind.openingAccount &&
                     entry.kind != LedgerEntryKind.openingObligation &&
                     entry.kind != LedgerEntryKind.investmentValuation &&
-                    entry.kind != LedgerEntryKind.recategorization)
+                    entry.kind != LedgerEntryKind.recategorization &&
+                    entry.kind != LedgerEntryKind.archiveChange)
                   Padding(
                     padding: const EdgeInsets.only(top: 20),
                     child: OutlinedButton.icon(
@@ -531,8 +814,9 @@ class EntryRow extends StatelessWidget {
                           context: context,
                           builder: (context) => AlertDialog(
                             title: const Text('Reverse this entry?'),
-                            content: const Text(
-                              'Linked balances will be restored. The history stays visible.',
+                            content: const VisualFact(
+                              icon: Icons.history_rounded,
+                              label: 'Restore linked balances',
                             ),
                             actions: [
                               TextButton(

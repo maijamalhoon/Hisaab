@@ -2,9 +2,23 @@
 
 See the [consolidated repository review](../delivery/repository-review-2026-12-01.md) for baseline defects and the Windows continuation. Earlier Linux audit evidence is preserved in [repository-review-evidence.json](repository-review-evidence.json); new Windows probes are recorded separately rather than overwriting it.
 
-Updated 2026-12-01. Scope approval is separate from observed results. Repository-relative links remain authoritative across development machines; historical absolute toolchain paths describe their original evidence hosts.
+Updated 2026-12-02. Scope approval is separate from observed results. Repository-relative links remain authoritative across development machines; historical absolute toolchain paths describe their original evidence hosts.
 
-## Current 0.1.3 source
+## Current 0.2.0 source under review
+
+See [current delivery evidence and limitations](../delivery/alpha-progress.md): 156 normal tests/clean analysis in CI, [10 native PostgreSQL groups](canonical-sync-results.json) and [4 actual Deno HTTP groups](edge-http-results.json). The server engine is generated from the same Dart financial interpreter. Hosted identity/provider/recovery, physical-device acceptance, native UX/accessibility/performance and pilot capacity remain open. Version-specific screen inventories and viewport evidence are recorded in the current progress. Results below remain version-specific historical evidence.
+
+The [visual-first follow-up](visual-first-checkpoint.json) records the 52-state/six-viewport matrix and exact final source hashes. It is separate from the earlier production-signed artifact metadata.
+
+Recovery operations now have twenty-seven Node tests for authenticated compressed archives, publish/readback failures, checkpoint health, conditional concurrency, retention and restore generations. The real S3 SDK talks to a synthetic local storage service; no external archive is provisioned. [Runbook and limitations](../../supabase/operations/README.md). PostgreSQL recovery evidence also records raw/compressed fixture size and denial/rollback controls; sparse synthetic records do not establish pilot capacity or hosted RPO.
+
+The [independent deletion journal checkpoint](deletion-journal-checkpoint.json) records configuration identity, journal-first finalization/reconciliation, rollback denial and connected-device cleanup. Hosted journal/identity recovery and native lifecycle proof remain gated. [ADR 0002](../architecture/adr/0002-independent-revocations.md) records this boundary.
+
+The [pilot volume assessment](pilot-capacity.md) and [aggregate measurements](pilot-capacity-results.json) quantify the full-snapshot egress limit at 50 synthetic owners. Changed-owner recovery now reduces the backup model substantially; larger changed-state/photo traffic and hosted acceptance remain engineering gates; this is not a hosted capacity pass.
+
+The [changed-owner recovery checkpoint](changed-owner-recovery-checkpoint.json) records reuse, receipt-only changes, concurrent SQL snapshots, exact composed restoration, independent revocations, retention/repair and incident-time RPO controls. It does not establish hosted operation.
+
+## Historical 0.1.3 source
 
 The [account/reminder/backup checkpoint](account-reminders-backup-checkpoint.json) records 77 desktop tests, clean analysis, the Android test artifact and explicit native/provider/sync limitations. The protected Supabase foundation is separately covered by [13 PostgreSQL contract checks](core-contract-results.json) and live grant/RLS inspection recorded in [progress](../delivery/alpha-progress.md).
 
