@@ -346,13 +346,24 @@ class _HisaabAppState extends State<HisaabApp> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 52),
+                      HisaabArrival(
+                        child: MoneyScene(
+                          height: MediaQuery.sizeOf(context).height < 720
+                              ? 96
+                              : 180,
+                        ),
+                      ),
+                      const SizedBox(height: 24),
                       Text(
                         'Welcome',
                         style: Theme.of(context).textTheme.displaySmall,
                       ),
-                      const SizedBox(height: 16),
-                      const SizedBox(height: 32),
+                      const SizedBox(height: 12),
+                      Text(
+                        'A fresh start for your money.',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 28),
                       DropdownButtonFormField<String>(
                         initialValue: _currency,
                         decoration: const InputDecoration(

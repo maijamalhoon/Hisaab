@@ -19,6 +19,15 @@ class HisaabPageTransitions extends PageTransitionsBuilder {
     Widget child,
   ) {
     if (MediaQuery.disableAnimationsOf(context)) return child;
+    if (Theme.of(context).platform == TargetPlatform.android) {
+      return const FadeForwardsPageTransitionsBuilder().buildTransitions(
+        route,
+        context,
+        animation,
+        secondaryAnimation,
+        child,
+      );
+    }
     final eased = animation.drive(CurveTween(curve: Curves.easeOutCubic));
     return FadeTransition(
       opacity: eased,
@@ -34,17 +43,47 @@ class HisaabPageTransitions extends PageTransitionsBuilder {
 
 /// One friendly arrival; it never loops or delays an action.
 class HisaabArrival extends StatelessWidget {
-  const HisaabArrival({super.key, required this.child});
+  const HisaabArrival({
+    super.key,
+    required this.child,
+    this.milliseconds = 440,
+  });
   final Widget child;
+  final int milliseconds;
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
     tween: Tween(begin: 0, end: 1),
-    duration: HisaabMotion.duration(context, 360),
+    duration: HisaabMotion.duration(context, milliseconds),
     curve: Curves.easeOutCubic,
     child: child,
     builder: (context, value, child) => Transform.translate(
-      offset: Offset(0, 10 * (1 - value)),
-      child: Opacity(opacity: .6 + .4 * value, child: child),
+      offset: Offset(0, 20 * (1 - value)),
+      child: Opacity(opacity: .35 + .65 * value, child: child),
+    ),
+  );
+}
+
+/// Tactile press feedback without owning the child's tap/semantics or delaying
+/// its action. Reduced motion retains the normal Material ink response.
+class HisaabPress extends StatefulWidget {
+  const HisaabPress({super.key, required this.child});
+  final Widget child;
+  @override
+  State<HisaabPress> createState() => _HisaabPressState();
+}
+
+class _HisaabPressState extends State<HisaabPress> {
+  bool _down = false;
+  @override
+  Widget build(BuildContext context) => Listener(
+    onPointerDown: (_) => setState(() => _down = true),
+    onPointerUp: (_) => setState(() => _down = false),
+    onPointerCancel: (_) => setState(() => _down = false),
+    child: AnimatedScale(
+      scale: _down && !MediaQuery.disableAnimationsOf(context) ? .965 : 1,
+      duration: HisaabMotion.duration(context, _down ? 95 : 230),
+      curve: Curves.easeOutCubic,
+      child: widget.child,
     ),
   );
 }

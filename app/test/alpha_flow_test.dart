@@ -9,6 +9,65 @@ import 'package:hisaab/ui/forms.dart';
 import 'package:hisaab/ui/shell.dart';
 
 void main() {
+  testWidgets('People receive shortcut reviews and pays only that person', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(420, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final controller = await FinanceController.demo();
+    addTearDown(() async {
+      await controller.close();
+      controller.dispose();
+    });
+    final target = controller.state.people.values.firstWhere(
+      (p) => p.name == 'Ahsaan',
+    );
+    final before = controller.state.personSummary(target.id).owedToYouMinor;
+    final others = {
+      for (final p in controller.state.people.values.where(
+        (p) => p.id != target.id,
+      ))
+        p.id: controller.state.personSummary(p.id).owedToYouMinor,
+    };
+    await tester.pumpWidget(
+      MaterialApp(home: HisaabShell(controller: controller)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('People').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Receive').first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('entry-amount')), '100');
+    await tester.ensureVisible(find.text('Review entry'));
+    await tester.tap(find.text('Review entry'));
+    await tester.pumpAndSettle();
+    expect(controller.state.personSummary(target.id).owedToYouMinor, before);
+    await tester.tap(find.widgetWithText(FilledButton, 'Record'));
+    await tester.pumpAndSettle();
+    expect(
+      controller.state.personSummary(target.id).owedToYouMinor,
+      before - BigInt.from(10000),
+    );
+    for (final other in others.entries) {
+      expect(
+        controller.state.personSummary(other.key).owedToYouMinor,
+        other.value,
+      );
+    }
+    await tester.tap(find.byTooltip('Your space'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Manage records'));
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Your space'), findsOneWidget);
+    expect(find.text('Profile & security'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('global add goes directly from intent to a reviewed expense', (
     tester,
   ) async {

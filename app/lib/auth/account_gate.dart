@@ -518,11 +518,24 @@ class _EmailAccessPageState extends State<EmailAccessPage> {
                   alignment: Alignment.centerLeft,
                   child: HisaabArrival(child: BrandMark(size: 56)),
                 ),
-                const SizedBox(height: 36),
+                if (!_draft.sent &&
+                    MediaQuery.sizeOf(context).height >= 760 &&
+                    MediaQuery.textScalerOf(context).scale(14) <= 20)
+                  const HisaabArrival(child: MoneyScene(height: 170)),
+                const SizedBox(height: 20),
                 Text(
                   _draft.sent ? 'Enter code' : 'Welcome',
                   style: Theme.of(context).textTheme.displaySmall,
                 ),
+                if (!_draft.sent &&
+                    MediaQuery.sizeOf(context).height >= 760 &&
+                    MediaQuery.textScalerOf(context).scale(14) <= 20) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    'Your money.\nA little clearer.',
+                    style: Theme.of(context).textTheme.headlineMedium,
+                  ),
+                ],
                 const SizedBox(height: 16),
                 if (_draft.sent) ...[
                   Text(_draft.email),
@@ -593,7 +606,8 @@ class _EmailAccessPageState extends State<EmailAccessPage> {
                     ),
                   ),
                 ],
-                if (!_draft.sent && widget.access is GoogleAccess)
+                if (!_draft.sent && widget.access is GoogleAccess) ...[
+                  const SizedBox(height: 12),
                   OutlinedButton.icon(
                     icon: const Icon(Icons.login_rounded),
                     label: Text(
@@ -603,6 +617,7 @@ class _EmailAccessPageState extends State<EmailAccessPage> {
                         ? null
                         : _openGoogle,
                   ),
+                ],
                 if (_busy)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 16),
@@ -630,7 +645,7 @@ class _EmailAccessPageState extends State<EmailAccessPage> {
                 const SizedBox(height: 16),
                 TextButton(
                   onPressed: _busy ? null : widget.onDeviceAlpha,
-                  child: const Text('Open device alpha / demo'),
+                  child: const Text('Use without an account'),
                 ),
               ],
             ),

@@ -151,18 +151,35 @@ class _ActionGroup extends StatelessWidget {
     children: [
       Text(label, style: Theme.of(context).textTheme.bodySmall),
       const SizedBox(height: 8),
-      for (final action in actions)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 6),
-          child: _ActionTile(action: action),
-        ),
+      LayoutBuilder(
+        builder: (context, constraints) {
+          final grid =
+              constraints.maxWidth >= 320 &&
+              MediaQuery.textScalerOf(context).scale(14) <= 20;
+          final width = grid
+              ? (constraints.maxWidth - 10) / 2
+              : constraints.maxWidth;
+          return Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              for (final action in actions)
+                SizedBox(
+                  width: width,
+                  child: _ActionTile(action: action, grid: grid),
+                ),
+            ],
+          );
+        },
+      ),
     ],
   );
 }
 
 class _ActionTile extends StatefulWidget {
-  const _ActionTile({required this.action});
+  const _ActionTile({required this.action, this.grid = false});
   final (MovementKind, String, String, IconData, Color) action;
+  final bool grid;
   @override
   State<_ActionTile> createState() => _ActionTileState();
 }
@@ -173,7 +190,7 @@ class _ActionTileState extends State<_ActionTile> {
   Widget build(BuildContext context) {
     final a = widget.action;
     return AnimatedScale(
-      scale: _pressed ? .98 : 1,
+      scale: _pressed && !MediaQuery.disableAnimationsOf(context) ? .96 : 1,
       duration: MediaQuery.disableAnimationsOf(context)
           ? Duration.zero
           : const Duration(milliseconds: 110),
@@ -186,32 +203,66 @@ class _ActionTileState extends State<_ActionTile> {
           onTap: () => Navigator.pop(context, a.$1),
           child: Padding(
             padding: const EdgeInsets.all(14),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(11),
-                  decoration: BoxDecoration(
-                    color: a.$5,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(a.$4, color: HisaabColors.ink, size: 22),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
+            child: widget.grid
+                ? Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(11),
+                            decoration: BoxDecoration(
+                              color: a.$5,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              a.$4,
+                              color: HisaabColors.ink,
+                              size: 23,
+                            ),
+                          ),
+                          const Icon(Icons.arrow_outward_rounded, size: 17),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
                       Text(
                         a.$2,
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
+                      const SizedBox(height: 4),
                       Text(a.$3, style: Theme.of(context).textTheme.bodySmall),
                     ],
+                  )
+                : Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(11),
+                        decoration: BoxDecoration(
+                          color: a.$5,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Icon(a.$4, color: HisaabColors.ink, size: 22),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              a.$2,
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                            Text(
+                              a.$3,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right_rounded, size: 20),
+                    ],
                   ),
-                ),
-                const Icon(Icons.chevron_right_rounded, size: 20),
-              ],
-            ),
           ),
         ),
       ),

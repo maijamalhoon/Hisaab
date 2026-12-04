@@ -304,6 +304,10 @@ void main() {
     }
     await tester.tap(find.byTooltip('Your space'));
     await capture('settings');
+    await page(HisaabShell(controller: c), dark: true);
+    await capture('home-dark');
+    await tester.tap(find.text('Money').last);
+    await capture('money-dark');
     for (final e in <String, Widget>{
       'people-empty': HisaabShell(controller: empty),
       'person': PersonPage(controller: c, personId: person),

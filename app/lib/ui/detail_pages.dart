@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../application/finance_controller.dart';
 import '../domain/models.dart';
 import 'design.dart';
+import 'visuals.dart';
 import 'forms.dart';
 import 'money_actions.dart';
 import 'reminder_form.dart';
@@ -70,23 +71,26 @@ class PersonPage extends StatelessWidget {
         body: ListView(
           padding: const EdgeInsets.all(24),
           children: [
-            Row(
-              children: [
-                PersonAvatar(person, size: 64),
-                const SizedBox(width: 18),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        person.name,
-                        style: Theme.of(context).textTheme.headlineMedium,
-                      ),
-                      Text(person.relationship),
-                    ],
+            Surface(
+              color: Theme.of(context).colorScheme.primaryContainer,
+              child: Row(
+                children: [
+                  PersonAvatar(person, size: 76),
+                  const SizedBox(width: 18),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          person.name,
+                          style: Theme.of(context).textTheme.headlineMedium,
+                        ),
+                        Text(person.relationship),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
             if (person.archived)
               const Padding(
@@ -399,40 +403,18 @@ class AccountPage extends StatelessWidget {
         body: ListView(
           padding: const EdgeInsets.all(24),
           children: [
-            Surface(
-              color: accountColor(account.kind),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    accountIcon(account.kind),
-                    color: HisaabColors.ink,
-                    size: 32,
-                  ),
-                  const SizedBox(height: 24),
-                  Text(
-                    money(controller, account.balanceMinor),
-                    style: const TextStyle(
-                      fontSize: 34,
-                      fontWeight: FontWeight.w700,
-                      color: HisaabColors.ink,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    '${kindLabel(account.kind)} · ${controller.state.currencyCode}',
-                    style: const TextStyle(color: HisaabColors.ink),
-                  ),
-                  if (account.kind == AccountKind.invest) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      'Last valued · ${account.lastValuationDate ?? account.openingDate}',
-                      style: const TextStyle(color: HisaabColors.ink),
-                    ),
-                  ],
-                ],
-              ),
+            MoneyHero(
+              label: 'Account balance',
+              value: money(controller, account.balanceMinor),
+              secondaryLabel: kindLabel(account.kind),
+              secondaryValue: controller.state.currencyCode,
             ),
+            if (account.kind == AccountKind.invest)
+              VisualFact(
+                icon: Icons.update_rounded,
+                label: 'Last valued',
+                value: account.lastValuationDate ?? account.openingDate,
+              ),
             if (account.archived)
               const Padding(
                 padding: EdgeInsets.only(top: 16),

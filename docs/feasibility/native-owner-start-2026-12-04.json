@@ -5,7 +5,11 @@
   "model": "2404ARN45A",
   "androidRelease": "16",
   "sdk": 36,
-  "abis": ["arm64-v8a", "armeabi-v7a", "armeabi"],
+  "abis": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "armeabi"
+  ],
   "authorizedUsbDeviceCount": 1,
   "existingKnownHisaabPackageMatches": 0,
   "packageId": "app.hisaab.hisaab",
@@ -45,5 +49,19 @@
   "physicalRecoveryAccepted": false,
   "secondDeviceAccepted": false,
   "pilotAccepted": false,
-  "releaseReady": false
+  "releaseReady": false,
+  "restartAndBackgroundPinGateOwnerAttested": true,
+  "biometricCancelRemainedLockedOwnerAttested": true,
+  "fingerprintUnlockOwnerAttested": true,
+  "googleCancelPrivateRecordsHiddenOwnerAttested": true,
+  "googleSameEmailEmptyHomeOwnerAttested": true,
+  "googleSameAuthUuidProviderCorroborated": true,
+  "googleEmailAndGoogleIdentitiesProviderCorroborated": true,
+  "googleVaultContinuityAccepted": false,
+  "remoteSignOutAcknowledgementVerified": false,
+  "blockingFindings": [
+    "After Google callback using the same Gmail, Home opened without Test Cash, Test Bank or Test A. Provider read-only evidence showed the same Auth UUID and both email and google identities. Original local-vault continuity has not been established. No vault merge, reset, key replacement or deletion was performed.",
+    "Two Auth sessions remained visible; server logout acknowledgement was not verified.",
+    "Financial sync remains disabled. Offline persistence is local acceptance only."
+  ]
 }

@@ -723,3 +723,26 @@ including three orchestration scope/privacy/cleanup controls. Required CI for
 this implementation is pending.
 
 [Isolated service restore evidence](../feasibility/hosted-service-restore-2026-12-04.json).
+
+## Owner UI redesign candidate — 2026-12-04
+
+The owner rejected the previous presentation and requested UI/flow work first.
+Version 0.2.1+6 rebuilds the shared visual system, Home/People/Money navigation,
+money surfaces, direct person settlement shortcuts, grouped full-page settings,
+auth/onboarding presentation and finite reduced-motion-aware feedback. It does
+not change the financial engine, database format or identity/vault routing.
+
+The earlier native checks received owner attestations for Gmail OTP, exact
+loan/partial receipt/transfer totals, offline restart and reconnect persistence,
+PIN lifecycle locking and fingerprint cancel/unlock. Google sign-in using the
+same Gmail then opened Home without those test records. Provider evidence showed
+the same UUID, email+Google identities and two sessions. Vault continuity and
+server logout acknowledgement remain release blockers; neither is claimed fixed
+by this visual candidate. No merge/reset/deletion was attempted.
+
+The controlled capture schedule is disabled and the health Worker has no cron
+triggers while financial admission remains closed. Existing journal state and
+encrypted recovery copies are retained. The warning/overdue drill was cancelled,
+not passed. CI run 47309483367 passed the preceding recovery source 4f6d806.
+
+[UI redesign scope and limits](ui-redesign-2026-12-04.md).
