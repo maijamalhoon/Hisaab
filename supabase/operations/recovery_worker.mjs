@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 import pg from "pg";
-import { databaseConnectionOptions } from "./database_tls.mjs";
+import { archiveDatabaseConnectionString, databaseConnectionOptions } from "./database_tls.mjs";
 import {
   allocateRestoreEpoch,
   inspectArchive,
@@ -185,14 +185,15 @@ export async function execute(
       }
       return result;
     }
+    const connectionString = archiveDatabaseConnectionString(process.env);
     if (
       !["backup", "refresh"].includes(command) ||
-      !process.env.HISAAB_OPERATIONS_DB_URL
+      !connectionString
     ) {
       throw Error("Invalid recovery command.");
     }
     db = new pg.Client({
-      ...databaseConnectionOptions(process.env.HISAAB_OPERATIONS_DB_URL),
+      ...databaseConnectionOptions(connectionString),
       connectionTimeoutMillis: 15000,
       statement_timeout: 30000,
       query_timeout: 35000,

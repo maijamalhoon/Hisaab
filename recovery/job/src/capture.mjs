@@ -1,11 +1,16 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { execute } from "../../../supabase/operations/recovery_worker.mjs";
-import { databaseConnectionOptions } from "../../../supabase/operations/database_tls.mjs";
+import {
+  archiveDatabaseConnectionString,
+  databaseConnectionOptions,
+} from "../../../supabase/operations/database_tls.mjs";
 
 export function validateCaptureConfiguration(env) {
   let database;
+  let connectionString;
   try {
-    database = new URL(env.HISAAB_OPERATIONS_DB_URL);
+    connectionString = archiveDatabaseConnectionString(env);
+    database = new URL(connectionString);
   } catch {
     throw Error("Capture configuration is not ready.");
   }
@@ -50,7 +55,7 @@ export function validateCaptureConfiguration(env) {
   ) {
     throw Error("Capture configuration is not ready.");
   }
-  databaseConnectionOptions(env.HISAAB_OPERATIONS_DB_URL);
+  databaseConnectionOptions(connectionString);
 }
 
 // Schedules does not retry function failures. The complete invocation is bounded

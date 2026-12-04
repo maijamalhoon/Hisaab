@@ -596,3 +596,22 @@ Source checkpoint 1443102 passed all three required CI jobs in run 47280736103:
 analysis/full app and backend contracts, Windows protected operations, and the
 universal Android verification release. This is source evidence, not live
 financial recovery, physical/native acceptance or permission to release.
+
+## Owner-managed restricted credential — 2026-12-04
+
+A supported provider-native route was reviewed on the exact Hisaab Roles page.
+The owner enabled only the archive worker login and reset/saved its password;
+no password was supplied in chat or read by the agent. A preceding guarded
+configuration set a 90-day expiry while login was still disabled. Post-owner
+readback confirms login enabled, expiry 2027-03-04T06:49:01.338374Z, connection
+limit 2 and all elevated powers disabled. Only the three recovery-table reads
+remain granted; Auth/session reads and financial writes/commit are denied.
+Eight migrations, two Auth users, zero sessions and zero financial spaces/receipts
+are unchanged. No blocked helper was restored/recreated or executed.
+
+The private capture accepts a provider-managed password Secret and constructs
+its fixed restricted TLS pooler URL in memory. URL metacharacters are encoded
+for the actual pg parser; ambiguous dual settings, weak/invalid input and TLS
+replacement fail closed. Source and shipping-filtered build tests cover the new
+route. Provider Secret entry, actual runtime login, scheduled capture, complete
+archive/restore, quota/retention and native/pilot acceptance remain open.

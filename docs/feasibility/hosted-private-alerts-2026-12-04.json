@@ -71,5 +71,25 @@
     "protectionDisabled": false,
     "exclusionAdded": false,
     "hostedRoleChangeAttempted": false
+  },
+  "providerManagedCredential": {
+    "source": "owner action in Supabase Roles UI plus live read-only SQL verification",
+    "role": "hisaab_archive_worker",
+    "ownerReportedPasswordCreatedAndSaved": true,
+    "passwordReadByAgent": false,
+    "loginEnabled": true,
+    "expiresAt": "2027-03-04T06:49:01.338374Z",
+    "connectionLimit": 2,
+    "bypassRls": false,
+    "superuser": false,
+    "inheritPrivileges": false,
+    "createRoles": false,
+    "createDatabases": false,
+    "replication": false,
+    "authReadsAllowed": false,
+    "financialWritesAllowed": false,
+    "financialCommitAllowed": false,
+    "runtimeAuthenticationVerified": false,
+    "captureScheduleActive": false
   }
 }

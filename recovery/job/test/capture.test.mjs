@@ -96,6 +96,39 @@ test("capture refuses disabled/wrong project, driver, database, key and role bef
     })
   );
 });
+test("provider-managed password works in source and shipped capture without accepting ambiguous or weak settings", async () => {
+  const split = {
+    ...env,
+    HISAAB_ARCHIVE_DATABASE_PASSWORD: "synthetic:@/?#%+! private",
+  };
+  delete split.HISAAB_OPERATIONS_DB_URL;
+  const { validateCaptureConfiguration: validateBuilt } = await import(
+    "../dist/capture.mjs"
+  );
+  for (const validate of [validateCaptureConfiguration, validateBuilt]) {
+    assert.doesNotThrow(() => validate(split));
+    assert.throws(() =>
+      validate({
+        ...split,
+        HISAAB_OPERATIONS_DB_URL: env.HISAAB_OPERATIONS_DB_URL,
+      })
+    );
+    assert.throws(() =>
+      validate({ ...split, HISAAB_ARCHIVE_DATABASE_PASSWORD: "" })
+    );
+  }
+  let called = false;
+  await runScheduledCapture(metadata, {
+    env: split,
+    run: async () => {
+      called = true;
+      return { status: "healthy" };
+    },
+    report: () => {},
+  });
+  assert.equal(called, true);
+});
+
 test("capture retries serially with bounded 30/60s backoff and redacted final failure", async () => {
   const waits = [], reports = [];
   let calls = 0;

@@ -25,19 +25,22 @@ The private test mailbox is not a public support address.
 
 The eighth migration and Edge v5 are deployed. The independent health Worker
 is staged with empty health tables, no financial head and monitoring disabled.
-The restricted archive database role remains NOLOGIN; no runtime password is
-configured. Vercel capture and its 15-minute schedule remain inactive.
+The owner has now enabled only the restricted archive role login and set/saved
+its password through Supabase. Live readback preserves its narrow grants,
+connection limit 2 and expiry 2027-03-04T06:49:01.338374Z. This is not runtime
+authentication evidence. Vercel capture and its 15-minute schedule remain inactive.
 
 Escrow and the explicit SMTP alert test are verified. The restricted-login
 source has real local PostgreSQL coverage, but its local Windows owner bridge
 was deleted by Bitdefender on-access scanning, confirmed by the owner screenshot
 on 4 December at 11:08 Asia/Karachi. The detector reported the CMD-Heur family.
 The helper must not be restored, renamed, recreated or executed through an
-alternate launcher to evade that detection. No protection/exclusion change or
-hosted role/login change was attempted. A vendor assessment or a reviewed
-provider-native provisioning flow is required before restricted runtime setup.
-The owner does not need to inspect the notification again. Then configure
-only the restricted worker runtime,
+alternate launcher to evade that detection. No protection/exclusion change was
+made, and the blocked bridge made no hosted role/login change. The reviewed provider-native flow is now being used; the blocked bridge remains
+unused. The owner does not need to inspect the notification again. Store the
+worker password only as the isolated capture project Secret
+`HISAAB_ARCHIVE_DATABASE_PASSWORD`; do not create a second credential-bearing
+URL variable. Then configure the remaining restricted worker settings,
 run encrypted exact-version capture/readback, prove scheduled execution and
 bounded retries, and measure CPU, request counts, storage/traffic and caps.
 Activate the separate five-minute monitor only after those checks. Exercise

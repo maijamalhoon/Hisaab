@@ -28,7 +28,11 @@ rollback against real isolated PostgreSQL.
 Production capture is disabled unless HISAAB_CAPTURE_ENABLED is exactly true
 and all protected configuration validates. Configure the explicit B2/D1/journal
 drivers from the operations runbook, the independently preserved archive/journal
-keys, scoped writer/archive-role tokens and HISAAB_OPERATIONS_DB_URL. Only the
+keys and scoped writer/archive-role tokens. For owner-managed setup, store only
+`HISAAB_ARCHIVE_DATABASE_PASSWORD` as a provider Secret: the runtime constructs
+the exact restricted pooler URL in memory and percent-encodes the password.
+The legacy `HISAAB_OPERATIONS_DB_URL` route remains supported separately; defining
+both is rejected. Neither route reads local protected operator credentials. Only the
 exact project database or project-bound Supabase pooler is accepted; certificate
 verification cannot be weakened through sslmode. No secrets belong in source,
 command arguments or logs. No production healthy head is written during setup.
@@ -62,3 +66,20 @@ physical-copy retention and one-hour RPO remain separate acceptance gates.
 Primary documentation: [private functions](https://vercel.com/docs/schedules/quickstart),
 [handling failures](https://vercel.com/docs/schedules/handle-runs),
 [Hobby limits](https://vercel.com/docs/schedules/limits).
+
+## Provider-managed credential checkpoint — 2026-12-04
+
+The owner enabled only `hisaab_archive_worker` login and set its password through
+Supabase's own Roles UI. Live readback confirms connection limit 2, no inherited,
+role/database-creation, replication, superuser or RLS-bypass powers; Auth reads,
+financial writes and financial commits remain denied. Its expiry is
+2027-03-04T06:49:01.338374Z. This confirms configuration, not an authenticated
+runtime connection. The blocked Windows credential bridge stays absent and is
+not used by this provider-managed route. No runtime secret, schedule activation
+or financial backup is implied by resetting the role password.
+
+The new password field accepts at least 16 characters, bounds UTF-8 bytes and
+rejects control characters/invalid Unicode. It supports password-manager URL
+metacharacters through the actual pg parser without changing the fixed host,
+role, database, port or pinned certificate validation. It must be a Secret on
+the isolated recovery project, never the landing project or a public environment.
