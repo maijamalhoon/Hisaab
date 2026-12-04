@@ -110,3 +110,17 @@ This scoped runtime staging is a separate operation from the blocked DB-credenti
 bridge: the DB credential was created directly by the owner in Supabase and
 entered directly as a Vercel Secret. The blocked helper remains absent. Endpoint
 protection is unchanged; any new detection stops staging for review.
+
+### Provider readback compatibility
+
+The pinned CLI reports Config metadata as `type=encrypted, visibility=config`;
+its `env list` value is ciphertext. Staging checks public values through the
+supported `env run` command and a strict public-name-only child. No .env file is
+written. The provider excludes all six non-exportable Secrets from that command,
+and the child never accesses Secret names. CLI flags stay before the child `--`
+separator; `env run` does not accept `--json`. The intent survives this readback
+step failing and resumes without secret rewrites.
+
+Provider preflight dependencies are loaded only for actual staging. Input-only
+validation can run on a fresh Windows checkout without pg/provider packages;
+the separate fixture copies only the two operator modules to prove that boundary.

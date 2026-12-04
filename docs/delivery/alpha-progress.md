@@ -630,3 +630,21 @@ are not sent. Private CLI stdin, pinned project/root/runtime, Secret types,
 matching intent reconciliation and disabled capture are enforced. The local
 real-material validation passed without contacting any provider or changing
 keys. Runtime connection/capture/restore and monitor activation remain pending.
+
+## Staged private runtime configuration verified — 2026-12-04
+
+The first installer completed provider writes but stopped at readback: Vercel
+Config metadata exposes ciphertext as `encrypted/config`, not plain text. The
+provider-compatible readback uses official in-memory `env run` for a strict public
+allowlist. Vercel excludes all six Secrets; no plaintext env file is written.
+A resumed run verified all public values in both environments and added zero
+variables. The 12 public settings and five backup Secrets are staged alongside
+the owner-entered DB password. Capture is false and the single private schedule
+remains inactive. No deployment/callback/financial archive was invoked by staging.
+
+Run 47288509494 passed analysis/full app/backend contracts and Android build but
+failed the new Windows staging fixture because eager provider imports required pg
+on that dependency-free job. Input-only validation now loads no provider modules;
+a fresh-checkout fixture proves it without node_modules. Seventeen local job
+checks pass, including the native DPAPI fixture, actual shipping boundary and
+opaque Config readback model. A new full required CI run is needed for this fix.

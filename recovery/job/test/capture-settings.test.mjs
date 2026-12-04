@@ -46,10 +46,28 @@ async function fixture(t) {
     nodeVersion: "24.x",
   };
   const calls = [];
+  const publicValues = new Map();
   let loseAck;
   const run = async (args, value) => {
     if (args[0] === "project") return JSON.stringify(project);
     if (args[1] === "list") return JSON.stringify({ envs: rows });
+    if (args[1] === "run") {
+      const target = args[args.indexOf("--environment") + 1];
+      const expected = JSON.parse(
+        Buffer.from(args.at(-1), "base64").toString(),
+      );
+      for (const [key, expectedValue] of Object.entries(expected)) {
+        assert.ok(!Object.keys(captureSettings(config()).secret).includes(key));
+        const row = rows.find((r) =>
+          r.key === key && r.target.includes(target)
+        );
+        const actual = publicValues.has(`${target}:${key}`)
+          ? publicValues.get(`${target}:${key}`)
+          : row?.value;
+        assert.equal(actual, expectedValue);
+      }
+      return JSON.stringify({ status: "verified-public-capture-config" });
+    }
     assert.equal(args[1], "add");
     assert.ok(!args.includes("--force") && !args.includes("--value"));
     assert.ok(!args.includes(value));
@@ -58,10 +76,12 @@ async function fixture(t) {
     for (const target of args[args.indexOf("--environment") + 1].split(",")) {
       rows.push({
         key,
-        type: type === "secret" ? "sensitive" : "plain",
+        type: type === "secret" ? "sensitive" : "encrypted",
+        visibility: type,
         target: [target],
-        ...(type === "config" ? { value } : {}),
+        ...(type === "config" ? { value: "provider-config-ciphertext" } : {}),
       });
+      if (type === "config") publicValues.set(`${target}:${key}`, value);
     }
     if (key === loseAck) {
       loseAck = undefined;
@@ -174,5 +194,49 @@ test("capture settings CLI never reflects malformed/oversized private material",
     assert.equal(result.stderr, "");
     assert.ok(!result.stdout.includes(marker));
     assert.equal(JSON.parse(result.stdout).secretValuesIncluded, false);
+  }
+});
+
+test("input-only validation works in a fresh checkout with no provider or pg packages", async (t) => {
+  const f = await fixture(t);
+  for (const name of ["capture-settings-cli.mjs", "capture-settings.mjs"]) {
+    await fs.copyFile(
+      fileURLToPath(new URL(`../${name}`, import.meta.url)),
+      path.join(f.directory, name),
+    );
+  }
+  const result = spawnSync(process.execPath, [
+    path.join(f.directory, "capture-settings-cli.mjs"),
+    "--validate",
+  ], { input: JSON.stringify(config()), encoding: "utf8", timeout: 10000 });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(JSON.parse(result.stdout).providerContacted, false);
+});
+
+test("public readback cannot access Secret fields, prints no values and rejects mismatches", () => {
+  const child = fileURLToPath(
+    new URL("../read-capture-config.mjs", import.meta.url),
+  );
+  for (
+    const expected of [{ HISAAB_CAPTURE_ENABLED: "false" }, {
+      HISAAB_CAPTURE_ENABLED: "true",
+    }, { HISAAB_ARCHIVE_DATABASE_PASSWORD: "synthetic-private-password" }]
+  ) {
+    const result = spawnSync(process.execPath, [
+      child,
+      Buffer.from(JSON.stringify(expected)).toString("base64"),
+    ], {
+      encoding: "utf8",
+      env: { ...process.env, HISAAB_CAPTURE_ENABLED: "false" },
+    });
+    assert.ifError(result.error);
+    assert.equal(
+      result.status,
+      expected.HISAAB_CAPTURE_ENABLED === "false" ? 0 : 1,
+    );
+    assert.equal(result.stderr, "");
+    assert.equal(JSON.parse(result.stdout).secretValuesRead, false);
+    assert.ok(!result.stdout.includes("synthetic-private-password"));
   }
 });

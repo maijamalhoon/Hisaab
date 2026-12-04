@@ -101,5 +101,25 @@
       ],
       "valueReadByAgent": false
     }
+  },
+  "captureSettingsStaging": {
+    "status": "capture-settings-staged",
+    "projectId": "prj_S8JpvQdNyBIpr76eXEoup7l7ie7u",
+    "targets": [
+      "production",
+      "preview"
+    ],
+    "publicConfigNames": 12,
+    "backupSecretNames": 5,
+    "ownerDatabasePasswordSecretNames": 1,
+    "publicValuesVerifiedInMemory": true,
+    "providerSecretsExcludedFromReadback": true,
+    "plaintextEnvFileWritten": false,
+    "resumed": true,
+    "variablesAddedByResume": 0,
+    "captureEnabled": false,
+    "scheduleActivated": false,
+    "financialDataUploaded": false,
+    "runtimeAuthenticationVerified": false
   }
 }

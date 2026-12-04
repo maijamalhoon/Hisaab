@@ -3,9 +3,6 @@ import path from "node:path";
 import fs from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { B2ArchiveVersions } from "../../supabase/operations/b2_archive_versions.mjs";
-import { D1ControlStore } from "../../supabase/functions/_shared/d1_control_store.mjs";
-import { RevocationJournal } from "../../supabase/functions/_shared/revocation_journal.mjs";
 
 const project = "prj_S8JpvQdNyBIpr76eXEoup7l7ie7u", scope = "jimmythings";
 const recoveryId = "dbabgqndqrfsjusljmmo";
@@ -89,6 +86,14 @@ async function cli(args, input) {
     path.dirname(process.execPath),
     "node_modules/npm/bin/npm-cli.js",
   );
+  const separator = args.indexOf("--");
+  // env run streams the child's output and does not accept --json.
+  const globals = args[0] === "env" && args[1] === "run"
+    ? ["--scope", scope]
+    : ["--scope", scope, "--json"];
+  const commandArgs = separator < 0
+    ? [...args, ...globals]
+    : [...args.slice(0, separator), ...globals, ...args.slice(separator)];
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [
       npm,
@@ -97,10 +102,7 @@ async function cli(args, input) {
       "--package=vercel@68.4.0",
       "--",
       "vercel",
-      ...args,
-      "--scope",
-      scope,
-      "--json",
+      ...commandArgs,
     ], {
       cwd: fileURLToPath(new URL("../../", import.meta.url)),
       windowsHide: true,
@@ -138,6 +140,14 @@ async function cli(args, input) {
 }
 
 async function preflight(config) {
+  // Pure input validation needs no provider/pg dependencies, including on a
+  // fresh Windows operator or CI checkout.
+  const [{ B2ArchiveVersions }, { D1ControlStore }, { RevocationJournal }] =
+    await Promise.all([
+      import("../../supabase/operations/b2_archive_versions.mjs"),
+      import("../../supabase/functions/_shared/d1_control_store.mjs"),
+      import("../../supabase/functions/_shared/revocation_journal.mjs"),
+    ]);
   const b2 = new B2ArchiveVersions({
     accountId: config.b2.accountId,
     bucketId: config.b2.bucketId,
@@ -173,6 +183,38 @@ const records = (rows, key, target) =>
   rows.filter((row) =>
     row.key === key && !row.gitBranch && row.target?.includes(target)
   );
+const configType = (row) =>
+  row.type === "plain" ||
+  (row.type === "encrypted" && row.visibility === "config");
+
+async function verifyPublicConfig(rows, settings, run, observe) {
+  for (const target of ["production", "preview"]) {
+    const expected = {};
+    for (const [key, value] of Object.entries(settings.config)) {
+      const found = records(rows, key, target);
+      if (!found.length) continue;
+      if (found.length !== 1 || !configType(found[0])) fail();
+      expected[key] = value;
+    }
+    if (!Object.keys(expected).length) continue;
+    observe(`config-readback:${target}`);
+    // env list returns Config ciphertext. The supported env run command can
+    // read Config in memory; Vercel explicitly excludes non-exportable Secrets.
+    // Our child checks only the public allowlist and prints no values/files.
+    await run([
+      "env",
+      "run",
+      "--project",
+      project,
+      "--environment",
+      target,
+      "--",
+      process.execPath,
+      fileURLToPath(new URL("./read-capture-config.mjs", import.meta.url)),
+      Buffer.from(JSON.stringify(expected)).toString("base64"),
+    ]);
+  }
+}
 function assertPassword(rows) {
   for (const target of ["production", "preview"]) {
     const found = records(rows, "HISAAB_ARCHIVE_DATABASE_PASSWORD", target);
@@ -212,6 +254,7 @@ export async function stageCaptureSettings(
   assertPassword(rows);
   observe("provider-preflight");
   await inspect(config);
+  await verifyPublicConfig(rows, settings, run, observe);
   const fingerprints = Object.fromEntries(
     Object.entries({ ...settings.config, ...settings.secret }).map((
       [key, value],
@@ -262,8 +305,9 @@ export async function stageCaptureSettings(
         if (!found.length) missing.push(target);
         else if (
           found.length !== 1 ||
-          found[0].type !== (type === "secret" ? "sensitive" : "plain") ||
-          (type === "config" && found[0].value !== value)
+          (type === "secret"
+            ? found[0].type !== "sensitive"
+            : !configType(found[0]))
         ) fail();
       }
       if (missing.length) {
@@ -294,14 +338,16 @@ export async function stageCaptureSettings(
         const found = records(rows, key, target);
         if (
           found.length !== 1 ||
-          found[0].type !== (type === "secret" ? "sensitive" : "plain") ||
-          (type === "config" && found[0].value !== value)
+          (type === "secret"
+            ? found[0].type !== "sensitive"
+            : !configType(found[0]))
         ) {
           fail();
         }
       }
     }
   }
+  await verifyPublicConfig(rows, settings, run, observe);
   const result = {
     status: "capture-settings-staged",
     project,
@@ -309,6 +355,7 @@ export async function stageCaptureSettings(
     resumed,
     variablesAdded: added,
     secretValuesReadBack: false,
+    publicConfigValuesVerified: true,
     databasePasswordRead: false,
     operatorCredentialsSent: false,
     captureEnabled: false,

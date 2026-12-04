@@ -69,7 +69,7 @@ try {
   $report=$output.GetAwaiter().GetResult()|ConvertFrom-Json
   $expected=if($ValidateOnly){'capture-settings-input-verified'}else{'capture-settings-staged'}
   if($child.ExitCode -ne 0 -or $report.status -ne $expected){
-    if($report.status -eq 'capture-settings-stopped' -and $report.phase -match '^(input|provider-staging|project|owner-password|provider-preflight|intent|readback|stage:[A-Z_]+)$'){
+    if($report.status -eq 'capture-settings-stopped' -and $report.phase -match '^(input|provider-staging|project|owner-password|provider-preflight|intent|readback|stage:[A-Z_]+|config-readback:(production|preview))$'){
       Write-Host ('Capture staging stopped at: '+$report.phase)
     }
     throw 'Staging failed.'
